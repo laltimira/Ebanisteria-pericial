@@ -1,0 +1,131 @@
+import { ApifyClient } from 'apify-client';
+
+export const APIFY_ACTOR_ID = 'bi9uEviVY2B8waeew';
+
+export interface ExecuteApifyActorInput {
+  categoryId?: number;
+  subcategoryIds?: number[];
+  orderBy?: string;
+  maxResults?: number;
+  latitude?: number;
+  longitude?: number;
+  mode?: string;
+  keywords?: string;
+}
+
+export type ApifyActorExecutionResult =
+  | {
+      success: true;
+      runId: string;
+      items: Record<string, any>[];
+    }
+  | {
+      success: false;
+      error: string;
+    };
+
+/**
+ * Función server-side para ejecutar el Actor de Apify bi9uEviVY2B8waeew.
+ * Utiliza el cliente oficial de Apify (apify-client) con el secreto APIFY_API_TOKEN.
+ * Espera a que termine la ejecución y recupera los resultados del Dataset generado.
+ *
+ * @param params Parámetros de entrada para el Actor (categoryId, subcategoryIds, orderBy, maxResults, latitude, longitude, keywords)
+ * @returns { success: true, runId: string, items: any[] } o { success: false, error: string }
+ */
+export async function runApifyActor(
+  params: ExecuteApifyActorInput = {}
+): Promise<ApifyActorExecutionResult> {
+  const token = process.env.APIFY_API_TOKEN;
+
+  if (!token) {
+    return {
+      success: false,
+      error: 'La variable de entorno APIFY_API_TOKEN no está configurada en el servidor.'
+    };
+  }
+
+  try {
+    const client = new ApifyClient({
+      token
+    });
+
+    const actorInput: Record<string, any> = {
+      mode: params.mode ?? 'search',
+      categoryId: params.categoryId ?? 12467,
+      orderBy: params.orderBy ?? 'newest',
+      maxResults: params.maxResults ?? 100,
+      latitude: params.latitude ?? 40.4168,
+      longitude: params.longitude ?? -3.7038
+    };
+
+    if (params.subcategoryIds) {
+      actorInput.subcategoryIds = params.subcategoryIds;
+    }
+    if (params.keywords) {
+      actorInput.keywords = params.keywords;
+    }
+
+    // Inicia el Actor y espera hasta que finalice la ejecución
+    const run = await client.actor(APIFY_ACTOR_ID).call(actorInput);
+
+    if (!run || !run.id) {
+      return {
+        success: false,
+        error: 'No se pudo iniciar ni obtener la información de ejecución del Actor de Apify.'
+      };
+    }
+
+    if (run.status !== 'SUCCEEDED') {
+      return {
+        success: false,
+        error: `La ejecución del Actor terminó con estado no exitoso: ${run.status}${run.statusMessage ? ` - ${run.statusMessage}` : ''}`
+      };
+    }
+
+    // Recupera los resultados del Dataset por defecto generado por la ejecución
+    const dataset = await client.dataset(run.defaultDatasetId).listItems({
+      limit: actorInput.maxResults
+    });
+
+    const items = dataset.items || [];
+
+    return {
+      success: true,
+      runId: run.id,
+      items
+    };
+  } catch (error: any) {
+    console.error('Error al ejecutar el Actor de Apify bi9uEviVY2B8waeew:', error);
+    return {
+      success: false,
+      error: error?.message || 'Error desconocido durante la ejecución del Actor de Apify'
+    };
+  }
+}
+
+/**
+ * Función server-side con argumentos posicionales según especificación exacta:
+ * - categoryId
+ * - subcategoryIds
+ * - orderBy
+ * - maxResults
+ * - latitude
+ * - longitude
+ */
+export async function executeApifySearchActor(
+  categoryId: number,
+  subcategoryIds: number[],
+  orderBy: string,
+  maxResults: number,
+  latitude: number,
+  longitude: number
+): Promise<ApifyActorExecutionResult> {
+  return runApifyActor({
+    categoryId,
+    subcategoryIds,
+    orderBy,
+    maxResults,
+    latitude,
+    longitude
+  });
+}
