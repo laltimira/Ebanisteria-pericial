@@ -248,7 +248,8 @@ export function formatReadableDate(ts?: number | string): string {
   }
   try {
     const num = typeof ts === 'number' ? ts : Number(ts);
-    const date = !isNaN(num) ? new Date(num) : new Date(String(ts));
+    const normalized = !isNaN(num) ? (Math.abs(num) < 1e12 ? num * 1000 : num) : undefined;
+    const date = normalized !== undefined ? new Date(normalized) : new Date(String(ts));
     if (isNaN(date.getTime())) {
       return String(ts);
     }
@@ -404,12 +405,9 @@ export function calculateProvisionalAnalysis(price: number) {
  * per NO inventar valoracions ni assignar estils falsos com 'Rococó' a un moble Ikea.
  */
 export function convertApifyItemToOpportunity(item: any): any {
-  const price =
-    typeof item.price_eur === 'number'
-      ? item.price_eur
-      : typeof item.price_amount === 'number'
-      ? item.price_amount
-      : 0;
+  const rawPrice = item.price_eur ?? item.price_amount;
+  const parsedPrice = typeof rawPrice === 'number' ? rawPrice : Number(rawPrice);
+  const price = Number.isFinite(parsedPrice) && parsedPrice >= 0 ? parsedPrice : undefined;
 
   const rawCreatedAt = item.created_at;
   const rawModifiedAt = item.modified_at;
@@ -432,12 +430,12 @@ export function convertApifyItemToOpportunity(item: any): any {
     id: item.listing_id ? `wallapop-${item.listing_id}` : `apify-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     title: item.title || 'Moble d\'ocasió',
     // Categoria normalitzada interna
-    category: 'Còmodes',
+    category: item.category || item.category_name || 'Sense categoria',
     // Categoria i subcategoria original de Wallapop estrictament conservades
-    providerCategory: item.providerCategory || 'Còmodes i calaixeres',
-    category_id: item.category_id !== undefined ? Number(item.category_id) : 12467,
-    subcategory_id: item.subcategory_id !== undefined ? Number(item.subcategory_id) : 24214,
-    subcategoryIds: Array.isArray(item.subcategoryIds) ? item.subcategoryIds : [24214],
+    providerCategory: item.providerCategory || item.category_name || undefined,
+    category_id: item.category_id !== undefined ? Number(item.category_id) : undefined,
+    subcategory_id: item.subcategory_id !== undefined ? Number(item.subcategory_id) : undefined,
+    subcategoryIds: Array.isArray(item.subcategoryIds) ? item.subcategoryIds : undefined,
 
     // Estil pendent de catalogació pericial per IA o perit humà (mai hardcoded 'Rococó')
     style: 'Pendent de catalogar',

@@ -1,4 +1,4 @@
-export type ItemConditionCategory = 'raw' | 'upcycled' | 'vintage';
+export type ItemConditionCategory = 'raw' | 'upcycled' | 'vintage' | 'unknown';
 
 export interface SecondHandArchiveExtract {
   originalTitle: string;
@@ -29,6 +29,7 @@ export interface SecondHandComparable {
   region?: string;
   publishedAt?: string;
   isLiveScraped?: boolean;
+  isDemoData?: boolean;
   isActiveAd: boolean; // Si l'anunci està actiu en directe al portal
   archiveExtract?: SecondHandArchiveExtract; // Extracte literal si l'anunci està venut o arxivat
   includedInCalculation?: boolean;

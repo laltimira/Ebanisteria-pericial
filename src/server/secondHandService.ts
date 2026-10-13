@@ -11,13 +11,13 @@ export function cleanMarketImageUrl(url?: string): string {
   if (!trimmed) return '';
   try {
     const parsed = new URL(trimmed);
-    if (parsed.hostname.includes('wallapop')) {
-      parsed.search = '';
+    if (parsed.hostname.endsWith('wallapop.com')) {
+      parsed.searchParams.delete('pictureSize');
       return parsed.toString();
     }
     return trimmed;
   } catch {
-    return trimmed.replace(/\?pictureSize=[^&]+/g, '').replace(/\?.*$/, '');
+  return trimmed;
   }
 }
 
@@ -356,10 +356,16 @@ export async function searchSecondHandMarket(
   // Traducció al castellà per a Wallapop i Milanuncios
   const spanishQuery = translateCatalanToSpanishMarketQuery(query, condition);
 
-  let results: SecondHandComparable[] = [...VERIFIED_SECOND_HAND_LISTINGS];
+  let results: SecondHandComparable[] = options.includeLiveApify
+    ? []
+    : VERIFIED_SECOND_HAND_LISTINGS.map(item => ({ ...item, isDemoData: true, includedInCalculation: false }));
 
   // Si es demana Apify en directe i el token està configurat
-  if (options.includeLiveApify && process.env.APIFY_API_TOKEN) {
+  if (options.includeLiveApify) {
+    if (!process.env.APIFY_API_TOKEN) {
+      return { success: false, items: [], total: 0, translatedSpanishQuery: spanishQuery,
+        sourceInfo: 'Apify no està configurat. Configura APIFY_API_TOKEN al servidor.' };
+    }
     try {
       const apifyResult = await runApifyActor({
         categoryId: 12467,
@@ -368,8 +374,19 @@ export async function searchSecondHandMarket(
         maxResults: 15
       });
 
-      if (apifyResult.success && Array.isArray(apifyResult.items) && apifyResult.items.length > 0) {
-        const liveItems: SecondHandComparable[] = apifyResult.items.map((it, idx) => {
+      if (!apifyResult.success) {
+        return { success: false, items: [], total: 0, translatedSpanishQuery: spanishQuery, sourceInfo: apifyResult.error };
+      }
+      if (Array.isArray(apifyResult.items)) {
+        const liveItems: SecondHandComparable[] = apifyResult.items.flatMap((it, idx) => {
+          const numericPrice = Number(it.price_eur ?? it.price_amount);
+          const listingId = it.listing_id == null ? '' : String(it.listing_id).trim();
+          const listingUrl = typeof it.listing_url === 'string' && /^https:\/\/(?:www\.)?wallapop\.com\//i.test(it.listing_url)
+            ? it.listing_url
+            : (typeof it.web_slug === 'string' && it.web_slug.trim()
+              ? `https://es.wallapop.com/item/${it.web_slug.replace(/^\/+/, '')}`
+              : (listingId ? `https://es.wallapop.com/item/${encodeURIComponent(listingId)}` : ''));
+          if (!Number.isFinite(numericPrice) || numericPrice < 0 || !listingUrl || (!listingId && !it.web_slug)) return [];
           const title = it.title || 'Moble de segona mà';
           const desc = it.description || '';
           const fullText = (title + ' ' + desc).toLowerCase();
@@ -382,12 +399,10 @@ export async function searchSecondHandMarket(
             fullText.includes('pintad') ||
             fullText.includes('renovad') ||
             fullText.includes('decapad');
+          const isRaw = /\b(para restaurar|sin restaurar|sin tratar|por restaurar|a restaurar)\b/.test(fullText);
+          const conditionCategory = isUpcycled ? 'upcycled' : isRaw ? 'raw' : 'unknown';
 
           // ENLLAÇ DIRECTE A L'ANUNCI (Mai una URL de cerca amb keywords)
-          const listingUrl =
-            it.listing_url ||
-            (it.web_slug ? `https://es.wallapop.com/item/${it.web_slug}` : (it.listing_id ? `https://es.wallapop.com/item/${it.listing_id}` : 'https://es.wallapop.com'));
-
           // FOTOGRAFIA ORIGINAL SENSE PARÀMETRES QUE RETORNIN 400
           const rawImg = it.images?.[0]?.big || it.images?.[0]?.medium || it.images?.[0]?.small || '';
           const cleanImg = cleanMarketImageUrl(rawImg);
@@ -395,15 +410,15 @@ export async function searchSecondHandMarket(
           return {
             id: `apify-${it.listing_id || idx}`,
             title: title,
-            price: Number(it.price_eur || it.price_amount || 0),
+            price: numericPrice,
             currency: it.currency || 'EUR',
             url: listingUrl, // Enllaç directe a l'anunci
             imageUrl: cleanImg, // Fotografia original neta
             additionalImages: it.images?.map((img: any) => cleanMarketImageUrl(img.big || img.medium || img.small)).filter(Boolean) || [],
             source: 'Wallapop',
             channelType: 'particular',
-            conditionCategory: isUpcycled ? 'upcycled' : 'raw',
-            conditionLabel: isUpcycled ? 'Upcycling acabat / Transformat' : 'En brut / Segona mà particular',
+            conditionCategory,
+            conditionLabel: isUpcycled ? 'Upcycling acabat / Transformat' : isRaw ? 'En brut / Per restaurar' : 'Estat no verificat',
             description: desc,
             city: it.city || it.region2 || 'Catalunya',
             region: it.region || 'Catalunya',
@@ -414,15 +429,17 @@ export async function searchSecondHandMarket(
           };
         });
 
-        results = [...liveItems, ...results];
+        results = liveItems;
       }
     } catch (e) {
       console.warn('Avis: Fallada en la crida opcional d\'Apify per a testimonis:', e);
+      return { success: false, items: [], total: 0, translatedSpanishQuery: spanishQuery,
+        sourceInfo: e instanceof Error ? e.message : 'Error en consultar Apify.' };
     }
   }
 
   // 1. Filtre per paraules clau (comprova tant terme original com traducció)
-  if (query) {
+  if (query && !options.includeLiveApify) {
     const rawTokens = (query + ' ' + spanishQuery).toLowerCase().split(/\s+/).filter((t) => t.length > 2);
     const filtered = results.filter((item) => {
       const target = (item.title + ' ' + item.description + ' ' + item.conditionLabel).toLowerCase();
@@ -430,9 +447,7 @@ export async function searchSecondHandMarket(
       return rawTokens.some((tok) => target.includes(tok));
     });
 
-    if (filtered.length > 0) {
-      results = filtered;
-    }
+    results = filtered;
   }
 
   // 2. Filtre per estat (en brut vs upcycled)
@@ -447,7 +462,7 @@ export async function searchSecondHandMarket(
 
   // 4. Prioritzar o filtrar per anuncis actius si es demana
   if (onlyActiveAds) {
-    results = results.filter((item) => item.isActiveAd === true);
+    results = results.filter((item) => item.isActiveAd === true && !item.isDemoData);
   } else {
     // Per defecte, prioritzar anuncis actius a dalt
     results.sort((a, b) => {
@@ -477,7 +492,7 @@ export async function searchSecondHandMarket(
     total: results.length,
     translatedSpanishQuery: spanishQuery,
     sourceInfo: options.includeLiveApify
-      ? 'Dades multicriteri en directe amb traducció automàtica al castellà i enllaços directes'
-      : 'Dades multicriteri de portals de segona mà amb traducció al castellà i enllaços directes'
+      ? 'Resultats recuperats en directe d’Apify; només anuncis amb preu i URL identificables.'
+      : 'Dades de demostració locals; no són una comprovació actual d’anuncis actius.'
   };
 }

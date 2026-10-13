@@ -79,6 +79,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
   const [loading, setLoading] = useState(false);
   const [isLiveScraping, setIsLiveScraping] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sourceInfo, setSourceInfo] = useState<string>('');
 
   // 3. Modals per a fotos i extractes
   const [selectedPhoto, setSelectedPhoto] = useState<{
@@ -107,6 +108,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
     setLoading(true);
     if (includeLive) setIsLiveScraping(true);
     setError(null);
+    setSourceInfo('');
 
     try {
       const response = await fetch('/api/peritaje/second-hand-search', {
@@ -128,15 +130,16 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
 
       const data = await response.json();
       if (!response.ok || !data.success) {
-        throw new Error(data.error || 'Error en cercar al mercat de segona mà');
+        throw new Error(data.error || data.sourceInfo || 'Error en cercar al mercat de segona mà');
       }
 
+      setSourceInfo(data.sourceInfo || '');
       setTranslatedSpanishQuery(data.translatedSpanishQuery || query);
 
       // Tots els anuncis rebuts s'inclouen per defecte a la llista activa
       const fetched: SecondHandComparable[] = (data.items || []).map((item: SecondHandComparable) => ({
         ...item,
-        includedInCalculation: true
+        includedInCalculation: item.isDemoData ? false : true
       }));
 
       setActiveItems(fetched);
@@ -230,17 +233,23 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
       };
     }
 
-    const prices = activeItems.map((it) => it.price);
+    const includedItems = activeItems.filter((it) => it.includedInCalculation !== false);
+    if (includedItems.length === 0) {
+      return { totalWitnesses: activeItems.length, includedWitnesses: 0, minPrice: 0, maxPrice: 0,
+        averagePrice: 0, rawCount: 0, rawAveragePrice: 0, upcycledCount: 0, upcycledAveragePrice: 0,
+        estimatedTransformationMargin: 0 };
+    }
+    const prices = includedItems.map((it) => it.price);
     const minPrice = Math.min(...prices);
     const maxPrice = Math.max(...prices);
     const sum = prices.reduce((acc, val) => acc + val, 0);
-    const averagePrice = Math.round(sum / activeItems.length);
+    const averagePrice = Math.round(sum / includedItems.length);
 
-    const rawItems = activeItems.filter((it) => it.conditionCategory === 'raw');
+    const rawItems = includedItems.filter((it) => it.conditionCategory === 'raw');
     const rawSum = rawItems.reduce((acc, it) => acc + it.price, 0);
     const rawAveragePrice = rawItems.length > 0 ? Math.round(rawSum / rawItems.length) : 0;
 
-    const upcycledItems = activeItems.filter((it) => it.conditionCategory === 'upcycled');
+    const upcycledItems = includedItems.filter((it) => it.conditionCategory === 'upcycled');
     const upcycledSum = upcycledItems.reduce((acc, it) => acc + it.price, 0);
     const upcycledAveragePrice = upcycledItems.length > 0 ? Math.round(upcycledSum / upcycledItems.length) : 0;
 
@@ -251,7 +260,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
 
     return {
       totalWitnesses: activeItems.length,
-      includedWitnesses: activeItems.length,
+      includedWitnesses: includedItems.length,
       minPrice,
       maxPrice,
       averagePrice,
@@ -265,6 +274,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
 
   return (
     <div className="space-y-6">
+      {sourceInfo && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">{sourceInfo}</div>}
       {/* CAPÇALERA DE LA SECCIÓ */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -728,10 +738,15 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                             : 'bg-blue-600 text-white'
                         }`}
                       >
-                        {item.source}
+                        {item.isDemoData ? `${item.source} · mostra` : item.source}
                       </span>
 
-                      {item.isActiveAd ? (
+                      {item.isDemoData ? (
+                        <span className="px-2 py-0.5 rounded-md text-[9px] font-bold bg-amber-950/85 text-amber-200 border border-amber-400/30 backdrop-blur-xs flex items-center gap-1">
+                          <Info className="w-2.5 h-2.5" />
+                          <span>Dada de mostra · no verificada</span>
+                        </span>
+                      ) : item.isActiveAd ? (
                         <span className="px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-950/85 text-emerald-300 border border-emerald-400/30 backdrop-blur-xs flex items-center gap-1">
                           <Radio className="w-2.5 h-2.5 text-emerald-400 animate-pulse" />
                           <span>Anunci actiu</span>

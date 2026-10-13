@@ -44,6 +44,18 @@ export async function runApifyActor(
     };
   }
 
+  const maxResults = Number(params.maxResults ?? 100);
+  const categoryId = Number(params.categoryId ?? 12467);
+  const latitude = Number(params.latitude ?? 40.4168);
+  const longitude = Number(params.longitude ?? -3.7038);
+  if (!Number.isInteger(maxResults) || maxResults < 1 || maxResults > 1000 ||
+      !Number.isInteger(categoryId) || categoryId < 1 ||
+      !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+      !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+      (params.subcategoryIds && params.subcategoryIds.some(id => !Number.isInteger(id) || id < 1))) {
+    return { success: false, error: 'Paràmetres de cerca d’Apify no vàlids.' };
+  }
+
   try {
     const client = new ApifyClient({
       token
@@ -51,11 +63,11 @@ export async function runApifyActor(
 
     const actorInput: Record<string, any> = {
       mode: params.mode ?? 'search',
-      categoryId: params.categoryId ?? 12467,
+      categoryId,
       orderBy: params.orderBy ?? 'newest',
-      maxResults: params.maxResults ?? 100,
-      latitude: params.latitude ?? 40.4168,
-      longitude: params.longitude ?? -3.7038
+      maxResults,
+      latitude,
+      longitude
     };
 
     if (params.subcategoryIds) {
@@ -83,6 +95,9 @@ export async function runApifyActor(
     }
 
     // Recupera los resultados del Dataset por defecto generado por la ejecución
+    if (!run.defaultDatasetId) {
+      return { success: false, error: 'L’execució d’Apify no ha generat cap dataset de resultats.' };
+    }
     const dataset = await client.dataset(run.defaultDatasetId).listItems({
       limit: actorInput.maxResults
     });
