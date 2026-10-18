@@ -4,7 +4,8 @@ import { HISTORICAL_STYLES, TECHNICAL_EVALUATION_GUIDE } from './knowledgeBase.t
 import { SAMPLE_CASES } from './sampleCases.ts';
 import { extractSourceMetadata } from './sourceExtractor.ts';
 import { runApifyActor, executeApifySearchActor } from './apify.ts';
-import { searchSecondHandMarket } from './secondHandService.ts';
+import { searchSecondHandMarket, verifySingleListingUrl } from './secondHandService.ts';
+import { comparePieceWithWitnessVisual } from './visualComparisonService.ts';
 
 export const apiRouter = Router();
 export const apifyRouter = Router();
@@ -49,9 +50,11 @@ apiRouter.post('/apify/run', handleApifyExecution);
 // Cerca multicriteri de mercat de segona mà i plataformes de particular
 apiRouter.post('/second-hand-search', async (req, res) => {
   try {
-    const { filters, includeLiveApify } = req.body || {};
+    const { filters, includeLiveApify, evaluatedPiece, enableVisualComparison } = req.body || {};
     const result = await searchSecondHandMarket(filters || {}, {
-      includeLiveApify: Boolean(includeLiveApify)
+      includeLiveApify: Boolean(includeLiveApify),
+      evaluatedPiece,
+      enableVisualComparison: Boolean(enableVisualComparison)
     });
     return res.json(result);
   } catch (error: any) {
@@ -59,6 +62,56 @@ apiRouter.post('/second-hand-search', async (req, res) => {
     return res.status(500).json({
       success: false,
       error: error?.message || 'Error en cercar testimonis de segona mà'
+    });
+  }
+});
+
+// Comparació visual multimodal de peça avaluada contra un testimoni concret
+apiRouter.post('/compare-visual', async (req, res) => {
+  try {
+    const { evaluatedPiece, witness } = req.body || {};
+    if (!evaluatedPiece || !witness) {
+      return res.status(400).json({
+        success: false,
+        error: 'Cal proporcionar les dades de la peça avaluada i del testimoni'
+      });
+    }
+
+    const result = await comparePieceWithWitnessVisual(evaluatedPiece, witness);
+    return res.json({
+      success: true,
+      ...result
+    });
+  } catch (error: any) {
+    console.error('Error a /api/peritaje/compare-visual:', error);
+    return res.status(500).json({
+      success: false,
+      error: error?.message || 'Error en processar la comparació visual'
+    });
+  }
+});
+
+// Verificació d'estat actiu de la URL directa d'un anunci
+apiRouter.post('/verify-listing', async (req, res) => {
+  try {
+    const { url, id } = req.body || {};
+    if (!url) {
+      return res.status(400).json({
+        success: false,
+        error: 'Cal especificar la URL per verificar'
+      });
+    }
+
+    const verification = await verifySingleListingUrl(url, id || '');
+    return res.json({
+      success: true,
+      verification
+    });
+  } catch (error: any) {
+    console.error('Error a /api/peritaje/verify-listing:', error);
+    return res.status(500).json({
+      success: false,
+      error: error?.message || 'Error en verificar l\'anunci'
     });
   }
 });

@@ -855,6 +855,14 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
         pieceType={identificacion.tipologia || identificacion.nombre || 'Aparador'}
         dossierId={dossier.expedienteNumero}
         detectedCondition={dossier.identificacion?.estilo}
+        pieceImageData={pieceImages[0]?.url || (dossier as any).previewImage || (dossier as any).imageUrl}
+        pieceSpecs={{
+          tipologia: identificacion.tipologia || identificacion.nombre,
+          estil: identificacion.estilo,
+          materials: dossier.materialesYTecnicas?.maderaPrincipal || 'Fusta massissa',
+          estat: dossier.estadoYRestauracion?.diagnosticoPatologias?.join(', '),
+          dimensions: (dossier as any).clientMetadata?.dimensions
+        }}
       />
 
       {/* 4. TRAÇABILITAT I FONTS UTILITZADES (SISTEMA DE FONTS AUDITABLE) */}
