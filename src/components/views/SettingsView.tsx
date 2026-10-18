@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Settings,
   Sliders,
@@ -14,12 +14,15 @@ import {
 import { PlatformSettings } from '../../types/crm.ts';
 import { Language } from '../../i18n/translations.ts';
 
+interface CategoryNode { id: number; name: string; subcategories?: CategoryNode[] }
+
 interface SettingsViewProps {
   settings: PlatformSettings;
   onSaveSettings: (settings: PlatformSettings) => void;
   onResetData: () => void;
   language: Language;
   onLanguageChange: (lang: Language) => void;
+  onRefreshWallapopCatalog: () => Promise<{ fetchedAt?: string; categories?: CategoryNode[] }>;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -27,10 +30,58 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSaveSettings,
   onResetData,
   language,
-  onLanguageChange
+  onLanguageChange,
+  onRefreshWallapopCatalog
 }) => {
   const [localSettings, setLocalSettings] = useState<PlatformSettings>(settings);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [wallapopCategories, setWallapopCategories] = useState<CategoryNode[]>([]);
+  const [catalogFetchedAt, setCatalogFetchedAt] = useState<string | null>(null);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [catalogBusy, setCatalogBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/wallapop/categories?language=${language}`).then((response) => response.json()).then((data) => {
+      if (active && Array.isArray(data.categories)) {
+        setWallapopCategories(data.categories);
+        setCatalogFetchedAt(data.fetchedAt || null);
+      }
+    }).catch((error) => { if (active) setCatalogError(error?.message || 'No s’ha pogut carregar el catàleg.'); });
+    return () => { active = false; };
+  }, [language]);
+
+  const toggleVisibleCategory = (id: number) => {
+    const current = localSettings.wallapopVisibleCategoryIds;
+    const collectIds = (node: CategoryNode): number[] => [node.id, ...(node.subcategories || []).flatMap(collectIds)];
+    const findNode = (nodes: CategoryNode[]): CategoryNode | undefined => nodes.find((node) => node.id === id) || nodes.map((node) => findNode(node.subcategories || [])).find(Boolean);
+    const branchIds = findNode(wallapopCategories) ? collectIds(findNode(wallapopCategories)!) : [id];
+    const allIds = (nodes: CategoryNode[]): number[] => nodes.flatMap(collectIds);
+    const effective = current === undefined ? allIds(wallapopCategories) : current;
+    const next = effective.includes(id) ? effective.filter((item) => !branchIds.includes(item)) : [...new Set([...effective, ...branchIds])];
+    setLocalSettings({ ...localSettings, wallapopVisibleCategoryIds: next });
+  };
+
+  const refreshCatalog = async () => {
+    setCatalogBusy(true);
+    setCatalogError(null);
+    try {
+      const catalog = await onRefreshWallapopCatalog();
+      setWallapopCategories(catalog.categories || []);
+      setCatalogFetchedAt(catalog.fetchedAt || null);
+    } catch (error: any) { setCatalogError(error?.message || 'No s’ha pogut actualitzar el catàleg.'); }
+    finally { setCatalogBusy(false); }
+  };
+
+  const renderCategoryOptions = (nodes: CategoryNode[], depth = 0): React.ReactNode => nodes.map((node) => (
+    <div key={node.id} className="py-1" style={{ paddingLeft: `${depth * 18}px` }}>
+      <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+        <input type="checkbox" checked={localSettings.wallapopVisibleCategoryIds === undefined || localSettings.wallapopVisibleCategoryIds.includes(node.id)} onChange={() => toggleVisibleCategory(node.id)} />
+        {node.name}
+      </label>
+      {node.subcategories?.length ? renderCategoryOptions(node.subcategories, depth + 1) : null}
+    </div>
+  ));
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,6 +136,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* Grid Settings */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-12 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Catàleg de categories de Wallapop</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Selecciona les categories i subcategories que vols veure als filtres del Radar. Les categories actuals es mostren totes mentre no canviïs aquesta configuració.</p>
+              {catalogFetchedAt && <p className="text-[11px] text-slate-400 mt-1">Actualitzat: {new Date(catalogFetchedAt).toLocaleString(language === 'ca' ? 'ca-ES' : language === 'es' ? 'es-ES' : 'en-GB')}</p>}
+            </div>
+            <button type="button" onClick={refreshCatalog} disabled={catalogBusy} className="px-3 py-2 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-semibold disabled:opacity-50">{catalogBusy ? 'Actualitzant…' : 'Actualitzar catàleg'}</button>
+          </div>
+          {catalogError && <p className="text-xs text-rose-600">{catalogError}</p>}
+          <div className="max-h-72 overflow-auto rounded-lg border border-slate-100 dark:border-slate-800 p-3">{renderCategoryOptions(wallapopCategories)}</div>
+        </div>
         {/* Left: Financial Goals */}
         <div className="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">

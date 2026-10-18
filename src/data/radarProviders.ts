@@ -7,6 +7,14 @@ export interface ProviderOption {
   actorId?: string;
 }
 
+export function mergeRefreshedRadarOpportunities<T extends { id: string; listing_id?: string }>(
+  previous: T[],
+  refreshed: T[]
+): T[] {
+  const refreshedIds = new Set(refreshed.map((item) => item.listing_id || item.id));
+  return [...refreshed, ...previous.filter((item) => !refreshedIds.has(item.listing_id || item.id))];
+}
+
 export interface ProvinceOption {
   id: string;
   name: string;
@@ -412,11 +420,14 @@ export function convertApifyItemToOpportunity(item: any): any {
   const rawCreatedAt = item.created_at;
   const rawModifiedAt = item.modified_at;
 
-  const primaryImage =
-    (item.images && item.images[0]?.big) ||
-    (item.images && item.images[0]?.original) ||
-    (item.images && item.images[0]?.medium) ||
-    '';
+  const listingId = item.listing_id == null ? '' : String(item.listing_id);
+  const images = (Array.isArray(item.images) ? item.images : []).filter((image: any) => {
+    const imageUrl = typeof image === 'string' ? image : image?.big || image?.original || image?.urls?.big || image?.medium || image?.urls?.medium || image?.small || image?.urls?.small || image?.url || '';
+    const imageListingId = String(imageUrl).match(/\/c\d+p(\d+)\//)?.[1];
+    return Boolean(imageUrl) && !(listingId && imageListingId && imageListingId !== listingId);
+  });
+  const imageUrls = images.map((image: any) => typeof image === 'string' ? image : image?.big || image?.original || image?.urls?.big || image?.medium || image?.urls?.medium || image?.urls?.small || image?.small || image?.url).filter(Boolean);
+  const primaryImage = imageUrls[0] || '';
 
   const publishedStr = rawCreatedAt ? formatReadableDate(rawCreatedAt) : undefined;
   const updatedStr = rawModifiedAt ? formatReadableDate(rawModifiedAt) : undefined;
@@ -424,27 +435,33 @@ export function convertApifyItemToOpportunity(item: any): any {
 
   const city = item.city || '';
   const postal = item.postal_code || '';
-  const locationStr = [city, postal].filter(Boolean).join(', ') || item.location || 'Espanya';
+  const locationStr = [city, postal].filter(Boolean).join(', ') || item.location || '';
 
   return {
     id: item.listing_id ? `wallapop-${item.listing_id}` : `apify-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-    title: item.title || 'Moble d\'ocasió',
+    title: typeof item.title === 'string' ? item.title : '',
     // Categoria normalitzada interna
-    category: item.category || item.category_name || 'Sense categoria',
+    category: item.category || item.category_alias || item.category_name || 'Sense categoria',
     // Categoria i subcategoria original de Wallapop estrictament conservades
-    providerCategory: item.providerCategory || item.category_name || undefined,
-    category_id: item.category_id !== undefined ? Number(item.category_id) : undefined,
-    subcategory_id: item.subcategory_id !== undefined ? Number(item.subcategory_id) : undefined,
-    subcategoryIds: Array.isArray(item.subcategoryIds) ? item.subcategoryIds : undefined,
+    providerCategory: item.providerCategory || item.category_alias || item.category_name || undefined,
+    category_id: item.category_id !== undefined
+      ? Number(item.category_id)
+      : item.searched_category_id !== undefined ? Number(item.searched_category_id) : undefined,
+    subcategory_id: item.subcategory_id !== undefined
+      ? Number(item.subcategory_id)
+      : Array.isArray(item.searched_subcategory_ids) ? Number(item.searched_subcategory_ids[0]) : undefined,
+    subcategoryIds: Array.isArray(item.subcategoryIds)
+      ? item.subcategoryIds
+      : Array.isArray(item.searched_subcategory_ids) ? item.searched_subcategory_ids : undefined,
 
     // Estil pendent de catalogació pericial per IA o perit humà (mai hardcoded 'Rococó')
     style: 'Pendent de catalogar',
     source: 'Wallapop',
     provider: 'wallapop',
-    url: item.listing_url || (item.web_slug ? `https://es.wallapop.com/item/${item.web_slug}` : 'https://es.wallapop.com'),
+    url: typeof item.listing_url === 'string' ? item.listing_url : '',
     imageUrl: primaryImage,
-    images: item.images || [],
-    image_count: item.image_count || item.images?.length || (primaryImage ? 1 : 0),
+    images,
+    image_count: imageUrls.length,
     askingPrice: price,
     initialPrice: price,
 
@@ -470,8 +487,8 @@ export function convertApifyItemToOpportunity(item: any): any {
     location: locationStr,
     city: city,
     postal_code: postal,
-    country: item.country_code === 'ES' ? 'Espanya' : (item.country || 'Espanya'),
-    country_code: item.country_code || 'ES',
+    country: item.country,
+    country_code: item.country_code,
     latitude: typeof item.latitude === 'number' ? item.latitude : undefined,
     longitude: typeof item.longitude === 'number' ? item.longitude : undefined,
 
@@ -486,8 +503,10 @@ export function convertApifyItemToOpportunity(item: any): any {
     created_at: rawCreatedAt,
     modified_at: rawModifiedAt,
     listing_id: item.listing_id,
-    currency: item.currency || 'EUR',
+    currency: item.currency || (item.price_eur != null ? 'EUR' : undefined),
     description: item.description || '',
+    availability: item.availability || 'No verificat',
+    availabilityVerifiedAt: item.availabilityVerifiedAt,
 
     stage: 'nou',
     isWatched: false,

@@ -42,6 +42,8 @@ import {
   saveInventoryItem,
   deleteInventoryItem,
   getRadarOpportunities,
+  getDiscardedRadarOpportunities,
+  discardRadarOpportunity,
   saveRadarOpportunity,
   getWatchlist,
   saveWatchlistItem,
@@ -78,6 +80,7 @@ export default function App() {
   const [evaluations, setEvaluationsState] = useState<AppraisalDossier[]>(getEvaluations());
   const [inventory, setInventoryState] = useState<InventoryItem[]>(getInventory());
   const [radarOpportunities, setRadarState] = useState<RadarOpportunity[]>(getRadarOpportunities());
+  const [discardedRadarOpportunities, setDiscardedRadarState] = useState(getDiscardedRadarOpportunities());
   const [watchlist, setWatchlistState] = useState<WatchlistItem[]>(getWatchlist());
   const [restorationPlans, setPlansState] = useState<RestorationPlan[]>(getRestorationPlans());
   const [materials] = useState(getMaterials());
@@ -201,6 +204,12 @@ export default function App() {
   const handleSaveSettings = (newSettings: PlatformSettings) => {
     saveSettings(newSettings);
     setSettingsState(newSettings);
+  };
+
+  const handleDiscardRadarOpportunity = (op: RadarOpportunity) => {
+    discardRadarOpportunity(op);
+    setRadarState(getRadarOpportunities());
+    setDiscardedRadarState(getDiscardedRadarOpportunities());
   };
 
   const handleToggleWatchlist = (op: RadarOpportunity) => {
@@ -406,6 +415,7 @@ export default function App() {
     setEvaluationsState(INITIAL_DEMO_DATA.evaluations as any);
     setInventoryState(INITIAL_DEMO_DATA.inventory as any);
     setRadarState([] as any);
+    setDiscardedRadarState([]);
     setWatchlistState(INITIAL_DEMO_DATA.watchlist as any);
     setPlansState(INITIAL_DEMO_DATA.restorationPlans as any);
     setContactsState(INITIAL_DEMO_DATA.crmContacts as any);
@@ -623,10 +633,13 @@ export default function App() {
         currentPath === 'radar_wallapop') && (
         <RadarView
           opportunities={radarOpportunities}
+          discardedOpportunities={discardedRadarOpportunities}
+          visibleWallapopCategoryIds={settings.wallapopVisibleCategoryIds}
           watchlist={watchlist}
           onEvaluateOpportunity={handleEvaluateOpportunity}
           onAddToInventory={handleAddOpportunityToInventory}
           onToggleWatchlist={handleToggleWatchlist}
+          onDiscardOpportunity={handleDiscardRadarOpportunity}
           onUpdateOpportunity={(op) => {
             saveRadarOpportunity(op);
             setRadarState(getRadarOpportunities());
@@ -767,6 +780,12 @@ export default function App() {
           onResetData={handleResetData}
           language={language}
           onLanguageChange={setLanguage}
+          onRefreshWallapopCatalog={async () => {
+            const response = await fetch(`/api/wallapop/categories/refresh?language=${language}`, { method: 'POST' });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.error || 'No s’ha pogut actualitzar el catàleg.');
+            return result;
+          }}
         />
       )}
 

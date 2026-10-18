@@ -4,7 +4,7 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import express from 'express';
 import dotenv from 'dotenv';
-import { apiRouter, apifyRouter } from './src/server/routes.ts';
+import { apiRouter, apifyRouter, wallapopRouter } from './src/server/routes.ts';
 
 dotenv.config();
 
@@ -21,6 +21,7 @@ export default defineConfig(() => {
           app.use(express.urlencoded({ extended: true, limit: '60mb' }));
           app.use('/api/peritaje', apiRouter);
           app.use('/api/apify', apifyRouter);
+          app.use('/api/wallapop', wallapopRouter);
           server.middlewares.use(app);
         },
       },

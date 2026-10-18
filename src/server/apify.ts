@@ -3,6 +3,8 @@ import { ApifyClient } from 'apify-client';
 export const APIFY_ACTOR_ID = 'bi9uEviVY2B8waeew';
 
 export interface ExecuteApifyActorInput {
+  categoriesJson?: string;
+  categories?: Array<{ alias: string; categoryId: number; subcategoryIds: number[] }>;
   categoryId?: number;
   subcategoryIds?: number[];
   orderBy?: string;
@@ -45,11 +47,11 @@ export async function runApifyActor(
   }
 
   const maxResults = Number(params.maxResults ?? 100);
-  const categoryId = Number(params.categoryId ?? 12467);
+  const categoryId = params.categoryId === undefined ? undefined : Number(params.categoryId);
   const latitude = Number(params.latitude ?? 40.4168);
   const longitude = Number(params.longitude ?? -3.7038);
   if (!Number.isInteger(maxResults) || maxResults < 1 || maxResults > 1000 ||
-      !Number.isInteger(categoryId) || categoryId < 1 ||
+      (categoryId !== undefined && (!Number.isInteger(categoryId) || categoryId < 1)) ||
       !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
       !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
       (params.subcategoryIds && params.subcategoryIds.some(id => !Number.isInteger(id) || id < 1))) {
@@ -63,19 +65,29 @@ export async function runApifyActor(
 
     const actorInput: Record<string, any> = {
       mode: params.mode ?? 'search',
-      categoryId,
       orderBy: params.orderBy ?? 'newest',
       maxResults,
       latitude,
       longitude
     };
 
-    if (params.subcategoryIds) {
-      actorInput.subcategoryIds = params.subcategoryIds;
+    let categories = params.categories;
+    if (params.categoriesJson !== undefined) {
+      actorInput.categoriesJson = params.categoriesJson;
+    } else {
+      if (!categories && categoryId !== undefined && params.subcategoryIds?.length) {
+        categories = [{
+          alias: 'Categoria seleccionada',
+          categoryId,
+          subcategoryIds: params.subcategoryIds
+        }];
+      }
+      if (!categories?.length) {
+        return { success: false, error: 'Cal seleccionar almenys una subcategoria de Wallapop.' };
+      }
+      actorInput.categoriesJson = JSON.stringify(categories);
     }
-    if (params.keywords) {
-      actorInput.keywords = params.keywords;
-    }
+    if (params.keywords?.trim()) actorInput.keywords = params.keywords.trim();
 
     // Inicia el Actor y espera hasta que finalice la ejecución
     const run = await client.actor(APIFY_ACTOR_ID).call(actorInput);

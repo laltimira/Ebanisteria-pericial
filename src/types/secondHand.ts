@@ -35,6 +35,26 @@ export interface SecondHandComparable {
   includedInCalculation?: boolean;
   notes?: string;
   activeSearchUrl?: string; // Enllaç directe a la cerca activa del portal
+  availability?: 'Disponible verificat' | 'No disponible' | 'No verificat' | 'Error de verificació';
+  similarity?: import('../utils/marketComparable.ts').ComparableSimilarity;
+  admissionReason?: string;
+  askingPrice?: number;
+  soldPrice?: number;
+  dimensions?: string;
+  materials?: string;
+  style?: string;
+  period?: string;
+}
+
+export interface ComparableTargetProfile {
+  name?: string;
+  typology?: string;
+  materials?: string;
+  style?: string;
+  period?: string;
+  dimensions?: string;
+  condition?: string;
+  restoration?: string;
 }
 
 export interface SecondHandSearchFilters {
@@ -45,6 +65,7 @@ export interface SecondHandSearchFilters {
   maxPrice?: number;
   sortBy: 'newest' | 'price_asc' | 'price_desc';
   onlyActiveAds?: boolean;
+  targetProfile?: ComparableTargetProfile;
 }
 
 export interface SecondHandMarketSummary {

@@ -3,11 +3,15 @@ import { analyzeFurnitureAppraisal, chatWithAppraiser, quickDetectPiece } from '
 import { HISTORICAL_STYLES, TECHNICAL_EVALUATION_GUIDE } from './knowledgeBase.ts';
 import { SAMPLE_CASES } from './sampleCases.ts';
 import { extractSourceMetadata } from './sourceExtractor.ts';
-import { runApifyActor, executeApifySearchActor } from './apify.ts';
+import { runApifyActor } from './apify.ts';
 import { searchSecondHandMarket } from './secondHandService.ts';
+import { getWallapopCategoryCatalog, refreshWallapopCategoryCatalog } from './wallapopCatalog.ts';
+import { isDirectWallapopListingUrl, verifyWallapopListing } from './wallapopVerification.ts';
+import type { Language } from '../i18n/translations.ts';
 
 export const apiRouter = Router();
 export const apifyRouter = Router();
+export const wallapopRouter = Router();
 
 // Health check para el servicio de Apify
 apifyRouter.get('/status', (_req, res) => {
@@ -19,8 +23,10 @@ apifyRouter.get('/status', (_req, res) => {
 
 const handleApifyExecution = async (req: any, res: any) => {
   try {
-    const { categoryId, subcategoryIds, orderBy, maxResults, latitude, longitude, mode, keywords } = req.body || {};
+    const { categoryId, subcategoryIds, categories, categoriesJson, orderBy, maxResults, latitude, longitude, mode, keywords } = req.body || {};
     const result = await runApifyActor({
+      categoriesJson: typeof categoriesJson === 'string' ? categoriesJson : undefined,
+      categories: Array.isArray(categories) ? categories : undefined,
       categoryId: categoryId !== undefined ? Number(categoryId) : undefined,
       subcategoryIds: Array.isArray(subcategoryIds) ? subcategoryIds.map(Number) : undefined,
       orderBy,
@@ -34,7 +40,14 @@ const handleApifyExecution = async (req: any, res: any) => {
     if (!result.success) {
       return res.status(500).json(result);
     }
-    return res.json(result);
+    const items = await Promise.all(result.items.map(async (item) => {
+      const listingUrl = item?.listing_url;
+      const availability = isDirectWallapopListingUrl(listingUrl)
+        ? await verifyWallapopListing(listingUrl, fetch, typeof item?.title === 'string' ? item.title : undefined)
+        : 'No verificat';
+      return { ...item, availability, availabilityVerifiedAt: new Date().toISOString() };
+    }));
+    return res.json({ ...result, items });
   } catch (error: any) {
     return res.status(500).json({
       success: false,
@@ -43,8 +56,44 @@ const handleApifyExecution = async (req: any, res: any) => {
   }
 };
 
+apiRouter.post('/wallapop/verify-listing', async (req, res) => {
+  const { url, title } = req.body || {};
+  if (!isDirectWallapopListingUrl(url)) {
+    return res.json({ availability: 'No verificat' });
+  }
+  const availability = await verifyWallapopListing(url, fetch, typeof title === 'string' ? title : undefined);
+  return res.json({ availability, availabilityVerifiedAt: new Date().toISOString() });
+});
+
 apifyRouter.post('/run', handleApifyExecution);
 apiRouter.post('/apify/run', handleApifyExecution);
+
+const handleCategoryCatalog = async (_req: any, res: any) => {
+  try {
+    const language = getCatalogLanguage(_req.query?.language);
+    const catalog = await getWallapopCategoryCatalog(language);
+    return res.json({ success: true, ...catalog });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, error: error?.message || 'No s’ha pogut llegir el catàleg de Wallapop.' });
+  }
+};
+
+const handleCategorySync = async (_req: any, res: any) => {
+  try {
+    const language = getCatalogLanguage(_req.query?.language);
+    const catalog = await refreshWallapopCategoryCatalog(language);
+    return res.json({ success: true, ...catalog });
+  } catch (error: any) {
+    return res.status(502).json({ success: false, error: error?.message || 'No s’ha pogut actualitzar el catàleg de Wallapop.' });
+  }
+};
+
+function getCatalogLanguage(value: unknown): Language {
+  return value === 'es' || value === 'en' ? value : 'ca';
+}
+
+wallapopRouter.get('/categories', handleCategoryCatalog);
+wallapopRouter.post('/categories/refresh', handleCategorySync);
 
 // Cerca multicriteri de mercat de segona mà i plataformes de particular
 apiRouter.post('/second-hand-search', async (req, res) => {

@@ -1,0 +1,65 @@
+{
+  "title": "Wallapop Multi-Category Search",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "mode": {
+      "title": "Mode",
+      "type": "string",
+      "description": "Mode d'execució de l'Actor.",
+      "enum": ["search"],
+      "default": "search",
+      "editor": "select"
+    },
+   "categoriesJson": {
+  "title": "Categories i subcategories (JSON)",
+  "type": "string",
+  "description": "Enganxa aquí l'array JSON de categories.",
+  "editor": "textfield",
+  "default": "[{\"alias\":\"Cómodas y cajoneras\",\"categoryId\":12467,\"subcategoryIds\":[24214]}]"
+},
+    "keywords": {
+      "title": "Paraula clau",
+      "type": "string",
+      "description": "Filtre textual opcional per a la cerca de Wallapop.",
+      "editor": "textfield",
+      "default": ""
+    },
+    "orderBy": {
+      "title": "Ordenació",
+      "type": "string",
+      "description": "Criteri d'ordenació dels anuncis.",
+      "enum": [
+        "newest",
+        "price_low_to_high",
+        "price_high_to_low",
+        "closest"
+      ],
+      "default": "closest",
+      "editor": "select"
+    },
+    "maxResults": {
+      "title": "Màxim de resultats",
+      "type": "integer",
+      "description": "Nombre màxim total d'anuncis únics de totes les categories.",
+      "default": 100,
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "latitude": {
+      "title": "Latitud",
+      "type": "number",
+      "description": "Latitud de referència per a la cerca.",
+      "default": 40.4168
+    },
+    "longitude": {
+      "title": "Longitud",
+      "type": "number",
+      "description": "Longitud de referència per a la cerca.",
+      "default": -3.7038
+    }
+  },
+  "required": [
+    "maxResults"
+  ]
+}

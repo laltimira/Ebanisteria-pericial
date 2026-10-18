@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Search,
   ExternalLink,
@@ -34,33 +34,19 @@ import {
   SecondHandArchiveExtract
 } from '../../types/secondHand.ts';
 
-function cleanMarketImageUrl(url?: string): string {
-  if (!url) return '';
-  const trimmed = url.trim();
-  if (!trimmed) return '';
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.hostname.includes('wallapop')) {
-      parsed.search = '';
-      return parsed.toString();
-    }
-    return trimmed;
-  } catch {
-    return trimmed.replace(/\?pictureSize=[^&]+/g, '').replace(/\?.*$/, '');
-  }
-}
-
 interface SecondHandMarketSearchProps {
   initialQuery?: string;
   dossierId?: string;
   pieceType?: string;
   detectedCondition?: string;
+  targetProfile?: import('../../types/secondHand.ts').ComparableTargetProfile;
 }
 
 export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
   initialQuery = 'Aparador',
   dossierId,
-  pieceType = 'Aparador'
+  pieceType = 'Aparador',
+  targetProfile
 }) => {
   // 1. Cerca senzilla - Estat de filtres
   const [query, setQuery] = useState(initialQuery);
@@ -75,6 +61,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
   // 2. Resultats i testimonis descartats
   const [activeItems, setActiveItems] = useState<SecondHandComparable[]>([]);
   const [discardedItems, setDiscardedItems] = useState<SecondHandComparable[]>([]);
+  const [hasSearched, setHasSearched] = useState(false);
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [isLiveScraping, setIsLiveScraping] = useState(false);
@@ -100,13 +87,14 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
   const [manualCondition, setManualCondition] = useState<ItemConditionCategory>('upcycled');
   const [manualSource, setManualSource] = useState<'Wallapop' | 'Etsy' | 'Vinted' | 'Milanuncios'>('Wallapop');
   const [manualUrl, setManualUrl] = useState('');
-  const [manualCity, setManualCity] = useState('Barcelona');
+  const [manualCity, setManualCity] = useState('');
+  const [auditRecords, setAuditRecords] = useState<Array<{ id?: string; url?: string; title?: string; reason: string }>>([]);
   const [manualImage, setManualImage] = useState('');
 
   // Executar cerca
-  const executeSearch = async (includeLive = false) => {
+  const executeSearch = async (searchTerm = query) => {
     setLoading(true);
-    if (includeLive) setIsLiveScraping(true);
+    setIsLiveScraping(true);
     setError(null);
     setSourceInfo('');
 
@@ -116,15 +104,17 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           filters: {
-            query,
-            condition: conditionFilter,
-            source: sourceFilter,
-            minPrice: minPrice !== '' ? Number(minPrice) : undefined,
-            maxPrice: maxPrice !== '' ? Number(maxPrice) : undefined,
-            sortBy,
-            onlyActiveAds
+            query: searchTerm,
+            // Retrieve a broad candidate set once; these controls filter the
+            // retained results locally and must not trigger an empty non-live
+            // request or another paid Actor run.
+            condition: 'all',
+            source: 'all',
+            sortBy: 'newest',
+            onlyActiveAds: false,
+            targetProfile: { ...targetProfile, typology: targetProfile?.typology || pieceType }
           },
-          includeLiveApify: includeLive
+          includeLiveApify: true
         })
       });
 
@@ -134,16 +124,15 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
       }
 
       setSourceInfo(data.sourceInfo || '');
-      setTranslatedSpanishQuery(data.translatedSpanishQuery || query);
+      setAuditRecords(data.audit || []);
+      setTranslatedSpanishQuery(data.translatedSpanishQuery || searchTerm);
 
       // Tots els anuncis rebuts s'inclouen per defecte a la llista activa
-      const fetched: SecondHandComparable[] = (data.items || []).map((item: SecondHandComparable) => ({
-        ...item,
-        includedInCalculation: item.isDemoData ? false : true
-      }));
+      const fetched: SecondHandComparable[] = (data.items || []).map((item: SecondHandComparable) => item);
 
       setActiveItems(fetched);
       setDiscardedItems([]);
+      setHasSearched(true);
     } catch (err: any) {
       console.error('Error al cercador de segona mà:', err);
       setError(err?.message || 'Error en carregar anuncis');
@@ -153,9 +142,26 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
     }
   };
 
+  // Fetch live comparables once when the appraisal section opens. Later filter
+  // changes are applied to this retained result set instead of clearing it.
   useEffect(() => {
-    executeSearch(false);
-  }, [conditionFilter, sourceFilter, sortBy, onlyActiveAds]);
+    void executeSearch();
+  }, []);
+
+  const visibleItems = useMemo(() => {
+    const filtered = activeItems.filter((item) => {
+      if (conditionFilter !== 'all' && item.conditionCategory !== conditionFilter) return false;
+      if (sourceFilter !== 'all' && item.source.toLowerCase() !== sourceFilter.toLowerCase()) return false;
+      if (onlyActiveAds && item.availability !== 'Disponible verificat') return false;
+      if (minPrice !== '' && item.price < Number(minPrice)) return false;
+      if (maxPrice !== '' && item.price > Number(maxPrice)) return false;
+      return true;
+    });
+    if (sortBy === 'price_asc') filtered.sort((a, b) => a.price - b.price);
+    else if (sortBy === 'price_desc') filtered.sort((a, b) => b.price - a.price);
+    else filtered.sort((a, b) => Number(b.availability === 'Disponible verificat') - Number(a.availability === 'Disponible verificat'));
+    return filtered;
+  }, [activeItems, conditionFilter, sourceFilter, onlyActiveAds, minPrice, maxPrice, sortBy]);
 
   // REGLE CLAU: NO MOSTRAR TESTIMONIS NO TINGUTS EN COMPTE EN L'ESTIMACIÓ
   // Si l'usuari descarta un anunci, s'elimina immediatament de la llista visible
@@ -173,12 +179,12 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
     if (!itemToRestore) return;
 
     setDiscardedItems((prev) => prev.filter((it) => it.id !== id));
-    setActiveItems((prev) => [{ ...itemToRestore, includedInCalculation: true }, ...prev]);
+    setActiveItems((prev) => [itemToRestore, ...prev]);
   };
 
   // Recuperar tots els anuncis descartats
   const restoreAllDiscarded = () => {
-    setActiveItems((prev) => [...prev, ...discardedItems.map((it) => ({ ...it, includedInCalculation: true }))]);
+    setActiveItems((prev) => [...prev, ...discardedItems]);
     setDiscardedItems([]);
   };
 
@@ -192,19 +198,18 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
       title: manualTitle,
       price: Number(manualPrice),
       currency: 'EUR',
-      url: manualUrl || `https://es.wallapop.com/app/search?keywords=${encodeURIComponent(manualTitle)}`,
-      activeSearchUrl: manualUrl || `https://es.wallapop.com/app/search?keywords=${encodeURIComponent(manualTitle)}`,
+      url: manualUrl,
       imageUrl: manualImage.trim(),
       source: manualSource,
       channelType: manualCondition === 'upcycled' ? 'craft_upcycling' : 'particular',
       conditionCategory: manualCondition,
       conditionLabel: manualCondition === 'upcycled' ? 'Upcycling acabat / Transformat' : 'En brut / Per restaurar',
       description: 'Testimoni afegit manualment per l\'usuari per al contrast directe.',
-      city: manualCity,
-      region: 'Catalunya',
-      publishedAt: 'Afegit avui',
-      isActiveAd: true,
-      includedInCalculation: true
+      city: manualCity || undefined,
+      isActiveAd: false,
+      availability: 'No verificat',
+      admissionReason: 'Descartat del càlcul: un testimoni manual no està verificat fins a comprovar-ne la URL i comparabilitat.',
+      includedInCalculation: false
     };
 
     setActiveItems((prev) => [newItem, ...prev]);
@@ -218,7 +223,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
   // 4. CÀLCUL TRANSPARENT SENSE FILTRES OPACS
   // Totes les mètriques coincideixen exactament amb els anuncis mostrats a pantalla!
   const marketSummary: SecondHandMarketSummary = useMemo(() => {
-    if (activeItems.length === 0) {
+    if (visibleItems.length === 0) {
       return {
         totalWitnesses: 0,
         includedWitnesses: 0,
@@ -233,9 +238,9 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
       };
     }
 
-    const includedItems = activeItems.filter((it) => it.includedInCalculation !== false);
+    const includedItems = visibleItems.filter((it) => it.includedInCalculation === true && it.availability === 'Disponible verificat' && it.similarity?.accepted === true);
     if (includedItems.length === 0) {
-      return { totalWitnesses: activeItems.length, includedWitnesses: 0, minPrice: 0, maxPrice: 0,
+      return { totalWitnesses: visibleItems.length, includedWitnesses: 0, minPrice: 0, maxPrice: 0,
         averagePrice: 0, rawCount: 0, rawAveragePrice: 0, upcycledCount: 0, upcycledAveragePrice: 0,
         estimatedTransformationMargin: 0 };
     }
@@ -259,7 +264,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
         : 0;
 
     return {
-      totalWitnesses: activeItems.length,
+      totalWitnesses: visibleItems.length,
       includedWitnesses: includedItems.length,
       minPrice,
       maxPrice,
@@ -270,11 +275,17 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
       upcycledAveragePrice,
       estimatedTransformationMargin
     };
-  }, [activeItems]);
+  }, [visibleItems]);
 
   return (
     <div className="space-y-6">
       {sourceInfo && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">{sourceInfo}</div>}
+      {auditRecords.length > 0 && <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-xs space-y-1">
+        <div className="font-semibold">Registre d’exclusió</div>
+        {auditRecords.map((entry, index) => <div key={`${entry.id || 'item'}-${index}`}>
+          {entry.title ? `${entry.title}: ` : ''}{entry.reason}{entry.url ? <> (<a className="underline" href={entry.url} target="_blank" rel="noreferrer">URL original</a>)</> : null}
+        </div>)}
+      </div>}
       {/* CAPÇALERA DE LA SECCIÓ */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -294,7 +305,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
 
           <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
             <button
-              onClick={() => executeSearch(true)}
+              onClick={() => executeSearch()}
               disabled={loading || isLiveScraping}
               className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition-colors flex items-center gap-1.5 shadow-2xs disabled:opacity-50"
               title="Executa crida en directe a l'API de Wallapop mitjançant l'actor d'Apify"
@@ -319,7 +330,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              executeSearch(false);
+              executeSearch();
             }}
             className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
           >
@@ -389,7 +400,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                   type="button"
                   onClick={() => {
                     setQuery(tag);
-                    setTimeout(() => executeSearch(false), 50);
+                    void executeSearch(tag);
                   }}
                   className={`px-2.5 py-1 rounded-lg text-[11px] transition-colors border ${
                     query.toLowerCase() === tag.toLowerCase()
@@ -534,14 +545,16 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
               </h4>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Mitjana aritmètica directa i observable calculada exclusivament sobre els {marketSummary.includedWitnesses} anuncis mostrats a sota.
+              {marketSummary.includedWitnesses > 0
+                ? 'Mitjana de preus anunciats dels testimonis disponibles i comparables. No representa preus de venda efectius.'
+                : 'Sense testimonis comparables suficients'}
             </p>
           </div>
 
           <div className="flex items-center gap-1.5 self-start sm:self-auto">
             <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>100% dels anuncis visibles comptabilitzats</span>
+              <span>{marketSummary.includedWitnesses} anuncis verificats i comparables</span>
             </span>
           </div>
         </div>
@@ -550,7 +563,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
             <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400 block">
-              Preu Mitjà Directe
+              Preu anunciat mitjà
             </span>
             <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
               {marketSummary.averagePrice > 0 ? `${marketSummary.averagePrice} €` : '—'}
@@ -564,7 +577,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
 
           <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
             <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400 block">
-              Ventall Real Observat
+              Ventall de preus anunciats
             </span>
             <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
               {marketSummary.minPrice > 0 ? `${marketSummary.minPrice} – ${marketSummary.maxPrice} €` : '—'}
@@ -617,9 +630,9 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span>Testimonis considerats per a l'estimació de preu</span>
+            <span>Anuncis examinats i testimonis admesos</span>
             <span className="text-xs px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-mono font-bold">
-              {activeItems.length} actius
+              {visibleItems.length} examinats
             </span>
           </h4>
 
@@ -646,11 +659,18 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
           </div>
         )}
 
-        {!loading && activeItems.length === 0 && (
+        {!loading && !hasSearched && activeItems.length === 0 && (
+          <div className="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-800 space-y-3">
+            <Search className="w-6 h-6 text-slate-400 mx-auto" />
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Inicia una cerca en directe per carregar testimonis actuals.</p>
+          </div>
+        )}
+
+        {!loading && hasSearched && visibleItems.length === 0 && (
           <div className="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-800 space-y-3">
             <AlertCircle className="w-6 h-6 text-slate-400 mx-auto" />
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              No hi ha cap testimoni inclòs en l'estimació
+              Sense testimonis comparables suficients
             </p>
             {discardedItems.length > 0 ? (
               <button
@@ -661,15 +681,15 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
               </button>
             ) : (
               <p className="text-[11px] text-slate-500">
-                Prova d'ampliar el terme de cerca o desactivar el filtre "Només anuncis actius".
+                Cal una URL d'article verificable i evidència suficient que coincideixi amb la tipologia de la peça.
               </p>
             )}
           </div>
         )}
 
-        {!loading && activeItems.length > 0 && (
+        {!loading && visibleItems.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {activeItems.map((item) => {
+            {visibleItems.map((item) => {
               const isUpcycled = item.conditionCategory === 'upcycled';
 
               return (
@@ -682,7 +702,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                     {item.imageUrl && !failedImages.has(item.id) ? (
                       <>
                         <img
-                          src={cleanMarketImageUrl(item.imageUrl)}
+                          src={item.imageUrl}
                           alt={item.title}
                           referrerPolicy="no-referrer"
                           loading="lazy"
@@ -702,7 +722,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                           type="button"
                           onClick={() =>
                             setSelectedPhoto({
-                              url: cleanMarketImageUrl(item.imageUrl),
+                              url: item.imageUrl,
                               title: item.title,
                               directUrl: item.url,
                               source: item.source
@@ -746,10 +766,10 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                           <Info className="w-2.5 h-2.5" />
                           <span>Dada de mostra · no verificada</span>
                         </span>
-                      ) : item.isActiveAd ? (
+                      ) : item.availability ? (
                         <span className="px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-950/85 text-emerald-300 border border-emerald-400/30 backdrop-blur-xs flex items-center gap-1">
-                          <Radio className="w-2.5 h-2.5 text-emerald-400 animate-pulse" />
-                          <span>Anunci actiu</span>
+                          <Radio className="w-2.5 h-2.5 text-emerald-400" />
+                          <span>{item.availability}</span>
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-md text-[9px] font-bold bg-slate-900/85 text-slate-300 border border-slate-600/30 backdrop-blur-xs flex items-center gap-1">
@@ -781,7 +801,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                         <h5 className="font-bold text-xs text-slate-900 dark:text-white leading-snug line-clamp-2">
                           {item.title}
                         </h5>
-                        <div className="text-base font-black text-emerald-600 dark:text-emerald-400 shrink-0">
+                        <div title="Preu anunciat; no és un preu de venda efectiu" className="text-base font-black text-emerald-600 dark:text-emerald-400 shrink-0">
                           {item.price} {item.currency}
                         </div>
                       </div>
@@ -806,6 +826,16 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                           {item.description}
                         </p>
                       )}
+                      {item.similarity && (
+                        <div className="text-[10px] text-slate-600 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1">
+                          <div className="font-semibold">Similitud {item.similarity.score}/100 · evidència {item.similarity.evidenceCoverage}%</div>
+                          {item.similarity.factors.filter((factor) => factor.score !== null).map((factor) => (
+                            <div key={factor.name}>{factor.name}: {factor.score}/100 — {factor.evidence}</div>
+                          ))}
+                          <div className={item.includedInCalculation ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}>{item.admissionReason}</div>
+                        </div>
+                      )}
+                      {!item.similarity && item.admissionReason && <p className="text-[10px] text-rose-700 dark:text-rose-300">{item.admissionReason}</p>}
                     </div>
 
                     {/* Accions d'auditoria: Enllaç actiu o Extracte literal */}
@@ -822,7 +852,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                       </button>
 
                       {/* Gestió d'enllaç actiu vs extracte d'arxiu */}
-                      {item.isActiveAd ? (
+                      {item.url ? (
                         <a
                           href={item.url}
                           target="_blank"
@@ -830,10 +860,10 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                           className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 shadow-2xs"
                           title={`Obre directament l'anunci original a ${item.source}`}
                         >
-                          <span>Veure anunci directe</span>
+                          <span>{item.availability === 'Disponible verificat' ? 'Veure anunci' : 'Obrir URL de l’anunci'}</span>
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
-                      ) : (
+                      ) : item.archiveExtract ? (
                         <button
                           type="button"
                           onClick={() => {
@@ -846,7 +876,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                           <FileText className="w-3 h-3" />
                           <span>Veure extracte</span>
                         </button>
-                      )}
+                      ) : <span className="text-[10px] text-slate-500">Sense URL individual</span>}
                     </div>
                   </div>
                 </div>
@@ -992,7 +1022,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
             </div>
             <div className="p-3 flex items-center justify-center bg-black/40">
               <img
-                src={cleanMarketImageUrl(selectedPhoto.url)}
+                src={selectedPhoto.url}
                 alt={selectedPhoto.title}
                 referrerPolicy="no-referrer"
                 className="max-h-[75vh] w-auto object-contain rounded-xl"

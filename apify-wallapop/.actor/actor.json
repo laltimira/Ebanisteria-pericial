@@ -1,0 +1,18 @@
+{
+    "$schema": "https://apify.com/schemas/v1/actor.ide.json",
+    "actorSpecification": 1,
+    "name": "wallapop-category-diagnostic",
+    "title": "Wallapop Category Catalog and Search",
+    "description": "Sincronitza el catàleg de categories de Wallapop i cerca anuncis per categories seleccionades.",
+    "version": "0.1",
+    "meta": {
+        "templateId": "js-crawlee-cheerio",
+        "generatedBy": "OpenAI Codex (GPT-6)"
+    },
+    "inputSchema": "./input_schema.json",
+    "outputSchema": "./output_schema.json",
+    "storages": {
+        "dataset": "./dataset_schema.json"
+    },
+    "dockerfile": "../Dockerfile"
+}
