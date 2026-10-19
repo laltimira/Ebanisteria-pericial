@@ -1,0 +1,10 @@
+{
+  "name": "wallapop-category-diagnostic",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "apify": "^3.7.2",
+    "crawlee": "^3.18.2",
+    "playwright": "^1.55.0"
+  }
+}

@@ -1,12 +1,10 @@
+import 'dotenv/config';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 import express from 'express';
-import dotenv from 'dotenv';
-import { apiRouter, apifyRouter } from './src/server/routes.ts';
-
-dotenv.config();
+import { apiRouter, apifyRouter, wallapopRouter } from './src/server/routes.ts';
 
 export default defineConfig(() => {
   return {
@@ -21,13 +19,14 @@ export default defineConfig(() => {
           app.use(express.urlencoded({ extended: true, limit: '60mb' }));
           app.use('/api/peritaje', apiRouter);
           app.use('/api/apify', apifyRouter);
+          app.use('/api/wallapop', wallapopRouter);
           server.middlewares.use(app);
         },
       },
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+      '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

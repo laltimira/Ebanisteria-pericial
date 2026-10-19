@@ -1,21 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { AppLayout, NavigationPath } from './components/layout/AppLayout.tsx';
-import { DashboardView } from './components/views/DashboardView.tsx';
-import { EvaluationsListView } from './components/views/EvaluationsListView.tsx';
-import { RadarView } from './components/views/RadarView.tsx';
-import { InventoryView } from './components/views/InventoryView.tsx';
-import { RestorationView } from './components/views/RestorationView.tsx';
-import { SalesView } from './components/views/SalesView.tsx';
-import { CRMView } from './components/views/CRMView.tsx';
-import { KnowledgeCombinedView } from './components/views/KnowledgeCombinedView.tsx';
-import { VisualStylesLibraryView } from './components/views/VisualStylesLibraryView.tsx';
-import { SourceManagerView } from './components/views/SourceManagerView.tsx';
-import { SettingsView } from './components/views/SettingsView.tsx';
-import { GuidedWizard } from './components/GuidedWizard.tsx';
-import { AppraisalView } from './components/AppraisalView.tsx';
-import { ChatPerito } from './components/ChatPerito.tsx';
-import { OfficialDossier } from './components/OfficialDossier.tsx';
-import { SampleCasesModal } from './components/SampleCasesModal.tsx';
+const DashboardView = lazy(() => import('./components/views/DashboardView.tsx').then((module) => ({ default: module.DashboardView })));
+const EvaluationsListView = lazy(() => import('./components/views/EvaluationsListView.tsx').then((module) => ({ default: module.EvaluationsListView })));
+const RadarView = lazy(() => import('./components/views/RadarView.tsx').then((module) => ({ default: module.RadarView })));
+const InventoryView = lazy(() => import('./components/views/InventoryView.tsx').then((module) => ({ default: module.InventoryView })));
+const RestorationView = lazy(() => import('./components/views/RestorationView.tsx').then((module) => ({ default: module.RestorationView })));
+const SalesView = lazy(() => import('./components/views/SalesView.tsx').then((module) => ({ default: module.SalesView })));
+const CRMView = lazy(() => import('./components/views/CRMView.tsx').then((module) => ({ default: module.CRMView })));
+const KnowledgeCombinedView = lazy(() => import('./components/views/KnowledgeCombinedView.tsx').then((module) => ({ default: module.KnowledgeCombinedView })));
+const VisualStylesLibraryView = lazy(() => import('./components/views/VisualStylesLibraryView.tsx').then((module) => ({ default: module.VisualStylesLibraryView })));
+const SourceManagerView = lazy(() => import('./components/views/SourceManagerView.tsx').then((module) => ({ default: module.SourceManagerView })));
+const SettingsView = lazy(() => import('./components/views/SettingsView.tsx').then((module) => ({ default: module.SettingsView })));
+const GuidedWizard = lazy(() => import('./components/GuidedWizard.tsx').then((module) => ({ default: module.GuidedWizard })));
+const AppraisalView = lazy(() => import('./components/AppraisalView.tsx').then((module) => ({ default: module.AppraisalView })));
+const ChatPerito = lazy(() => import('./components/ChatPerito.tsx').then((module) => ({ default: module.ChatPerito })));
+const OfficialDossier = lazy(() => import('./components/OfficialDossier.tsx').then((module) => ({ default: module.OfficialDossier })));
+const SampleCasesModal = lazy(() => import('./components/SampleCasesModal.tsx').then((module) => ({ default: module.SampleCasesModal })));
 
 import { MediaFile, AppraisalDossier, DetectedPieceInfo } from './types/peritaje.ts';
 import {
@@ -29,7 +29,6 @@ import {
   StyleVisualRecord,
   SourceReference
 } from './types/crm.ts';
-import { SAMPLE_CASES, SampleCase } from './server/sampleCases.ts';
 import { Language, TRANSLATIONS } from './i18n/translations.ts';
 import {
   getSettings,
@@ -42,6 +41,8 @@ import {
   saveInventoryItem,
   deleteInventoryItem,
   getRadarOpportunities,
+  getDiscardedRadarOpportunities,
+  discardRadarOpportunity,
   saveRadarOpportunity,
   getWatchlist,
   saveWatchlistItem,
@@ -78,6 +79,7 @@ export default function App() {
   const [evaluations, setEvaluationsState] = useState<AppraisalDossier[]>(getEvaluations());
   const [inventory, setInventoryState] = useState<InventoryItem[]>(getInventory());
   const [radarOpportunities, setRadarState] = useState<RadarOpportunity[]>(getRadarOpportunities());
+  const [discardedRadarOpportunities, setDiscardedRadarState] = useState(getDiscardedRadarOpportunities());
   const [watchlist, setWatchlistState] = useState<WatchlistItem[]>(getWatchlist());
   const [restorationPlans, setPlansState] = useState<RestorationPlan[]>(getRestorationPlans());
   const [materials] = useState(getMaterials());
@@ -201,6 +203,12 @@ export default function App() {
   const handleSaveSettings = (newSettings: PlatformSettings) => {
     saveSettings(newSettings);
     setSettingsState(newSettings);
+  };
+
+  const handleDiscardRadarOpportunity = (op: RadarOpportunity) => {
+    discardRadarOpportunity(op);
+    setRadarState(getRadarOpportunities());
+    setDiscardedRadarState(getDiscardedRadarOpportunities());
   };
 
   const handleToggleWatchlist = (op: RadarOpportunity) => {
@@ -406,6 +414,7 @@ export default function App() {
     setEvaluationsState(INITIAL_DEMO_DATA.evaluations as any);
     setInventoryState(INITIAL_DEMO_DATA.inventory as any);
     setRadarState([] as any);
+    setDiscardedRadarState([]);
     setWatchlistState(INITIAL_DEMO_DATA.watchlist as any);
     setPlansState(INITIAL_DEMO_DATA.restorationPlans as any);
     setContactsState(INITIAL_DEMO_DATA.crmContacts as any);
@@ -434,6 +443,7 @@ export default function App() {
       evaluationSource={evaluationSource}
       activeEvaluationLabel={currentDossier?.identificacion?.nombre || currentDossier?.expedienteNumero}
     >
+      <Suspense fallback={<div role="status" className="p-6 text-sm text-slate-500">Carregant secció…</div>}>
       {/* 1. DASHBOARD */}
       {currentPath === 'dashboard' && (
         <DashboardView
@@ -623,10 +633,13 @@ export default function App() {
         currentPath === 'radar_wallapop') && (
         <RadarView
           opportunities={radarOpportunities}
+          discardedOpportunities={discardedRadarOpportunities}
+          visibleWallapopCategoryIds={settings.wallapopVisibleCategoryIds}
           watchlist={watchlist}
           onEvaluateOpportunity={handleEvaluateOpportunity}
           onAddToInventory={handleAddOpportunityToInventory}
           onToggleWatchlist={handleToggleWatchlist}
+          onDiscardOpportunity={handleDiscardRadarOpportunity}
           onUpdateOpportunity={(op) => {
             saveRadarOpportunity(op);
             setRadarState(getRadarOpportunities());
@@ -767,11 +780,17 @@ export default function App() {
           onResetData={handleResetData}
           language={language}
           onLanguageChange={setLanguage}
+          onRefreshWallapopCatalog={async () => {
+            const response = await fetch(`/api/wallapop/categories/refresh?language=${language}`, { method: 'POST' });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.error || 'No s’ha pogut actualitzar el catàleg.');
+            return result;
+          }}
         />
       )}
 
       {/* Samples modal */}
-      <SampleCasesModal
+      {isSampleModalOpen && <SampleCasesModal
         language={language}
         isOpen={isSampleModalOpen}
         onClose={() => setIsSampleModalOpen(false)}
@@ -809,7 +828,7 @@ export default function App() {
         }}
         savedDossiers={evaluations}
         onSelectSavedDossier={handleSelectEvaluation}
-      />
+      />}
 
       {/* Floating Chat Launcher (Closed by default, zero layout displacement) */}
       {!showChatPanel && (
@@ -924,6 +943,7 @@ export default function App() {
           </div>
         </div>
       )}
+      </Suspense>
     </AppLayout>
   );
 }

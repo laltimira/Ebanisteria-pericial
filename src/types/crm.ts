@@ -538,6 +538,8 @@ export interface RadarOpportunity {
   rawSourceData?: any;
   comparables?: DetailedComparable[];
   isAnalyzed?: boolean;
+  availability?: 'Disponible verificat' | 'No disponible' | 'No verificat' | 'Error de verificació';
+  availabilityVerifiedAt?: string;
 }
 
 export interface WatchlistItem {
@@ -779,6 +781,7 @@ export interface PlatformSettings {
   searchZones: string[];
   favoriteCategories: string[];
   favoriteStyles: string[];
+  wallapopVisibleCategoryIds?: number[];
   marketRadarSources: Array<{
     id: string;
     name: string;
@@ -787,4 +790,14 @@ export interface PlatformSettings {
     status: 'actiu' | 'pendent_integracio' | 'manual';
     lastSynced?: string;
   }>;
+}
+
+export interface DiscardedRadarOpportunity {
+  id: string;
+  listingId?: string;
+  title: string;
+  source: string;
+  url: string;
+  imageUrl: string;
+  discardedAt: string;
 }

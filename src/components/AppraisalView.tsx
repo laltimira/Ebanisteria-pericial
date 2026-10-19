@@ -855,13 +855,15 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
         pieceType={identificacion.tipologia || identificacion.nombre || 'Aparador'}
         dossierId={dossier.expedienteNumero}
         detectedCondition={dossier.identificacion?.estilo}
-        pieceImageData={pieceImages[0]?.url || (dossier as any).previewImage || (dossier as any).imageUrl}
-        pieceSpecs={{
-          tipologia: identificacion.tipologia || identificacion.nombre,
-          estil: identificacion.estilo,
-          materials: dossier.materialesYTecnicas?.maderaPrincipal || 'Fusta massissa',
-          estat: dossier.estadoYRestauracion?.diagnosticoPatologias?.join(', '),
-          dimensions: (dossier as any).clientMetadata?.dimensions
+        targetProfile={{
+          name: identificacion.nombre,
+          typology: identificacion.tipologia,
+          materials: [dossier.materialesYTecnicas?.maderaPrincipal, dossier.materialesYTecnicas?.maderasSecundarias].filter(Boolean).join(', '),
+          style: identificacion.estilo,
+          period: identificacion.periodoEstimado,
+          dimensions: dossier.hechosFisicos.filter((fact) => /\d+\s*(?:cm|mm|m)\b/i.test(fact.descripcion)).map((fact) => fact.descripcion).join('; '),
+          condition: dossier.estadoYRestauracion?.diagnosticoPatologias?.join(', '),
+          restoration: dossier.estadoYRestauracion?.intervencionesPrevias?.join(', ')
         }}
       />
 

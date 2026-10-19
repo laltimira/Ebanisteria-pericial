@@ -27,6 +27,7 @@ const STORAGE_KEYS = {
   INVENTORY: 'ebanista_inventory_v4',
   RADAR: 'ebanista_radar_v6',
   WATCHLIST: 'ebanista_watchlist_v6',
+  DISCARDED_RADAR: 'ebanista_radar_discarded_v1',
   SAVED_SEARCHES: 'ebanista_saved_searches_v4',
   RESTORATION_PLANS: 'ebanista_restoration_v4',
   MATERIALS: 'ebanista_materials_v4',
@@ -296,21 +297,76 @@ export function getRadarOpportunities(): RadarOpportunity[] {
   const realOnly = (loaded || []).filter(
     (item) => !item.isDemo && !item.id?.startsWith('radar-demo-')
   );
-  if (realOnly.length !== (loaded || []).length) {
-    saveToStorage(STORAGE_KEYS.RADAR, realOnly);
+  let changed = realOnly.length !== (loaded || []).length;
+  const verifiedFreshnessMs = 6 * 60 * 60 * 1000;
+  const normalized = realOnly.map((item) => {
+    const provider = String(item.provider || item.source || '').toLowerCase();
+    const listingId = item.listing_id == null ? '' : String(item.listing_id);
+    const imageUrl = (image: any): string => typeof image === 'string' ? image : image?.big || image?.original || image?.urls?.big || image?.medium || image?.urls?.medium || image?.small || image?.urls?.small || image?.url || '';
+    const images = Array.isArray(item.images) ? item.images.filter((image) => {
+      const candidate = imageUrl(image);
+      const imageListingId = candidate.match(/\/c\d+p(\d+)\//)?.[1];
+      return !(provider.includes('wallapop') && listingId && imageListingId && imageListingId !== listingId);
+    }) : [];
+    const firstImage = images.map(imageUrl).find(Boolean) || '';
+    const imageListingId = (item.imageUrl || '').match(/\/c\d+p(\d+)\//)?.[1];
+    const hasMismatchedPrimary = provider.includes('wallapop') && listingId && imageListingId && imageListingId !== listingId;
+    if (images.length !== (item.images || []).length || hasMismatchedPrimary) changed = true;
+    const verifiedAt = item.availabilityVerifiedAt ? Date.parse(item.availabilityVerifiedAt) : NaN;
+    const isDirectWallapopItem = /^https:\/\/(?:es\.|www\.)?wallapop\.com\/item\/[^/?#]+\/?(?:[?#].*)?$/i.test(item.url || '');
+    const isFreshVerifiedWallapop = provider.includes('wallapop') && isDirectWallapopItem &&
+      item.availability === 'Disponible verificat' && Number.isFinite(verifiedAt) &&
+      Date.now() - verifiedAt >= 0 && Date.now() - verifiedAt < verifiedFreshnessMs;
+    const sanitized = { ...item, images, imageUrl: hasMismatchedPrimary ? firstImage : item.imageUrl || firstImage };
+    // Wallapop requires a recent direct listing check. Other providers keep
+    // their own availability semantics instead of being silently downgraded.
+    if (!provider.includes('wallapop')) return sanitized;
+    if (isFreshVerifiedWallapop) return sanitized;
+    if (item.availability !== 'No verificat' || item.isAnalyzed) changed = true;
+    return {
+      ...sanitized,
+      availability: 'No verificat' as const,
+      isAnalyzed: false,
+      conservativeValue: undefined,
+      probableValue: undefined,
+      optimisticValue: undefined,
+      totalInvestment: undefined,
+      potentialNetMargin: undefined,
+      estimatedROI: undefined,
+      opportunityScore: undefined,
+      confidenceScore: undefined
+    };
+  });
+  if (changed) {
+    saveToStorage(STORAGE_KEYS.RADAR, normalized);
   }
-  return realOnly;
+  return normalized;
 }
 
 export function saveRadarOpportunity(op: RadarOpportunity): void {
   const current = getRadarOpportunities();
-  const index = current.findIndex(o => o.id === op.id);
+  const key = op.listing_id || op.id;
+  const index = current.findIndex(o => (o.listing_id || o.id) === key);
   if (index >= 0) {
     current[index] = op;
   } else {
     current.unshift(op);
   }
   saveToStorage(STORAGE_KEYS.RADAR, current);
+}
+
+export function getDiscardedRadarOpportunities(): import('../types/crm.ts').DiscardedRadarOpportunity[] {
+  return loadFromStorage(STORAGE_KEYS.DISCARDED_RADAR, []);
+}
+
+export function discardRadarOpportunity(op: RadarOpportunity): void {
+  const current = getDiscardedRadarOpportunities();
+  const key = op.listing_id || op.id;
+  if (!current.some((item) => (item.listingId || item.id) === key)) {
+    current.unshift({ id: op.id, listingId: op.listing_id, title: op.title, source: op.source, url: op.url, imageUrl: op.imageUrl, discardedAt: new Date().toISOString() });
+    saveToStorage(STORAGE_KEYS.DISCARDED_RADAR, current);
+  }
+  saveToStorage(STORAGE_KEYS.RADAR, getRadarOpportunities().filter((item) => (item.listing_id || item.id) !== key));
 }
 
 export function updateOpportunityStage(id: string, stage: RadarOpportunity['stage']): void {

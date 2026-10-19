@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Radar,
   Sparkles,
   TrendingDown,
   Search,
-  Filter,
   Bookmark,
   ExternalLink,
   ArrowRight,
@@ -26,12 +25,15 @@ import {
   MapPin,
   Image as ImageIcon,
   RefreshCw,
-  CheckCircle2,
   XCircle,
   Globe,
   Layers,
   Info,
-  Check
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Trash2
 } from 'lucide-react';
 import { RadarOpportunity, WatchlistItem } from '../../types/crm.ts';
 import { Language } from '../../i18n/translations.ts';
@@ -47,15 +49,62 @@ import {
   getCoordinatesForLocation,
   matchesProductLocation,
   convertApifyItemToOpportunity,
-  isCategoryCompatible
+  mergeRefreshedRadarOpportunities,
 } from '../../data/radarProviders.ts';
+
+interface WallapopCategoryNode {
+  id: number;
+  name: string;
+  path?: string;
+  subcategories?: WallapopCategoryNode[];
+}
+
+interface WallapopProductOption extends WallapopCategoryNode { parentName: string; parentId: number }
+
+function isFreshlyVerifiedWallapop(op: RadarOpportunity): boolean {
+  if (op.availability !== 'Disponible verificat' || !op.availabilityVerifiedAt) return false;
+  const timestamp = Date.parse(op.availabilityVerifiedAt);
+  return Number.isFinite(timestamp) && Date.now() - timestamp >= 0 && Date.now() - timestamp < 6 * 60 * 60 * 1000;
+}
+
+function getFinalDescendants(node: WallapopCategoryNode, parentName: string, parentId: number): WallapopProductOption[] {
+  const children = node.subcategories || [];
+  if (!children.length) return [{ ...node, parentName, parentId }];
+  return children.flatMap((child) => getFinalDescendants(child, parentName, parentId));
+}
+
+function visibleTree(nodes: WallapopCategoryNode[], selectedIds?: number[]): WallapopCategoryNode[] {
+  if (selectedIds === undefined) return nodes;
+  return nodes.flatMap((node) => {
+    const children = visibleTree(node.subcategories || [], selectedIds);
+    return selectedIds.includes(node.id) || children.length ? [{ ...node, subcategories: children }] : [];
+  });
+}
+
+async function fetchWallapopCatalog(language: Language) {
+  const response = await fetch(`/api/wallapop/categories?language=${language}`);
+  const data = await response.json();
+  if (!response.ok || !Array.isArray(data.categories)) {
+    throw new Error(data.error || 'No s’ha pogut carregar el catàleg de Wallapop.');
+  }
+  return data;
+}
+
+const catalogLabels: Record<Language, { category: string; subcategory: string; typology: string; product: string; chooseCategory: string; chooseSubcategory: string; chooseTypology: string; chooseProduct: string }> = {
+  ca: { category: 'Categoria', subcategory: 'Subcategoria', typology: 'Tipologia', product: 'Producte', chooseCategory: 'Tria una categoria', chooseSubcategory: 'Tria una subcategoria', chooseTypology: 'Tria una o més tipologies', chooseProduct: 'Tria un o més productes' },
+  es: { category: 'Categoría', subcategory: 'Subcategoría', typology: 'Tipología', product: 'Producto', chooseCategory: 'Elige una categoría', chooseSubcategory: 'Elige una subcategoría', chooseTypology: 'Elige una o más tipologías', chooseProduct: 'Elige uno o más productos' },
+  en: { category: 'Category', subcategory: 'Subcategory', typology: 'Typology', product: 'Product', chooseCategory: 'Choose a category', chooseSubcategory: 'Choose a subcategory', chooseTypology: 'Choose one or more typologies', chooseProduct: 'Choose one or more products' }
+};
 
 interface RadarViewProps {
   opportunities: RadarOpportunity[];
+  discardedOpportunities: Array<{ id: string; listingId?: string; title: string; source: string; url: string; imageUrl: string; discardedAt: string }>;
+  visibleWallapopCategoryIds?: number[];
   watchlist: WatchlistItem[];
   onEvaluateOpportunity: (op: RadarOpportunity) => void;
   onAddToInventory: (op: RadarOpportunity) => void;
   onToggleWatchlist: (op: RadarOpportunity) => void;
+  onDiscardOpportunity: (op: RadarOpportunity) => void;
   onUpdateOpportunity?: (op: RadarOpportunity) => void;
   language: Language;
   initialSubTab?: 'oportunitats' | 'novetats' | 'baixades' | 'cerques';
@@ -63,10 +112,13 @@ interface RadarViewProps {
 
 export const RadarView: React.FC<RadarViewProps> = ({
   opportunities,
+  discardedOpportunities,
+  visibleWallapopCategoryIds,
   watchlist,
   onEvaluateOpportunity,
   onAddToInventory,
   onToggleWatchlist,
+  onDiscardOpportunity,
   onUpdateOpportunity,
   language,
   initialSubTab = 'oportunitats'
@@ -84,6 +136,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
 
   // 1. Providers Selection (Where ads are fetched from)
   const [selectedProviders, setSelectedProviders] = useState<string[]>(['wallapop']);
+  const [isProviderMenuOpen, setIsProviderMenuOpen] = useState(false);
 
   // 2. Independent Location Selection (Hierarchy: País -> Província)
   const [selectedCountry, setSelectedCountry] = useState<string>('ES');
@@ -91,7 +144,11 @@ export const RadarView: React.FC<RadarViewProps> = ({
 
   // 3. Search parameters
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [wallapopCategories, setWallapopCategories] = useState<WallapopCategoryNode[]>([]);
+  const [selectedWallapopRootId, setSelectedWallapopRootId] = useState('');
+  const [selectedSecondLevelId, setSelectedSecondLevelId] = useState('');
+  const [selectedTypologyIds, setSelectedTypologyIds] = useState<string[]>([]);
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [selectedRisk, setSelectedRisk] = useState<string>('all');
   const [minScore, setMinScore] = useState<number>(0);
   const [maxResults, setMaxResults] = useState<number>(10);
@@ -100,14 +157,15 @@ export const RadarView: React.FC<RadarViewProps> = ({
   // 4. Execution State
   const [isSearching, setIsSearching] = useState<boolean>(false);
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [searchNotice, setSearchNotice] = useState<{
-    runId: string;
-    count: number;
-    provider: string;
-  } | null>(null);
+  const [showDiscarded, setShowDiscarded] = useState(false);
+  const [imageIndexes, setImageIndexes] = useState<Record<string, number>>({});
+  const [verifyingListingIds, setVerifyingListingIds] = useState<Set<string>>(new Set());
 
   // Opportunities retrieved via live search runs (kept across tab switches, never re-fetched on tab navigation)
   const [liveOpportunities, setLiveOpportunities] = useState<RadarOpportunity[]>([]);
+  // Null means the Radar is showing its saved collection; an array means an
+  // explicit live search has been run and only its returned listings are shown.
+  const [activeSearchListingIds, setActiveSearchListingIds] = useState<string[] | null>(null);
 
   // Sorting
   const [sortOption, setSortOption] = useState<OpportunitySortOption>('recents');
@@ -119,6 +177,40 @@ export const RadarView: React.FC<RadarViewProps> = ({
 
   // Active country definition for provinces
   const currentCountryDef = RADAR_COUNTRIES.find((c) => c.code === selectedCountry);
+
+  useEffect(() => {
+    let active = true;
+    fetchWallapopCatalog(language).then((data) => {
+      if (!active) return;
+      setWallapopCategories(data.categories);
+      setSelectedWallapopRootId((current) => current || String(data.categories[0]?.id || ''));
+      setSelectedSecondLevelId('');
+      setSelectedTypologyIds([]);
+      setSelectedProductIds([]);
+    }).catch((error) => {
+      if (active) setSearchError(error.message);
+    });
+    return () => { active = false; };
+  }, [language]);
+
+  const visibleWallapopCategories = useMemo(() => visibleTree(wallapopCategories, visibleWallapopCategoryIds), [wallapopCategories, visibleWallapopCategoryIds]);
+  const selectedWallapopRoot = visibleWallapopCategories.find((category) => String(category.id) === selectedWallapopRootId);
+  const secondLevelOptions = selectedWallapopRoot?.subcategories || [];
+  const selectedSecondLevel = secondLevelOptions.find((category) => String(category.id) === selectedSecondLevelId);
+  const typologyOptions = selectedSecondLevel?.subcategories || [];
+  const productOptions = selectedTypologyIds.flatMap((id) => {
+    const typology = typologyOptions.find((item) => String(item.id) === id);
+    return typology ? getFinalDescendants(typology, typology.name, typology.id).filter((item) => item.id !== typology.id) : [];
+  });
+
+  useEffect(() => {
+    if (visibleWallapopCategories.length && !visibleWallapopCategories.some((category) => String(category.id) === selectedWallapopRootId)) {
+      setSelectedWallapopRootId(String(visibleWallapopCategories[0].id));
+      setSelectedSecondLevelId('');
+      setSelectedTypologyIds([]);
+      setSelectedProductIds([]);
+    }
+  }, [visibleWallapopCategories, selectedWallapopRootId]);
 
   // Toggle provider selection
   const toggleProvider = (providerId: string) => {
@@ -149,16 +241,43 @@ export const RadarView: React.FC<RadarViewProps> = ({
 
     setIsSearching(true);
     setSearchError(null);
-    setSearchNotice(null);
 
     try {
       // Coordinates mapped strictly from the selected product location filter
       const coords = getCoordinatesForLocation(selectedCountry, selectedProvince);
+      if (!selectedWallapopRoot) throw new Error('Selecciona una categoria.');
+
+      // Cerca al nivell més profund escollit. Si un nivell no té descendents,
+      // es pot cercar directament amb el seu ID.
+      let searchCategoryId = selectedWallapopRoot.id;
+      let finalCategoryIds: number[] = [];
+      let selectedLabels: string[] = [];
+      if (!secondLevelOptions.length) {
+        selectedLabels = [selectedWallapopRoot.name];
+      } else {
+        if (!selectedSecondLevel) throw new Error('Selecciona una subcategoria.');
+        searchCategoryId = selectedWallapopRoot.id;
+        if (!selectedTypologyIds.length) {
+          // La tipologia és opcional: sense selecció, cerca a tota la subcategoria.
+          finalCategoryIds = [selectedSecondLevel.id];
+          selectedLabels = [selectedSecondLevel.name];
+        } else {
+          // Si no es trien productes concrets, les tipologies seleccionades són el filtre final.
+          finalCategoryIds = selectedProductIds.length
+            ? Array.from(new Set(selectedProductIds)).map(Number)
+            : selectedTypologyIds.map(Number);
+          selectedLabels = finalCategoryIds.map((id) => productOptions.find((item) => item.id === id)?.name || typologyOptions.find((item) => item.id === id)?.name).filter(Boolean) as string[];
+        }
+      }
 
       const payload = {
         mode: 'search',
-        categoryId: 12467, // Cómodas y cajoneras
-        subcategoryIds: [24214],
+        categoriesJson: JSON.stringify([{
+          alias: selectedLabels.join(', ') || selectedSecondLevel?.name || selectedWallapopRoot.name,
+          categoryId: Number(searchCategoryId),
+          subcategoryIds: finalCategoryIds
+        }]),
+        keywords: searchQuery.trim(),
         orderBy: orderBy || 'newest',
         maxResults: maxResults || 10,
         latitude: coords.latitude,
@@ -179,8 +298,20 @@ export const RadarView: React.FC<RadarViewProps> = ({
         throw new Error(data.error || `Error del servidor (${response.status})`);
       }
 
-      const rawItems = data.items || [];
-      const transformedOps: RadarOpportunity[] = rawItems.map((item: any) =>
+      const rawItems = Array.isArray(data.items) ? data.items : [];
+      const validRawItems = rawItems.filter((item: any) => {
+        if (!item?.title || !Number.isFinite(Number(item.price_eur ?? item.price_amount)) || !(item.currency === 'EUR' || item.price_eur != null)) return false;
+        try {
+          const url = new URL(item.listing_url);
+          return url.protocol === 'https:' && ['wallapop.com', 'www.wallapop.com', 'es.wallapop.com'].includes(url.hostname.toLowerCase()) && /^\/item\/[^/]+\/?$/.test(url.pathname);
+        } catch {
+          return false;
+        }
+      });
+      if (validRawItems.length !== rawItems.length) {
+        setSearchError(`${rawItems.length - validRawItems.length} resultat(s) descartat(s): Apify no ha retornat títol, preu en EUR o URL individual vàlida.`);
+      }
+      const transformedOps: RadarOpportunity[] = validRawItems.map((item: any) =>
         convertApifyItemToOpportunity(item)
       );
 
@@ -189,18 +320,16 @@ export const RadarView: React.FC<RadarViewProps> = ({
         setSubTab('oportunitats');
       }
 
-      // Merge new items without duplicates, keeping user state
+      // Do not re-import listings explicitly discarded by the user.
+      const discardedIds = new Set(discardedOpportunities.flatMap((item) => [item.id, item.listingId].filter(Boolean)));
+      const eligibleOps = transformedOps.filter((op) => !discardedIds.has(op.listing_id || op.id));
+      setActiveSearchListingIds(eligibleOps.map((op) => op.listing_id || op.id));
+      setImageIndexes({});
+      // The Apify run is temporary; persist each imported result in the app's
+      // local Radar store so it remains available after navigation/session expiry.
+      eligibleOps.forEach((op) => onUpdateOpportunity?.(op));
       setLiveOpportunities((prev) => {
-        const existingIds = new Set(prev.map((p) => p.listing_id || p.id));
-        const newUnique = transformedOps.filter((o) => !existingIds.has(o.listing_id || o.id));
-        return [...newUnique, ...prev];
-      });
-
-      // Notify user
-      setSearchNotice({
-        runId: data.runId,
-        count: transformedOps.length,
-        provider: 'Wallapop / Apify (bi9uEviVY2B8waeew)'
+        return mergeRefreshedRadarOpportunities(prev, eligibleOps);
       });
     } catch (err: any) {
       console.error('Error al executar la cerca del Radar:', err);
@@ -210,26 +339,53 @@ export const RadarView: React.FC<RadarViewProps> = ({
     }
   };
 
+  const verifyOpportunityUrl = async (op: RadarOpportunity) => {
+    const key = op.listing_id || op.id;
+    setVerifyingListingIds((current) => new Set(current).add(key));
+    try {
+      const response = await fetch('/api/peritaje/wallapop/verify-listing', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: op.url, title: op.title })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'No s’ha pogut verificar l’anunci.');
+      const verified = { ...op, availability: data.availability || 'No verificat', availabilityVerifiedAt: data.availabilityVerifiedAt,
+        ...(data.availability === 'Disponible verificat' ? {} : {
+          isAnalyzed: false, conservativeValue: undefined, probableValue: undefined, optimisticValue: undefined,
+          totalInvestment: undefined, potentialNetMargin: undefined, estimatedROI: undefined, opportunityScore: undefined
+        }) };
+      setLiveOpportunities((current) => current.map((item) => (item.listing_id || item.id) === key ? verified : item));
+      onUpdateOpportunity?.(verified);
+    } catch (err: any) {
+      setSearchError(err?.message || 'Error en verificar la URL de l’anunci.');
+    } finally {
+      setVerifyingListingIds((current) => { const next = new Set(current); next.delete(key); return next; });
+    }
+  };
+
   // Combine live opportunities with base opportunities
   const allOpportunities = React.useMemo(() => {
+    const discardedIds = new Set(discardedOpportunities.flatMap((item) => [item.id, item.listingId].filter(Boolean)));
     const map = new Map<string, RadarOpportunity>();
     // First insert live opportunities
     liveOpportunities.forEach((op) => {
       const key = op.listing_id || op.id;
-      map.set(key, op);
+      if (!discardedIds.has(key)) map.set(key, op);
     });
     // Then add base opportunities if not present
     opportunities.forEach((op) => {
       const key = op.listing_id || op.id;
-      if (!map.has(key)) {
+      if (!discardedIds.has(key) && !map.has(key)) {
         map.set(key, op);
       }
     });
     return Array.from(map.values());
-  }, [liveOpportunities, opportunities]);
+  }, [liveOpportunities, opportunities, discardedOpportunities]);
 
   // Unified Filter logic
   const filtered = allOpportunities.filter((op) => {
+    if (activeSearchListingIds !== null && !activeSearchListingIds.includes(op.listing_id || op.id)) return false;
+
     // 1. Sub-tab filtering
     if (subTab === 'novetats' && op.stage !== 'nou') return false;
     // Només s'exclouen si l'usuari ha seleccionat explícitament la sub-pestanya 'baixades'
@@ -246,7 +402,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
         return true;
       });
       // If op is explicitly marked with a provider, it must match one of the selected providers
-      if (op.provider && !matchesAnyProvider) {
+      if (!matchesAnyProvider) {
         return false;
       }
     }
@@ -257,25 +413,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
       return false;
     }
 
-    // 4. Text Search query
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      const match =
-        op.title.toLowerCase().includes(q) ||
-        op.style.toLowerCase().includes(q) ||
-        op.category.toLowerCase().includes(q) ||
-        (op.providerCategory && op.providerCategory.toLowerCase().includes(q)) ||
-        op.source.toLowerCase().includes(q) ||
-        op.location.toLowerCase().includes(q) ||
-        (op.city && op.city.toLowerCase().includes(q)) ||
-        (op.postal_code && op.postal_code.includes(q));
-      if (!match) return false;
-    }
-
-    // 5. Category - Compatibilitat estructurada entre categories internes i del proveïdor
-    if (!isCategoryCompatible(selectedCategory, op)) return false;
-
-    // 6. Risk
+    // 4. Risk
     if (selectedRisk !== 'all' && op.riskLevel !== selectedRisk) return false;
 
     // 7. Min Score (aplica només si minScore > 0 i l'anunci està analitzat)
@@ -283,9 +421,6 @@ export const RadarView: React.FC<RadarViewProps> = ({
 
     return true;
   });
-
-  // Extract distinct categories
-  const categories = Array.from(new Set(allOpportunities.map((o) => o.category)));
 
   // Sorting
   const { sorted: sortedOpportunities, fallbackUsedMap } = sortOpportunitiesList(
@@ -354,6 +489,9 @@ export const RadarView: React.FC<RadarViewProps> = ({
             >
               Cerques Guardades
             </button>
+            <button type="button" onClick={() => setShowDiscarded((show) => !show)} className={`px-3 py-1.5 rounded-lg transition-all ${showDiscarded ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}>
+              Descartats ({discardedOpportunities.length})
+            </button>
           </div>
         </div>
 
@@ -375,233 +513,116 @@ export const RadarView: React.FC<RadarViewProps> = ({
             </span>
           </div>
 
-          {/* 1. PROVEÏDORS DE MERCAT */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-indigo-500" />
-                <span>Proveïdors i plataformes:</span>
+          {/* 1. FONT DE CONTINGUT */}
+          <div className="relative max-w-xl space-y-1.5">
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-indigo-500" />
+              Font de contingut
+            </label>
+            <button
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={isProviderMenuOpen}
+              onClick={() => setIsProviderMenuOpen((open) => !open)}
+              className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-left text-slate-900 dark:text-white flex items-center justify-between gap-3 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            >
+              <span className="truncate">
+                {selectedProviders.length === 0
+                  ? 'Selecciona una o més fonts'
+                  : selectedProviders.length === RADAR_PROVIDERS.length
+                  ? 'Totes les fonts'
+                  : RADAR_PROVIDERS.filter((provider) => selectedProviders.includes(provider.id))
+                      .map((provider) => provider.name)
+                      .join(', ')}
               </span>
-              <span className="text-[11px] text-slate-400">
-                Selecciona els portals d'anuncis a rastrejar
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              {RADAR_PROVIDERS.map((provider) => {
-                const isSelected = selectedProviders.includes(provider.id);
-                return (
-                  <button
-                    key={provider.id}
-                    type="button"
-                    onClick={() => toggleProvider(provider.id)}
-                    className={`p-2.5 rounded-xl border text-left transition-all flex flex-col justify-between ${
-                      isSelected
-                        ? 'bg-white dark:bg-slate-800 border-indigo-500 shadow-2xs ring-1 ring-indigo-500/30'
-                        : 'bg-white/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700 hover:border-slate-300 text-slate-500'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 w-full">
-                      <div className="flex items-center gap-2">
-                        <div
-                          className={`w-4 h-4 rounded-md flex items-center justify-center text-[10px] ${
-                            isSelected
-                              ? 'bg-indigo-600 text-white'
-                              : 'border border-slate-300 dark:border-slate-600 text-transparent'
-                          }`}
-                        >
+              <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${isProviderMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {isProviderMenuOpen && (
+              <div
+                role="listbox"
+                aria-multiselectable="true"
+                aria-label="Fonts de contingut"
+                className="absolute left-0 right-0 top-full z-30 mt-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-xl"
+              >
+                {RADAR_PROVIDERS.map((provider) => {
+                  const isSelected = selectedProviders.includes(provider.id);
+                  return (
+                    <button
+                      key={provider.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => toggleProvider(provider.id)}
+                      className="w-full rounded-lg px-2.5 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-between gap-3"
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center ${isSelected ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-300 dark:border-slate-600 text-transparent'}`}>
                           <Check className="w-3 h-3 stroke-[3]" />
-                        </div>
-                        <span className="text-xs font-bold text-slate-900 dark:text-white">
-                          {provider.name}
                         </span>
-                      </div>
-                      <span
-                        className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
-                          provider.isAvailable
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400'
-                        }`}
-                      >
+                        <span className="min-w-0">
+                          <span className="block text-xs font-semibold text-slate-900 dark:text-white">{provider.name}</span>
+                          <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">{provider.description}</span>
+                        </span>
+                      </span>
+                      <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md shrink-0 ${provider.isAvailable ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400'}`}>
                         {provider.badge}
                       </span>
-                    </div>
-                    <p className="text-[10px] text-slate-400 mt-1 line-clamp-1">
-                      {provider.description}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          {/* 2. UBICACIÓ GEOGRÀFICA DEL PRODUCTE */}
-          <div className="space-y-1.5 pt-2 border-t border-slate-200/80 dark:border-slate-800">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                <Globe className="w-3.5 h-3.5 text-blue-500" />
-                <span>Ubicació geogràfica del producte:</span>
-              </span>
-              <span className="text-[11px] text-slate-400">
-                Filtra sobre la procedència de l'anunci
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {/* País */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  País d'origen
-                </label>
-                <select
-                  value={selectedCountry}
-                  onChange={(e) => {
-                    setSelectedCountry(e.target.value);
-                    setSelectedProvince('all');
-                  }}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="all">Tots els països</option>
-                  {RADAR_COUNTRIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Província */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Província o regió
-                </label>
-                <select
-                  value={selectedProvince}
-                  onChange={(e) => setSelectedProvince(e.target.value)}
-                  disabled={selectedCountry === 'all'}
-                  className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-50"
-                >
-                  <option value="all">
-                    {selectedCountry === 'all'
-                      ? 'Totes les províncies'
-                      : `Totes les províncies de ${currentCountryDef?.name || ''}`}
-                  </option>
-                  {currentCountryDef?.provinces.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Àmbit territorial actiu */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Àmbit de cobertura
-                </label>
-                <div className="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-700 dark:text-slate-200 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 truncate">
-                    <MapPin className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                    <span className="truncate font-medium">
-                      {selectedProvince !== 'all'
-                        ? currentCountryDef?.provinces.find((p) => p.id === selectedProvince)?.name
-                        : selectedCountry !== 'all'
-                        ? currentCountryDef?.name
-                        : 'Internacional'}
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-slate-400 shrink-0">
-                    {selectedCountry !== 'all' ? selectedCountry : 'Global'}
-                  </span>
-                </div>
-              </div>
-            </div>
+          <h3 className="pt-3 border-t border-slate-200/80 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300">Filtres</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <label className="space-y-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">País d'origen
+              <select value={selectedCountry} onChange={(e) => { setSelectedCountry(e.target.value); setSelectedProvince('all'); }} className="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white">
+                <option value="all">Tots els països</option>{RADAR_COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">Província o regió
+              <select value={selectedProvince} onChange={(e) => setSelectedProvince(e.target.value)} disabled={selectedCountry === 'all'} className="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white disabled:opacity-50">
+                <option value="all">{selectedCountry === 'all' ? 'Totes les províncies' : `Totes les províncies de ${currentCountryDef?.name || ''}`}</option>{currentCountryDef?.provinces.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>
+            <div className="space-y-1"><span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Àmbit de cobertura</span><div className="mt-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-amber-500" />{selectedProvince !== 'all' ? currentCountryDef?.provinces.find((p) => p.id === selectedProvince)?.name : selectedCountry !== 'all' ? currentCountryDef?.name : 'Internacional'}</div></div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            <label className="space-y-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">{catalogLabels[language].category}
+              <select value={selectedWallapopRootId} onChange={(event) => { setSelectedWallapopRootId(event.target.value); setSelectedSecondLevelId(''); setSelectedTypologyIds([]); setSelectedProductIds([]); }} className="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white">
+                <option value="">{catalogLabels[language].chooseCategory}</option>
+                {visibleWallapopCategories.map((node) => <option key={node.id} value={node.id}>{node.name}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">{catalogLabels[language].subcategory}
+              <select value={selectedSecondLevelId} onChange={(event) => { setSelectedSecondLevelId(event.target.value); setSelectedTypologyIds([]); setSelectedProductIds([]); }} disabled={!selectedWallapopRoot || !secondLevelOptions.length} className="w-full mt-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white disabled:opacity-50">
+                <option value="">{catalogLabels[language].chooseSubcategory}</option>
+                {secondLevelOptions.map((node) => <option key={node.id} value={node.id}>{node.name}</option>)}
+              </select>
+            </label>
+            <label className="space-y-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">{catalogLabels[language].typology}
+              <details className="relative mt-1" aria-disabled={!selectedSecondLevel || !typologyOptions.length}>
+                <summary onClick={(event) => { if (!selectedSecondLevel || !typologyOptions.length) event.preventDefault(); }} className={`list-none flex items-center justify-between w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-normal text-slate-900 dark:text-white ${selectedSecondLevel && typologyOptions.length ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`}>{selectedTypologyIds.length ? `${selectedTypologyIds.length} seleccionades` : catalogLabels[language].chooseTypology}<ChevronDown className="w-3.5 h-3.5" /></summary>
+                {selectedSecondLevel && typologyOptions.length > 0 && <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 shadow-xl">{typologyOptions.map((node) => <label key={node.id} className="flex items-center gap-2 px-2 py-1.5 text-xs font-normal text-slate-700 dark:text-slate-200"><input type="checkbox" checked={selectedTypologyIds.includes(String(node.id))} onChange={(event) => { setSelectedTypologyIds((current) => event.target.checked ? [...current, String(node.id)] : current.filter((id) => id !== String(node.id))); setSelectedProductIds([]); }} />{node.name}</label>)}</div>}
+              </details>
+            </label>
+            <label className="space-y-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">{catalogLabels[language].product}
+              <details className="relative mt-1" aria-disabled={!selectedTypologyIds.length}>
+                <summary onClick={(event) => { if (!selectedTypologyIds.length || !productOptions.length) event.preventDefault(); }} className={`list-none flex items-center justify-between w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-normal text-slate-900 dark:text-white ${selectedTypologyIds.length && productOptions.length ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`}>{selectedProductIds.length ? `${selectedProductIds.length} seleccionats` : catalogLabels[language].chooseProduct}<ChevronDown className="w-3.5 h-3.5" /></summary>
+                {selectedTypologyIds.length > 0 && <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 shadow-xl">{selectedTypologyIds.map((id) => { const typology = typologyOptions.find((node) => String(node.id) === id); const products = productOptions.filter((product) => product.parentId === Number(id)); return typology && products.length ? <fieldset key={id} className="mb-2"><legend className="px-2 py-1 text-[11px] font-semibold text-slate-500">{typology.name}</legend>{products.map((product) => <label key={product.id} className="flex items-center gap-2 px-2 py-1.5 text-xs font-normal text-slate-700 dark:text-slate-200"><input type="checkbox" checked={selectedProductIds.includes(String(product.id))} onChange={(event) => setSelectedProductIds((current) => event.target.checked ? [...current, String(product.id)] : current.filter((productId) => productId !== String(product.id)))} />{product.name}</label>)}</fieldset> : null; })}</div>}
+              </details>
+            </label>
           </div>
 
-          {/* 3. CRITERIS DE CERCA I BOTÓ D'EXECUCIÓ */}
-          <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-            {/* Cerca Textual */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Paraula clau o estil
-              </label>
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="ex. Noguera, Rococó, calaixera..."
-                  className="w-full pl-8 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500"
-                />
-              </div>
-            </div>
-
-            {/* Categoria */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Categoria / Tipologia
-              </label>
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500"
-              >
-                <option value="all">Totes les categories</option>
-                {categories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Màx. Resultats */}
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Límit d'anuncis a recuperar
-              </label>
-              <select
-                value={maxResults}
-                onChange={(e) => setMaxResults(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500"
-              >
-                <option value={10}>10 anuncis</option>
-                <option value={25}>25 anuncis</option>
-                <option value={50}>50 anuncis</option>
-              </select>
-            </div>
-
-            {/* BOTÓ D'EXECUCIÓ EXPLÍCIT */}
-            <div>
-              <button
-                type="button"
-                onClick={handleExecuteSearch}
-                disabled={isSearching}
-                className="w-full px-4 py-2 bg-amber-500 hover:bg-amber-600 disabled:bg-amber-400 text-slate-950 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm disabled:cursor-not-allowed h-[36px]"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isSearching ? 'animate-spin' : ''}`} />
-                <span>{isSearching ? 'Executant cerca...' : 'Cercar / Actualitzar'}</span>
-              </button>
-            </div>
+          {/* Cerca text, max results and explicit search button */}
+          <div className="pt-3 border-t border-slate-200/80 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div className="space-y-1"><label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Paraula clau a Wallapop</label><div className="relative"><Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" /><input type="text" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setActiveSearchListingIds(null); }} placeholder="ex. restaurar, nogal, Rococó..." className="w-full pl-8 pr-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400" /></div></div>
+            <div className="space-y-1"><label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Límit d'anuncis a recuperar</label><select value={maxResults} onChange={(event) => setMaxResults(Number(event.target.value))} className="w-full px-3 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white"><option value={10}>10 anuncis</option><option value={25}>25 anuncis</option><option value={50}>50 anuncis</option></select></div>
+            <button type="button" onClick={handleExecuteSearch} disabled={isSearching} className="w-full px-4 py-2 bg-amber-500 hover:bg-amber-600 disabled:bg-amber-400 text-slate-950 text-xs font-bold rounded-xl flex items-center justify-center gap-2 h-[36px]"><RefreshCw className={`w-3.5 h-3.5 ${isSearching ? 'animate-spin' : ''}`} /><span>{isSearching ? 'Executant cerca...' : 'Cercar / Actualitzar'}</span></button>
           </div>
 
           {/* BANNER D'ESTAT / NOTIFICACIONS DE CERCA */}
-          {searchNotice && (
-            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-between gap-3 animate-in fade-in">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>
-                  Cerca completada amb èxit: s'han recuperat <strong>{searchNotice.count} anuncis reals</strong> del proveïdor <strong>{searchNotice.provider}</strong> (Run ID: <code className="font-mono text-[11px]">{searchNotice.runId}</code>).
-                </span>
-              </div>
-              <button
-                onClick={() => setSearchNotice(null)}
-                className="text-emerald-600 hover:text-emerald-800 dark:hover:text-emerald-200 font-bold text-xs"
-              >
-                ✕
-              </button>
-            </div>
-          )}
 
           {searchError && (
             <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-3 animate-in fade-in">
@@ -621,8 +642,8 @@ export const RadarView: React.FC<RadarViewProps> = ({
 
         {/* FILTRES SECUNDARIS I ORDENACIÓ AUDITADA DE DATES */}
         {subTab !== 'cerques' && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800 overflow-x-auto">
+            <div className="flex items-center gap-2 flex-nowrap shrink-0">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                 <ArrowDownUp className="w-4 h-4 text-amber-500" />
                 <span>Ordenar per:</span>
@@ -632,7 +653,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
                 onChange={(e) => setSortOption(e.target.value as OpportunitySortOption)}
                 className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-1 focus:ring-amber-500"
               >
-                <option value="recents">Més recents (Prioritza publicació de l'anunci)</option>
+                <option value="recents">Més recents</option>
                 <option value="adPublishedDate">Data de publicació de l'anunci</option>
                 <option value="adUpdatedDate">Data d'actualització de l'anunci</option>
                 <option value="detectedDate">Data de detecció</option>
@@ -680,11 +701,6 @@ export const RadarView: React.FC<RadarViewProps> = ({
             </div>
 
             <div className="flex items-center gap-3 text-xs text-slate-400">
-              {sortOption === 'recents' && (
-                <span className="text-[11px] text-amber-700 dark:text-amber-400 font-medium bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-200/50 dark:border-amber-900/50 hidden md:inline-block">
-                  * Prioritza publicació de l'anunci; si no disponible, detecció indicada.
-                </span>
-              )}
               <span className="font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
                 {sortedOpportunities.length} anuncis / oportunitats
               </span>
@@ -696,7 +712,12 @@ export const RadarView: React.FC<RadarViewProps> = ({
       {/* ============================================================== */}
       {/* 2. GRAELLA DE RESULTATS D'OPORTUNITATS UNIFICADES               */}
       {/* ============================================================== */}
-      {subTab !== 'cerques' ? (
+      {showDiscarded ? (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Anuncis descartats</h3>
+          {discardedOpportunities.length === 0 ? <p className="text-xs text-slate-500">Encara no has descartat cap anunci.</p> : discardedOpportunities.map((item) => <div key={item.id} className="flex items-center gap-3 border-t border-slate-100 dark:border-slate-800 pt-3"><img src={item.imageUrl} alt="" className="w-12 h-12 object-cover rounded-lg" /><div className="min-w-0 flex-1"><p className="text-xs font-semibold truncate">{item.title}</p><p className="text-[11px] text-slate-500">{item.source} · {new Date(item.discardedAt).toLocaleDateString()}</p></div><a href={item.url} target="_blank" rel="noreferrer" className="text-xs text-indigo-600">Veure anunci</a></div>)}
+        </div>
+      ) : subTab !== 'cerques' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {allOpportunities.length === 0 ? (
             <div className="col-span-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center space-y-3">
@@ -720,12 +741,13 @@ export const RadarView: React.FC<RadarViewProps> = ({
             </div>
           ) : (
             sortedOpportunities.map((op) => {
+              const isListingVerified = isFreshlyVerifiedWallapop(op);
+              const displayAvailability = op.availability === 'Disponible verificat' && !isListingVerified ? 'No verificat' : op.availability || 'No verificat';
               // Real primary image strictly from item images (never generic)
-              const displayImage =
-                op.imageUrl ||
-                (op.images && op.images[0]?.big) ||
-                (op.images && op.images[0]?.original) ||
-                '';
+              const listingImageUrls = (op.images || []).map((image: any) => typeof image === 'string' ? image : image?.big || image?.original || image?.urls?.big || image?.medium || image?.urls?.medium || image?.small || image?.urls?.small || image?.url).filter((url: unknown): url is string => typeof url === 'string' && Boolean(url));
+              const imageUrls = Array.from(new Set(listingImageUrls.length ? listingImageUrls : [op.imageUrl].filter(Boolean)));
+              const imageIndex = Math.min(imageIndexes[op.id] || 0, Math.max(imageUrls.length - 1, 0));
+              const displayImage = imageUrls[imageIndex] || '';
 
               const imageCount =
                 op.image_count !== undefined
@@ -759,11 +781,18 @@ export const RadarView: React.FC<RadarViewProps> = ({
                           <ImageIcon className="w-6 h-6 mr-1" /> Sense imatge
                         </div>
                       )}
+                      {imageUrls.length > 1 && <>
+                        <button type="button" aria-label="Fotografia anterior" onClick={(event) => { event.stopPropagation(); setImageIndexes((current) => ({ ...current, [op.id]: (imageIndex - 1 + imageUrls.length) % imageUrls.length })); }} className="absolute z-20 left-2 top-1/2 -translate-y-1/2 rounded-full bg-slate-950/70 hover:bg-slate-950 p-1.5 text-white pointer-events-auto"><ChevronLeft className="w-4 h-4" /></button>
+                        <button type="button" aria-label="Fotografia següent" onClick={(event) => { event.stopPropagation(); setImageIndexes((current) => ({ ...current, [op.id]: (imageIndex + 1) % imageUrls.length })); }} className="absolute z-20 right-2 top-1/2 -translate-y-1/2 rounded-full bg-slate-950/70 hover:bg-slate-950 p-1.5 text-white pointer-events-auto"><ChevronRight className="w-4 h-4" /></button>
+                      </>}
 
                       <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 flex-wrap">
                         {/* Font / Proveïdor */}
                         <span className="px-2 py-0.5 rounded-md bg-slate-950/80 text-white text-[10px] font-semibold backdrop-blur-xs">
                           {op.source || 'Wallapop'}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold backdrop-blur-xs ${displayAvailability === 'Disponible verificat' ? 'bg-emerald-700 text-white' : displayAvailability === 'No disponible' ? 'bg-rose-700 text-white' : displayAvailability === 'Error de verificació' ? 'bg-rose-950 text-rose-200' : 'bg-amber-700 text-white'}`}>
+                          {displayAvailability}
                         </span>
                         {op.isPossibleMispricing && (
                           <span className="px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px] font-bold shadow-xs flex items-center gap-1">
@@ -830,13 +859,13 @@ export const RadarView: React.FC<RadarViewProps> = ({
                         <div>
                           <span className="text-[10px] text-slate-400 block">Preu Anunci</span>
                           <strong className="text-xs font-mono text-slate-900 dark:text-white">
-                            {op.askingPrice} €
+                            {op.askingPrice} {op.currency === 'EUR' ? '€' : op.currency || ''}
                           </strong>
                         </div>
                         <div>
                           <span className="text-[10px] text-slate-400 block">Estimat</span>
                           <strong className="text-xs font-mono text-slate-700 dark:text-slate-300">
-                            {op.isAnalyzed && op.probableValue !== undefined ? `${op.probableValue} €` : 'Pendent'}
+                            {isListingVerified && op.isAnalyzed && op.probableValue !== undefined ? `${op.probableValue} €` : 'Pendent'}
                           </strong>
                         </div>
                         <div>
@@ -844,7 +873,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
                             Marge Net
                           </span>
                           <strong className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
-                            {op.isAnalyzed && op.potentialNetMargin !== undefined ? `+${op.potentialNetMargin} €` : '—'}
+                            {isListingVerified && op.isAnalyzed && op.potentialNetMargin !== undefined ? `+${op.potentialNetMargin} €` : '—'}
                           </strong>
                         </div>
                       </div>
@@ -856,12 +885,12 @@ export const RadarView: React.FC<RadarViewProps> = ({
                             Score:
                           </span>
                           <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
-                            {op.isAnalyzed && op.opportunityScore !== undefined ? `${op.opportunityScore}/100` : 'Pendent'}
+                            {isListingVerified && op.isAnalyzed && op.opportunityScore !== undefined ? `${op.opportunityScore}/100` : 'Pendent'}
                           </span>
                         </div>
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            !op.isAnalyzed || op.opportunityScore === undefined
+                            !isListingVerified || !op.isAnalyzed || op.opportunityScore === undefined
                               ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                               : op.opportunityScore >= 75
                               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
@@ -870,7 +899,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
                               : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
                           }`}
                         >
-                          {!op.isAnalyzed || op.opportunityScore === undefined
+                          {!isListingVerified || !op.isAnalyzed || op.opportunityScore === undefined
                             ? 'Sense analitzar'
                             : op.opportunityScore >= 75
                             ? 'Alta Oportunitat'
@@ -929,20 +958,19 @@ export const RadarView: React.FC<RadarViewProps> = ({
                   <div className="p-4 pt-0 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-1.5 mt-2 flex-wrap">
                     <div className="flex items-center gap-1">
                       {/* Botó "Veure anunci a Wallapop" / Proveïdor amb EXACTAMENT listing_url */}
-                      <a
-                        href={op.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 border border-emerald-200 dark:border-emerald-800/60"
-                        title="Obrir fitxa del producte al marketplace original mitjançant listing_url"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Veure a Wallapop</span>
-                      </a>
+                      {isListingVerified && op.url ? (
+                        <a href={op.url} target="_blank" rel="noreferrer" className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 border border-emerald-200 dark:border-emerald-800/60" title="Obrir la URL original de l’anunci verificat">
+                          <ExternalLink className="w-3.5 h-3.5" /><span>Veure anunci</span>
+                        </a>
+                      ) : (
+                        <button type="button" onClick={() => verifyOpportunityUrl(op)} disabled={verifyingListingIds.has(op.listing_id || op.id) || !(op.provider || op.source || '').toLowerCase().includes('wallapop') || !op.url} className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 rounded-lg text-xs font-bold transition-colors flex items-center gap-1 border border-amber-200 dark:border-amber-800/60" title="Comprovar l’estat de la fitxa original">
+                          <RefreshCw className={`w-3.5 h-3.5 ${verifyingListingIds.has(op.listing_id || op.id) ? 'animate-spin' : ''}`} /><span>{verifyingListingIds.has(op.listing_id || op.id) ? 'Verificant…' : 'Verificar URL'}</span>
+                        </button>
+                      )}
 
                       <button
                         onClick={() => setDetailedOpportunity(op)}
-                        className="px-2 py-1.5 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-200 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg font-medium transition-colors flex items-center gap-1"
+                        className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1"
                         title="Veure fitxa completa de dates i historial"
                       >
                         <FileText className="w-3.5 h-3.5" />
@@ -953,7 +981,8 @@ export const RadarView: React.FC<RadarViewProps> = ({
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => onAddToInventory(op)}
-                        className="px-2 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1"
+                        disabled={!isListingVerified}
+                        className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Inventari</span>
@@ -961,10 +990,15 @@ export const RadarView: React.FC<RadarViewProps> = ({
 
                       <button
                         onClick={() => onEvaluateOpportunity(op)}
-                        className="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold rounded-lg transition-colors flex items-center gap-1 shadow-2xs"
+                        disabled={!isListingVerified}
+                        className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <span>Avaluar</span>
                         <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      <button type="button" onClick={() => onDiscardOpportunity(op)} className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1" title="Descartar aquest anunci definitivament">
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Descartar</span>
                       </button>
                     </div>
                   </div>
