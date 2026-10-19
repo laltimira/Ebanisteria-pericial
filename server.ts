@@ -1,11 +1,9 @@
+import 'dotenv/config';
 import express from 'express';
-import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { apiRouter, apifyRouter, wallapopRouter } from './src/server/routes.ts';
 import { refreshWallapopCategoryCatalog } from './src/server/wallapopCatalog.ts';
-
-dotenv.config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
