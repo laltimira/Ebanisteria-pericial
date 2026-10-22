@@ -32,6 +32,7 @@ interface InvestmentCardProps {
   puntosCiegos?: BlindSpot[];
   resumenEjecutivo?: string;
   valoracionEconomica?: EconomicValuation;
+  groundingCitations?: Array<{ title: string; url: string; snippet?: string }>;
   onOpenChatWithQuery?: (query: string) => void;
 }
 
@@ -43,6 +44,7 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
   puntosCiegos = [],
   resumenEjecutivo,
   valoracionEconomica,
+  groundingCitations = [],
   onOpenChatWithQuery
 }) => {
   const t = TRANSLATIONS[language];
@@ -93,26 +95,37 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
   };
 
   // Càlculs financers dinàmics
-  const sellingPrice = analysis.precioVentaRealista || 200;
-  const sellingConservative = analysis.precioVentaConservador || Math.round(sellingPrice * 0.8);
-  const sellingOptimistic = analysis.precioVentaOptimista || Math.round(sellingPrice * 1.3);
+  const sellingPrice = analysis.precioVentaRealista || 0;
+  const sellingConservative = analysis.precioVentaConservador || (sellingPrice ? Math.round(sellingPrice * 0.8) : 0);
+  const sellingOptimistic = analysis.precioVentaOptimista || (sellingPrice ? Math.round(sellingPrice * 1.3) : 0);
 
   const platformCommission = Math.round(sellingPrice * (commissionRate / 100));
   const totalCost = simulatedPurchasePrice + simulatedRestorationCost;
   const simulatedNetProfit = sellingPrice - totalCost - platformCommission;
   const simulatedROI = totalCost > 0 ? Math.round((simulatedNetProfit / totalCost) * 100) : 0;
 
-  const conservativeNetProfit = sellingConservative - totalCost - platformCommission;
-  const optimisticNetProfit = sellingOptimistic - totalCost - platformCommission;
+  const conservativeCommission = Math.round(sellingConservative * (commissionRate / 100));
+  const optimisticCommission = Math.round(sellingOptimistic * (commissionRate / 100));
+  const conservativeNetProfit = sellingConservative - totalCost - conservativeCommission;
+  const optimisticNetProfit = sellingOptimistic - totalCost - optimisticCommission;
 
   // Llindars de viabilitat econòmica
   const isHighProfit = simulatedNetProfit >= 50 && simulatedROI >= 30;
   const isModerateProfit = !isHighProfit && simulatedNetProfit >= 15 && simulatedROI >= 10;
   const isDeficit = simulatedNetProfit < 0;
   const isLowMargin = !isDeficit && !isModerateProfit && !isHighProfit;
+  const isAiOnlyEstimate = valoracionEconomica?.valuationStatus === 'provisional';
 
   // Títol i insígnia dinàmica del veredicte
-  const dynamicVerdictTitle = isHighProfit
+  const dynamicVerdictTitle = isAiOnlyEstimate
+    ? isHighProfit
+      ? 'Escenari orientatiu favorable'
+      : isModerateProfit
+      ? 'Escenari orientatiu amb marge moderat'
+      : isDeficit
+      ? 'Escenari orientatiu deficitari'
+      : 'Escenari orientatiu amb marge estret'
+    : isHighProfit
     ? "Oportunitat d'alta rendibilitat (Marge ampli)"
     : isModerateProfit
     ? 'Oportunitat viable amb marge moderat'
@@ -137,7 +150,7 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
     if (isDeficit) {
       return `Al preu de compra simulat de ${simulatedPurchasePrice} € més ${simulatedRestorationCost} € de restauració i ${platformCommission} € de comissió comercial (${commissionRate}%), l'operació genera una pèrdua neta de ${Math.abs(
         simulatedNetProfit
-      )} €. El cost total acumulat (${totalCost + platformCommission} €) supera el valor de sortida del mercat (${sellingPrice} €). Només seria viable si es negocia el preu de compra per sota dels ${maxRecommendedPurchasePrice} €.`;
+      )} €. El cost total acumulat (${totalCost + platformCommission} €) supera el preu de sortida estimat (${sellingPrice} €).`;
     }
     if (isLowMargin) {
       return `Marge net residual molt ajustat de només +${simulatedNetProfit} € (${simulatedROI}% ROI). Qualsevol hora extra de taller imprevista o petita rebaixa en la negociació farà entrar l'operació en pèrdues. Es recomana negociar la compra per sota dels ${Math.max(
@@ -146,11 +159,11 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
       )} € abans de desemborsar els diners.`;
     }
     if (isModerateProfit) {
-      return `Amb compra a ${simulatedPurchasePrice} € i ${simulatedRestorationCost} € de taller, l'operació obté un marge net viable de +${simulatedNetProfit} € (${simulatedROI}% ROI). A la banda conservadora de mercat (${sellingConservative} €), el marge queda en ${
+      return `Amb compra a ${simulatedPurchasePrice} € i ${simulatedRestorationCost} € de taller, l'escenari obté un marge net simulat de +${simulatedNetProfit} € (${simulatedROI}% ROI). A la banda conservadora estimada (${sellingConservative} €), el marge queda en ${
         conservativeNetProfit >= 0 ? `+${conservativeNetProfit}` : conservativeNetProfit
       } €. Es recomana venda per canals directes per no perdre marge en intermediaris.`;
     }
-    return `Excel·lent marge net de +${simulatedNetProfit} € (+${simulatedROI}% ROI). L'adquisició a ${simulatedPurchasePrice} € ofereix un ampli coixí de seguretat, mantenint guanys nets positius fins i tot a la banda baixa dels testimonis (${sellingConservative} €, net +${conservativeNetProfit} €). Operació altament recomanable.`;
+    return `Marge simulat de +${simulatedNetProfit} € (+${simulatedROI}% ROI). Amb la banda orientativa baixa de ${sellingConservative} €, el marge simulat seria de +${conservativeNetProfit} €. Com que el preu de sortida és una estimació d’IA sense vendes verificades, tracta aquest resultat com un escenari provisional, no com una oportunitat confirmada.`;
   }, [
     simulatedPurchasePrice,
     simulatedRestorationCost,
@@ -234,7 +247,7 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
               type="button"
               onClick={() => toggleSection('methodology')}
               className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 underline decoration-slate-300 flex items-center gap-1 ml-1 cursor-pointer"
-              title="Veure com es calcula la conveniència d'inversió i el vincle amb els testimonis"
+              title="Veure com es calcula la conveniència de la inversió a partir de l'estimació orientativa"
             >
               <Info className="w-3.5 h-3.5 text-amber-500" />
               <span>Com s'estableix la conveniència?</span>
@@ -298,13 +311,13 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
         </div>
       </div>
 
-      {/* GUIA PEDAGÒGICA: Lògica de conveniència i relació amb els testimonis (col·lapsable) */}
+      {/* GUIA PEDAGÒGICA: Lògica de conveniència basada en una estimació provisional */}
       {openSections.methodology && (
         <div className="p-4 sm:p-5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-xs space-y-3 transition-all animate-fadeIn">
           <div className="flex items-center justify-between pb-2 border-b border-amber-200/80 dark:border-amber-900/60">
             <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-300">
               <Scale className="w-4 h-4 text-amber-600" />
-              <span className="text-sm">Lògica de conveniència de la inversió i relació amb els testimonis de mercat</span>
+              <span className="text-sm">Com interpretar l’escenari econòmic orientatiu</span>
             </div>
             <button
               type="button"
@@ -318,10 +331,10 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-slate-700 dark:text-slate-300">
             <div className="space-y-1">
               <strong className="text-amber-950 dark:text-amber-200 font-bold block">
-                1. Testimonis com a topall de preu:
+                1. Estimació orientativa de la IA:
               </strong>
               <p className="leading-relaxed">
-                El valor no és una estimació subjectiva: està <strong>ancorat empíricament</strong> en els preus aconseguits per peces homòlogues en subhastes i anuncis recents. Els testimonis defineixen el <em>sostre de venda realista</em>.
+                El preu de sortida és una <strong>estimació generada per IA</strong> amb les dades disponibles de la peça. En aquesta avaluació no s’ha contrastat amb vendes verificades; no és un preu observat ni una taxació de mercat.
               </p>
             </div>
 
@@ -330,7 +343,7 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
                 2. Deducció de costos i marge de seguretat:
               </strong>
               <p className="leading-relaxed">
-                Del preu del testimoni es dedueix la compra, les hores artesanes de taller (~25-30 €/h) i les comissions de plataforma. La conveniència exigeix un <strong>coixí de seguretat</strong> que mantingui rendibilitat fins i tot si es ven a la banda baixa.
+                Els marges es calculen amb operacions aritmètiques sobre l’estimació, el preu de compra, la restauració i la comissió configurada. El càlcul és exacte per a aquests inputs, però la previsió de venda continua sent incerta.
               </p>
             </div>
 
@@ -339,7 +352,7 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
                 3. Ajust per fets físics i punts cecs:
               </strong>
               <p className="leading-relaxed">
-                Els fets físics (fusta massissa, unió en cua d'oreneta) confirmen si la peça pot aspirar a la part alta dels testimonis. Els punts cecs alerten de vicis ocults que podrien encarir el taller i arruïnar el marge previst.
+                Els fets físics, l’estat i les incerteses de la fitxa poden influir en l’estimació. Els punts cecs alerten de riscos que podrien canviar el cost de restauració o el preu de sortida; cal validar-los abans de prendre una decisió.
               </p>
             </div>
           </div>
@@ -609,15 +622,34 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
               {/* Tasació subhasta i escenaris */}
               <div className="p-3.5 bg-white dark:bg-slate-900/90 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-2">
                 <span className="font-bold text-slate-800 dark:text-slate-200 block text-[11px] uppercase tracking-wide">
+<<<<<<< Updated upstream
                   Contrast de rang de mercat i subhasta:
+=======
+                  {valoracionEconomica?.valuationStatus === 'provisional'
+                    ? 'Rang orientatiu generat per IA:'
+                    : 'Estimació econòmica:'}
+>>>>>>> Stashed changes
                 </span>
                 <div className="text-base font-bold font-mono text-slate-900 dark:text-white">
                   {valoracionEconomica?.horquillaSubasta?.min != null
                     ? `${valoracionEconomica.horquillaSubasta.min.toLocaleString()} - ${valoracionEconomica.horquillaSubasta.max.toLocaleString()} ${
                         valoracionEconomica.horquillaSubasta.moneda || '€'
                       }`
-                    : `${sellingConservative} - ${sellingOptimistic} €`}
+                    : sellingPrice > 0 ? `${sellingConservative} - ${sellingOptimistic} €` : 'Sense estimació disponible'}
                 </div>
+                {valoracionEconomica?.valuationStatus === 'provisional' && (
+                  <div className="rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 p-2 text-[11px] text-amber-900 dark:text-amber-200">
+                    <p>{valoracionEconomica.valuationLimitations || 'Estimació orientativa de l’IA; no està basada en testimonis de venda verificats.'}</p>
+                    <p className="mt-1 font-semibold">Confiança baixa · no utilitzar com a preu de mercat contrastat.</p>
+                    {groundingCitations.length > 0 && (
+                      <ul className="mt-1 list-disc list-inside">
+                        {groundingCitations.map((source, index) => (
+                          <li key={`${source.url}-${index}`}><a className="underline" href={source.url} target="_blank" rel="noreferrer">{source.title}</a> <span>(referència contextual, no comparable de preu)</span></li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
                 <div className="space-y-1 pt-1 text-[11px] border-t border-slate-100 dark:border-slate-800">
                   <div className="flex justify-between text-slate-500">
                     <span>Marge a la banda conservadora ({sellingConservative} €):</span>
@@ -627,7 +659,9 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
                   </div>
                   <div className="flex justify-between text-slate-500">
                     <span>Marge a la banda optimista ({sellingOptimistic} €):</span>
-                    <strong className="text-emerald-600">+{optimisticNetProfit} €</strong>
+                    <strong className={optimisticNetProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
+                      {optimisticNetProfit >= 0 ? `+${optimisticNetProfit}` : optimisticNetProfit} €
+                    </strong>
                   </div>
                 </div>
               </div>

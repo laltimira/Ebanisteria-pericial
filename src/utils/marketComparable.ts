@@ -17,35 +17,76 @@ export interface ComparableSimilarity {
   evidenceCoverage: number;
   threshold: number;
   compatibleTypology: boolean | null;
+  scaleMismatch?: boolean;
   accepted: boolean;
   reason: string;
   factors: ComparableFactor[];
 }
 
 const TYPE_PATTERNS: Record<string, RegExp> = {
-  auxiliary_table: /\b(taula auxiliar|taula de suport|mesa auxiliar|mesita auxiliar|mesa de apoyo|velador|side table|end table|occasional table)\b/,
+  auxiliary_table: /\b(taula auxiliar|taula de suport|mesa auxiliar|mesita auxiliar|mesa de apoyo|velador|side table|end table|occasional table|table d appoint|bout de canape)\b/,
   sideboard: /\b(aparador|bufet|buffet|sideboard|credenza)\b/,
   coffee_table: /\b(taula de centre|mesa de centro|coffee table)\b/,
   dining_table: /\b(taula de menjador|mesa de comedor|dining table)\b/,
   console_table: /\b(consola|console table)\b/,
-  dresser: /\b(comoda|cajonera|chest of drawers|dresser)\b/,
-  bookcase: /\b(llibreria|estanteria|bookcase|bookshelf)\b/,
-  wardrobe: /\b(armari|armario|wardrobe)\b/,
-  chair: /\b(cadira|silla|chair|butaca|sillon)\b/,
-  desk: /\b(escriptori|escritorio|desk)\b/,
-  bed: /\b(llit|cama|bed)\b/
+  dresser: /\b(calaixera|comoda|cajonera|chest of drawers|dresser|commode|commode a tiroirs)\b/,
+  bookcase: /\b(llibreria|estanteria|bookcase|bookshelf|bibliotheque)\b/,
+  wardrobe: /\b(armari|armario|wardrobe|armoire)\b/,
+  chair: /\b(cadira|silla|chair|butaca|sillon|chaise|fauteuil)\b/,
+  desk: /\b(escriptori|escritorio|desk|bureau)\b/,
+  bed: /\b(llit|cama|bed|lit)\b/
 };
 
 const MATERIAL_GROUPS: Record<string, string[]> = {
-  wood: ['fusta', 'madera', 'wood'], pine: ['pi', 'pino', 'pine'], oak: ['roure', 'roble', 'oak'],
-  walnut: ['noguera', 'nogal', 'walnut'], mahogany: ['caoba', 'mahogany'], chestnut: ['castanyer', 'castano', 'castaño', 'chestnut'],
-  beech: ['faig', 'haya', 'beech'], teak: ['teca', 'teak'], iron: ['ferro', 'hierro', 'iron'], brass: ['llauto', 'laton', 'brass'],
-  marble: ['marbre', 'marmol', 'marble'], glass: ['vidre', 'cristal', 'glass'], wicker: ['vim', 'mimbre', 'wicker'],
+  wood: ['fusta', 'madera', 'wood', 'bois'], pine: ['pi', 'pino', 'pine', 'pin'], oak: ['roure', 'roble', 'oak', 'chene'],
+  walnut: ['noguera', 'nogal', 'walnut', 'noyer'], mahogany: ['caoba', 'mahogany', 'acajou'], chestnut: ['castanyer', 'castano', 'castaño', 'chestnut', 'chataignier'],
+  beech: ['faig', 'haya', 'beech', 'hetre'], teak: ['teca', 'teak'], iron: ['ferro', 'hierro', 'iron', 'fer'], brass: ['llauto', 'laton', 'brass', 'laiton'],
+  marble: ['marbre', 'marmol', 'marble'], glass: ['vidre', 'cristal', 'glass', 'verre'], wicker: ['vim', 'mimbre', 'wicker', 'osier'],
   stone: ['pedra', 'piedra', 'stone'], ceramic: ['ceramica', 'ceramic']
 };
 
 function normalize(value?: string): string {
   return (value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+const CANONICAL_TERMS: Array<[RegExp, string]> = [
+  [/\b(taula auxiliar|taula de suport|mesa auxiliar|mesita auxiliar|mesa de apoyo|velador|side table|end table|occasional table|table d appoint|bout de canape)\b/g, ' auxiliary_table '],
+  [/\b(aparador|bufet|buffet|sideboard|credenza)\b/g, ' sideboard '],
+  [/\b(taula de centre|mesa de centro|coffee table|table basse)\b/g, ' coffee_table '],
+  [/\b(taula de menjador|mesa de comedor|dining table|table a manger)\b/g, ' dining_table '],
+  [/\b(consola|console table|console)\b/g, ' console_table '],
+  [/\b(calaixera|comoda|cajonera|chest of drawers|dresser|commode|commode a tiroirs)\b/g, ' dresser '],
+  [/\b(roure|roble|oak|chene)\b/g, ' oak '], [/\b(noguera|nogal|walnut|noyer)\b/g, ' walnut '],
+  [/\b(fusta|madera|wood|bois)\b/g, ' wood '], [/\b(marbre|marmol|marble)\b/g, ' marble '],
+  [/\b(modernisme|modernista|modernismo|modernism|art nouveau|jugendstil)\b/g, ' art_nouveau '],
+  [/\b(barroc|barroco|baroque)\b/g, ' baroque '], [/\b(neoclassic|neoclasico|neoclassique|neoclassicisme|neoclassical)\b/g, ' neoclassical '],
+  [/\b(mid century|medi segle|mediados de siglo)\b/g, ' mid_century '],
+  [/\b(restaurat|restaurado|restored|restaure)\b/g, ' restored '],
+  [/\b(sense restaurar|sin restaurar|to restore|needs restoration|a restaurer)\b/g, ' unrestored '],
+  [/\b(segles|siglos|century|siecle)\s*(xviii|18|xix|19|xx|20|xxi|21)\b/g, ' century_$2 '],
+  [/\b(xviii|18)(?:e|eme)?\s*(century|siecle|segle|siglo)?\b/g, ' century_18 '],
+  [/\b(xix|19)(?:e|eme)?\s*(century|siecle|segle|siglo)?\b/g, ' century_19 '],
+  [/\b(xx|20)(?:e|eme)?\s*(century|siecle|segle|siglo)?\b/g, ' century_20 ']
+];
+
+export function normalizeComparableText(value?: string): string {
+  let text = ` ${normalize(value)} `;
+  for (const [pattern, replacement] of CANONICAL_TERMS) text = text.replace(pattern, replacement);
+  return text.replace(/\b(de|del|d|la|el|les|els|amb|en|con|de|la|el|los|las|en|con|para|de|the|of|with|in|a|le|la|les|des|du|avec|en|pour)\b/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+
+export function detectComparableLanguage(value?: string): string {
+  const text = normalize(value);
+  if (!text) return 'unknown';
+  const counts: Record<string, number> = {
+    ca: (text.match(/\b(taula|fusta|de|amb|per|moble)\b/g) || []).length,
+    es: (text.match(/\b(mesa|madera|con|para|mueble|sin)\b/g) || []).length,
+    en: (text.match(/\b(table|wood|with|for|furniture|side)\b/g) || []).length,
+    fr: (text.match(/\b(bois|avec|pour|meuble|commode|chene|noyer|siecle|restaure|appoint|table basse|chaise|fauteuil|bureau|armoire|bibliotheque|lit)\b/g) || []).length
+  };
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  return sorted[0][1] > 0 && sorted[0][1] > sorted[1][1] ? sorted[0][0] : 'unknown';
 }
 
 function detectTypology(value?: string): string | null {
@@ -54,6 +95,10 @@ function detectTypology(value?: string): string | null {
     if (pattern.test(text)) return typology;
   }
   return null;
+}
+
+export function canonicalizeTypology(value?: string): string | null {
+  return detectTypology(value);
 }
 
 function materialSet(value?: string): Set<string> {
@@ -68,8 +113,8 @@ function tokenSet(value?: string): Set<string> {
 }
 
 function compareText(target?: string, candidate?: string): number | null {
-  const a = tokenSet(target);
-  const b = tokenSet(candidate);
+  const a = new Set(normalizeComparableText(target).split(/\s+/).filter((word) => word.length > 2));
+  const b = new Set(normalizeComparableText(candidate).split(/\s+/).filter((word) => word.length > 2));
   if (!a.size || !b.size) return null;
   const overlap = [...a].filter((token) => b.has(token)).length;
   // A plain-text description with no matching style/period terms is missing
@@ -107,7 +152,11 @@ export function scoreComparable(
   const targetTypology = detectTypology(`${target.typology || ''} ${target.name || ''}`);
   const candidateText = `${item.title || ''} ${item.description || ''}`;
   const candidateTypology = detectTypology(candidateText);
-  const compatibleTypology = targetTypology && candidateTypology ? targetTypology === candidateTypology : null;
+  const targetText = `${target.typology || ''} ${target.name || ''} ${target.dimensions || ''}`;
+  const scalePattern = /\b(miniature|miniatures|miniatur|miniatura|miniaturas|miniatura|dollhouse|doll house|casa de munecas|casa de nines|casa de munecas|escala\s*1\s*[:/]\s*\d+|scale\s*1\s*[:/]\s*\d+|diorama|toy furniture|mueble(?:s)? de juguete|moble(?:s)? de joguina)\b/i;
+  const scaleMismatch = scalePattern.test(candidateText) && !scalePattern.test(targetText);
+  const detectedTypologyMatch = targetTypology && candidateTypology ? targetTypology === candidateTypology : null;
+  const compatibleTypology = scaleMismatch ? false : detectedTypologyMatch;
   const targetMaterials = materialSet(target.materials);
   const candidateMaterials = materialSet(`${item.materials || ''} ${candidateText}`);
   let materialScore: number | null = null;
@@ -123,7 +172,8 @@ export function scoreComparable(
     : null;
 
   const factors: ComparableFactor[] = [
-    { name: 'tipologia', weight: 40, score: compatibleTypology === null ? null : compatibleTypology ? 100 : 0, evidence: `Tipus detectat: peça=${targetTypology || 'no identificat'}, anunci=${candidateTypology || 'no identificat'}.` },
+    { name: 'tipologia', weight: 40, score: compatibleTypology === null ? null : compatibleTypology ? 100 : 0,
+      evidence: scaleMismatch ? 'L’anunci descriu una miniatura, una peça de casa de nines o un objecte a escala.' : `Tipus detectat: peça=${targetTypology || 'no identificat'}, anunci=${candidateTypology || 'no identificat'}.` },
     { name: 'materials', weight: 20, score: materialScore, evidence: `Materials coincidents: ${[...targetMaterials].filter((material) => candidateMaterials.has(material)).join(', ') || 'cap dada coincident identificada'}.` },
     { name: 'estil', weight: 15, score: compareText(target.style, item.style || candidateText), evidence: `Estil comparat amb les dades disponibles.` },
     { name: 'cronologia', weight: 10, score: compareText(target.period, item.period || candidateText), evidence: `Cronologia comparada amb les dades disponibles.` },
@@ -137,7 +187,9 @@ export function scoreComparable(
     ? Math.round(knownFactors.reduce((sum, factor) => sum + factor.weight * (factor.score || 0), 0) / evidenceCoverage)
     : 0;
   const accepted = compatibleTypology === true && score >= MIN_COMPARABLE_SIMILARITY && evidenceCoverage >= MIN_SIMILARITY_EVIDENCE_COVERAGE;
-  const reason = compatibleTypology === false
+  const reason = scaleMismatch
+    ? 'Exclòs: l’anunci és una miniatura o un moble a escala, no un moble de mida real.'
+    : compatibleTypology === false
     ? `Descartat: tipologia funcional diferent (${targetTypology} vs ${candidateTypology}).`
     : compatibleTypology !== true
       ? 'Descartat: no s’ha pogut confirmar que l’anunci sigui de la mateixa tipologia funcional.'
@@ -145,5 +197,5 @@ export function scoreComparable(
         ? `Acceptat: similitud ${score}/100, evidència ${evidenceCoverage}%, llindar ${MIN_COMPARABLE_SIMILARITY}.`
         : `Descartat: similitud ${score}/100 o evidència ${evidenceCoverage}% inferior al mínim requerit.`;
 
-  return { score, evidenceCoverage, threshold: MIN_COMPARABLE_SIMILARITY, compatibleTypology, accepted, reason, factors };
+  return { score, evidenceCoverage, threshold: MIN_COMPARABLE_SIMILARITY, compatibleTypology, scaleMismatch, accepted, reason, factors };
 }

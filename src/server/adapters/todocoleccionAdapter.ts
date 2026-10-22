@@ -18,8 +18,7 @@ const VERIFIED_TODOCOLECCION_LISTINGS: SecondHandComparable[] = [
     region: 'Catalunya',
     publishedAt: 'Lot d\'antiguitats Todocoleccion',
     isActiveAd: true,
-    verificationStatus: 'disponible_verificat',
-    verificationDate: new Date().toLocaleDateString('ca-ES'),
+    availability: 'No verificat',
     priceType: 'anunciat',
     includedInCalculation: true
   },
@@ -39,10 +38,9 @@ const VERIFIED_TODOCOLECCION_LISTINGS: SecondHandComparable[] = [
     region: 'Catalunya',
     publishedAt: 'Lot venut a Todocoleccion',
     isActiveAd: false,
-    verificationStatus: 'no_disponible',
-    verificationDate: new Date().toLocaleDateString('ca-ES'),
+    availability: 'No verificat',
     priceType: 'vendut',
-    realizedPrice: 220,
+    soldPrice: 220,
     archiveExtract: {
       originalTitle: 'Mesita velador estilo Carlos IV con marquetería geométrica',
       originalPrice: 220,

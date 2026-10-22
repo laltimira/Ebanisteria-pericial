@@ -38,6 +38,7 @@ import { InvestmentCard } from './InvestmentCard.tsx';
 import { EvidenceExplainerModal } from './views/EvidenceExplainerModal.tsx';
 import { StyleComparisonModal } from './views/StyleComparisonModal.tsx';
 import { ClaimTraceabilityModal } from './views/ClaimTraceabilityModal.tsx';
+<<<<<<< Updated upstream
 import { SecondHandMarketSearch } from './comparables/SecondHandMarketSearch.tsx';
 import { TechnicalAssessmentWizardModal } from './technical/TechnicalAssessmentWizardModal.tsx';
 import { PartEditModal } from './technical/PartEditModal.tsx';
@@ -46,6 +47,9 @@ import {
   generateAdvertisingKit
 } from '../utils/technicalAssessmentGenerator.ts';
 import { VISUAL_STYLES_LIBRARY } from '../server/knowledgeBase.ts';
+=======
+import { VISUAL_STYLES_LIBRARY, HISTORICAL_STYLES } from '../server/knowledgeBase.ts';
+>>>>>>> Stashed changes
 import { Language, TRANSLATIONS } from '../i18n/translations.ts';
 
 export type AppraisalTab =
@@ -267,7 +271,9 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
 
     if (dossier.clientMetadata?.mediaList && dossier.clientMetadata.mediaList.length > 0) {
       for (const m of dossier.clientMetadata.mediaList) {
-        const src = m.url || m.data;
+        const src = m.data
+          ? m.data.startsWith('data:') ? m.data : `data:${m.mimeType || 'image/jpeg'};base64,${m.data}`
+          : m.url;
         if (src && !list.some((item) => item.url === src)) {
           list.push({ url: src, label: m.label || m.name });
         }
@@ -429,7 +435,106 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
         </div>
       )}
 
+<<<<<<< Updated upstream
       {zoomedPhoto && (
+=======
+      {/* 1. CANDIDATE STYLES & COMPARISON CONNECTION */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="space-y-1.5 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div className="flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-amber-500" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Corrents estilístics detectats a la peça
+            </h3>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Identificació morfomètrica comparada amb la Base de Coneixement de l'Ebanisteria
+          </p>
+        </div>
+
+        {/* Style Comparison Button under the title */}
+        <div>
+          <button
+            onClick={() => handleOpenStyleModal(detectedCandidateStyles[0]?.styleId)}
+            className="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
+          >
+            <Eye className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600" />
+            <span>Comparar la meva peça amb exemples</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {detectedCandidateStyles.map((cs, idx) => (
+            <div
+              key={idx}
+              className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-3 flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white">
+                    {cs.name}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
+                    {cs.percentage}%
+                  </span>
+                </div>
+
+                <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                  <div
+                    className="bg-amber-500 h-full rounded-full transition-all"
+                    style={{ width: `${cs.percentage}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  onClick={() => handleOpenStyleModal(cs.styleId)}
+                  className="flex-1 py-1.5 px-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-300 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-300 transition-colors flex items-center justify-center gap-1"
+                >
+                  <Eye className="w-3 h-3 text-slate-400" />
+                  <span>Veure exemples</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    if (onNavigateToStyle) {
+                      onNavigateToStyle(cs.styleId || 'modernisme-catala');
+                    } else {
+                      handleOpenStyleModal(cs.styleId);
+                    }
+                  }}
+                  className="flex-1 py-1.5 px-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 hover:bg-amber-100 text-amber-900 dark:text-amber-300 rounded-lg text-[11px] font-semibold transition-colors flex items-center justify-center gap-1"
+                >
+                  <BookOpen className="w-3 h-3 text-amber-600" />
+                  <span>Comparar amb guia d'estil</span>
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 2. VEREDICTE D'INVERSIÓ (INCLOU EL DIAGNÒSTIC D'OPORTUNITAT DE COMPRA) */}
+      {analisisInversion && (
+        <div className="space-y-4">
+          <InvestmentCard
+            analysis={analisisInversion}
+            language={language}
+            resumenEjecutivo={resumenEjecutivo}
+            valoracionEconomica={valoracionEconomica}
+            groundingCitations={dossier.groundingCitations || []}
+            hechosFisicos={hechosFisicos}
+            hipotesisFundamentadas={hipotesisFundamentadas}
+            puntosCiegos={puntosCiegosYRequerimientos}
+            onOpenChatWithQuery={onOpenChatWithQuery}
+          />
+        </div>
+      )}
+
+      {/* 3. PAUTES DE RESTAURACIÓ I PROTOCOL D'INTERVENCIÓ (BLOC APART SOTA VEREDICTE D'INVERSIÓ) */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
+>>>>>>> Stashed changes
         <div
           onClick={() => setZoomedPhoto(null)}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs cursor-zoom-out"
@@ -894,6 +999,7 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
         </div>
       )}
 
+<<<<<<< Updated upstream
       {/* ========================================================================= */}
       {/* PESTANYA 2: VIABILITAT ECONÒMICA I TESTIMONIS DE MERCAT                     */}
       {/* ========================================================================= */}
@@ -912,6 +1018,14 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
               onOpenChatWithQuery={onOpenChatWithQuery}
             />
           )}
+=======
+      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+        <strong>Orientació econòmica generada per IA</strong>
+        <p className="mt-1 text-xs leading-relaxed">
+          És una estimació orientativa basada en la informació disponible de la peça. Aquesta avaluació no ha contrastat testimonis de venda verificats; no s’ha d’interpretar com un preu de mercat comprovat.
+        </p>
+      </div>
+>>>>>>> Stashed changes
 
           {/* Testimonis i Comparables de mercat de 2a mà (5 portals) */}
           <SecondHandMarketSearch

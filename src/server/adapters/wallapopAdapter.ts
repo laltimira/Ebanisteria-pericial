@@ -1,7 +1,6 @@
-import { MarketSourceAdapter, ListingVerificationResult, checkListingHttpAvailability } from './marketAdapter.ts';
+import { MarketSourceAdapter, ListingVerificationResult, checkListingHttpAvailability, cleanMarketImageUrl } from './marketAdapter.ts';
 import { SecondHandComparable, SecondHandSearchFilters } from '../../types/secondHand.ts';
 import { runApifyActor } from '../apify.ts';
-import { cleanMarketImageUrl } from '../secondHandService.ts';
 
 export const wallapopAdapter: MarketSourceAdapter = {
   sourceId: 'wallapop',
@@ -74,8 +73,7 @@ export const wallapopAdapter: MarketSourceAdapter = {
           publishedAt: 'Anunci actiu en directe (Wallapop)',
           isActiveAd: true,
           isLiveScraped: true,
-          verificationStatus: 'disponible_verificat',
-          verificationDate: new Date().toLocaleDateString('ca-ES'),
+          availability: 'No verificat',
           priceType: 'anunciat',
           includedInCalculation: true
         });

@@ -16,6 +16,17 @@ export interface MarketSourceAdapter {
   verifyListing(url: string, id: string): Promise<ListingVerificationResult>;
 }
 
+/** Accepta només URL d'imatge HTTP(S), sense alterar-ne els paràmetres del portal. */
+export function cleanMarketImageUrl(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : '';
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Normalitza una URL eliminant paràmetres de rastreig per a deduplicació
  */

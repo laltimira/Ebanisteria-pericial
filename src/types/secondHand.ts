@@ -65,6 +65,7 @@ export interface SecondHandComparable {
   publishedAt?: string;
   isLiveScraped?: boolean;
   isDemoData?: boolean;
+  deduplicationKey?: string;
   isActiveAd: boolean; // Si l'anunci està actiu en directe al portal
   archiveExtract?: SecondHandArchiveExtract; // Extracte literal si l'anunci està venut o arxivat
   includedInCalculation?: boolean;
@@ -82,6 +83,29 @@ export interface SecondHandComparable {
   deduplicationKey?: string;
   similarity?: import('../utils/marketComparable.ts').ComparableSimilarity;
   admissionReason?: string;
+  admissionReasonCode?: 'availability_unverified' | 'unavailable' | 'unsupported_currency' | 'scale_mismatch' | 'text_typology_mismatch' | 'text_similarity_low' | 'visual_set_inconsistent' | 'visual_typology_mismatch' | 'visual_inconclusive' | 'missing_target_profile';
+  admissionStatus?: 'admitted' | 'pending' | 'excluded';
+  sourceType?: 'active_asking_price' | 'completed_sale' | 'auction_result' | 'documented_dealer_sale' | 'reference_only';
+  priceType?: 'asking' | 'realized' | 'estimate' | 'unknown' | 'anunciat' | 'vendut' | 'estimacio' | 'sortida' | 'oferta';
+  consultedAt?: string;
+  sourceLanguage?: string;
+  canonicalTypology?: string;
+  visualReview?: {
+    status: 'conclusive' | 'inconclusive' | 'failed';
+    listingImageCount: number;
+    analyzedListingImageCount: number;
+    photoSetSampled?: boolean;
+    evaluatedImageCount: number;
+    imageSetConsistent?: boolean | null;
+    detectedTypology?: string;
+    typologyMatch: boolean | null;
+    confidence?: 'high' | 'medium' | 'low';
+    modelUsed?: string;
+    views?: string[];
+    observations: string[];
+    discrepancies: string[];
+    reason: string;
+  };
   askingPrice?: number;
   soldPrice?: number;
   realizedPrice?: number;
@@ -103,12 +127,17 @@ export interface ComparableTargetProfile {
   dimensions?: string;
   condition?: string;
   restoration?: string;
+  imageUrls?: string[];
 }
 
 export interface SecondHandSearchFilters {
   query: string;
   condition: 'all' | 'raw' | 'upcycled';
+<<<<<<< Updated upstream
   source: 'all' | 'wallapop' | 'ebay' | 'etsy' | 'milanuncios' | 'todocoleccion' | 'vinted';
+=======
+  source: 'all' | 'wallapop' | 'ebay' | 'etsy' | 'milanuncios' | 'vinted';
+>>>>>>> Stashed changes
   minPrice?: number;
   maxPrice?: number;
   sortBy: 'newest' | 'price_asc' | 'price_desc';

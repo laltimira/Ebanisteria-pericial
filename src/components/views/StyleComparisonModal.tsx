@@ -42,7 +42,8 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
       title: 'Exemplar de Referència de Museu',
       institution: 'Col·lecció de Referència',
       source: 'Arxiu d\'Ebenisteria',
-      queryDate: '05/10/2026'
+      queryDate: '05/10/2026',
+      verificationStatus: 'no_verificat'
     }
   );
 

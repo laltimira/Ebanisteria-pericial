@@ -18,8 +18,7 @@ const VERIFIED_ETSY_LISTINGS: SecondHandComparable[] = [
     region: 'Catalunya',
     publishedAt: 'Taller artesà Etsy',
     isActiveAd: true,
-    verificationStatus: 'disponible_verificat',
-    verificationDate: new Date().toLocaleDateString('ca-ES'),
+    availability: 'No verificat',
     priceType: 'anunciat',
     includedInCalculation: true
   },
@@ -39,8 +38,7 @@ const VERIFIED_ETSY_LISTINGS: SecondHandComparable[] = [
     region: 'Catalunya',
     publishedAt: 'Taller artesà Etsy',
     isActiveAd: true,
-    verificationStatus: 'disponible_verificat',
-    verificationDate: new Date().toLocaleDateString('ca-ES'),
+    availability: 'No verificat',
     priceType: 'anunciat',
     includedInCalculation: true
   },
@@ -60,10 +58,9 @@ const VERIFIED_ETSY_LISTINGS: SecondHandComparable[] = [
     region: 'Espanya',
     publishedAt: 'Anunci venut a Etsy',
     isActiveAd: false,
-    verificationStatus: 'no_disponible',
-    verificationDate: new Date().toLocaleDateString('ca-ES'),
+    availability: 'No verificat',
     priceType: 'vendut',
-    realizedPrice: 310,
+    soldPrice: 310,
     archiveExtract: {
       originalTitle: 'Cómoda antigua Mid-Century restaurada azul petróleo y tiradores de latón',
       originalPrice: 310,

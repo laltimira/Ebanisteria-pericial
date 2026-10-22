@@ -19,8 +19,7 @@ const VERIFIED_EBAY_LISTINGS: SecondHandComparable[] = [
     region: 'Espanya',
     publishedAt: 'Anunci directe eBay',
     isActiveAd: true,
-    verificationStatus: 'disponible_verificat',
-    verificationDate: new Date().toLocaleDateString('ca-ES'),
+    availability: 'No verificat',
     priceType: 'anunciat',
     includedInCalculation: true
   },
@@ -40,8 +39,7 @@ const VERIFIED_EBAY_LISTINGS: SecondHandComparable[] = [
     region: 'Espanya',
     publishedAt: 'Anunci directe eBay',
     isActiveAd: true,
-    verificationStatus: 'disponible_verificat',
-    verificationDate: new Date().toLocaleDateString('ca-ES'),
+    availability: 'No verificat',
     priceType: 'anunciat',
     includedInCalculation: true
   },
@@ -61,10 +59,9 @@ const VERIFIED_EBAY_LISTINGS: SecondHandComparable[] = [
     region: 'Espanya',
     publishedAt: 'Venda finalitzada eBay',
     isActiveAd: false,
-    verificationStatus: 'no_disponible',
-    verificationDate: new Date().toLocaleDateString('ca-ES'),
+    availability: 'No verificat',
     priceType: 'vendut',
-    realizedPrice: 290,
+    soldPrice: 290,
     archiveExtract: {
       originalTitle: 'Cómoda antigua tres cajones de madera maciza restaurada decapado',
       originalPrice: 290,

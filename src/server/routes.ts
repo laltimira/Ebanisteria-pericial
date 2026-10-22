@@ -97,14 +97,43 @@ wallapopRouter.post('/categories/refresh', handleCategorySync);
 
 // Cerca multicriteri de mercat de segona mà i plataformes de particular
 apiRouter.post('/second-hand-search', async (req, res) => {
+  const wantsProgress = req.headers.accept?.includes('text/event-stream');
+  if (wantsProgress) {
+    res.status(200);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+  }
+  const heartbeat = wantsProgress ? setInterval(() => {
+    if (!res.writableEnded && !res.destroyed) res.write(': keep-alive\n\n');
+  }, 10000) : undefined;
+  if (heartbeat) res.on('close', () => clearInterval(heartbeat));
   try {
-    const { filters, includeLiveApify } = req.body || {};
+    const { filters, includeLiveApify, includeWallapop } = req.body || {};
     const result = await searchSecondHandMarket(filters || {}, {
-      includeLiveApify: Boolean(includeLiveApify)
+      includeLiveApify: Boolean(includeLiveApify),
+      includeWallapop: includeWallapop !== false,
+      includeEbay: true,
+      includeEtsy: false,
+      onProgress: wantsProgress ? (status) => {
+        if (!res.writableEnded) res.write(`data: ${JSON.stringify({ type: 'progress', status })}\n\n`);
+      } : undefined
     });
+    if (wantsProgress) {
+      res.write(`data: ${JSON.stringify({ type: 'result', result })}\n\n`);
+      if (heartbeat) clearInterval(heartbeat);
+      return res.end();
+    }
     return res.json(result);
   } catch (error: any) {
     console.error('Error a /api/peritaje/second-hand-search:', error);
+    if (wantsProgress) {
+      res.write(`data: ${JSON.stringify({ type: 'error', error: error?.message || 'Error en cercar testimonis de segona mà' })}\n\n`);
+      if (heartbeat) clearInterval(heartbeat);
+      return res.end();
+    }
     return res.status(500).json({
       success: false,
       error: error?.message || 'Error en cercar testimonis de segona mà'

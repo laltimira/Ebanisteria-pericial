@@ -67,6 +67,11 @@ export interface StateAndRestoration {
 }
 
 export interface EconomicValuation {
+  /** Initial model estimate; market evidence status is assigned by the server. */
+  valuationBasis?: 'ai_orientation' | 'verified_market_comparables';
+  valuationStatus?: 'provisional' | 'market_supported' | 'insufficient_evidence';
+  valuationConfidence?: 'low' | 'medium' | 'high';
+  valuationLimitations?: string;
   horquillaSubasta: {
     min: number;
     max: number;

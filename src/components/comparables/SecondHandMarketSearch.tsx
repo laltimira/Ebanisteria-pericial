@@ -52,7 +52,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
   const [query, setQuery] = useState(initialQuery);
   const [translatedSpanishQuery, setTranslatedSpanishQuery] = useState('aparador');
   const [conditionFilter, setConditionFilter] = useState<'all' | 'raw' | 'upcycled'>('all');
-  const [sourceFilter, setSourceFilter] = useState<'all' | 'wallapop' | 'etsy' | 'milanuncios'>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'wallapop' | 'ebay' | 'etsy' | 'milanuncios'>('all');
   const [onlyActiveAds, setOnlyActiveAds] = useState(false);
   const [minPrice, setMinPrice] = useState<number | ''>('');
   const [maxPrice, setMaxPrice] = useState<number | ''>('');
@@ -67,6 +67,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
   const [isLiveScraping, setIsLiveScraping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sourceInfo, setSourceInfo] = useState<string>('');
+  const [sourceStatus, setSourceStatus] = useState<Array<{ source: string; status: string; detail: string; candidates: number }>>([]);
 
   // 3. Modals per a fotos i extractes
   const [selectedPhoto, setSelectedPhoto] = useState<{
@@ -97,11 +98,12 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
     setIsLiveScraping(true);
     setError(null);
     setSourceInfo('');
+    setSourceStatus([]);
 
     try {
       const response = await fetch('/api/peritaje/second-hand-search', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
         body: JSON.stringify({
           filters: {
             query: searchTerm,
@@ -114,16 +116,41 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
             onlyActiveAds: false,
             targetProfile: { ...targetProfile, typology: targetProfile?.typology || pieceType }
           },
-          includeLiveApify: true
+          includeLiveApify: true,
+          includeWallapop: false
         })
       });
 
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || data.sourceInfo || 'Error en cercar al mercat de segona mà');
+      if (!response.ok || !response.body) throw new Error(`Error en iniciar la cerca (HTTP ${response.status}).`);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let data: any;
+      const handleEvent = (rawEvent: string) => {
+        const payload = rawEvent.split('\n').find((line) => line.startsWith('data: '))?.slice(6);
+        if (!payload) return;
+        const event = JSON.parse(payload);
+        if (event.type === 'progress' && event.status) {
+          setSourceStatus((current) => {
+            const next = current.filter((entry) => entry.source !== event.status.source);
+            return [...next, event.status];
+          });
+        } else if (event.type === 'result') data = event.result;
+        else if (event.type === 'error') throw new Error(event.error || 'Error en cercar testimonis de mercat.');
+      };
+      while (true) {
+        const { value, done } = await reader.read();
+        buffer += decoder.decode(value, { stream: !done });
+        const events = buffer.split('\n\n');
+        buffer = events.pop() || '';
+        for (const event of events) handleEvent(event);
+        if (done) break;
       }
+      if (buffer.trim()) handleEvent(buffer);
+      if (!data?.success) throw new Error(data?.error || data?.sourceInfo || 'La cerca no ha retornat cap resultat final.');
 
       setSourceInfo(data.sourceInfo || '');
+      setSourceStatus(data.sourceStatus || []);
       setAuditRecords(data.audit || []);
       setTranslatedSpanishQuery(data.translatedSpanishQuery || searchTerm);
 
@@ -148,20 +175,68 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
     void executeSearch();
   }, []);
 
-  const visibleItems = useMemo(() => {
-    const filtered = activeItems.filter((item) => {
+  const matchesFilters = (item: SecondHandComparable) => {
       if (conditionFilter !== 'all' && item.conditionCategory !== conditionFilter) return false;
       if (sourceFilter !== 'all' && item.source.toLowerCase() !== sourceFilter.toLowerCase()) return false;
       if (onlyActiveAds && item.availability !== 'Disponible verificat') return false;
       if (minPrice !== '' && item.price < Number(minPrice)) return false;
       if (maxPrice !== '' && item.price > Number(maxPrice)) return false;
       return true;
-    });
+  };
+
+  const filteredActiveItems = useMemo(() => {
+    const filtered = activeItems.filter(matchesFilters);
     if (sortBy === 'price_asc') filtered.sort((a, b) => a.price - b.price);
     else if (sortBy === 'price_desc') filtered.sort((a, b) => b.price - a.price);
     else filtered.sort((a, b) => Number(b.availability === 'Disponible verificat') - Number(a.availability === 'Disponible verificat'));
     return filtered;
   }, [activeItems, conditionFilter, sourceFilter, onlyActiveAds, minPrice, maxPrice, sortBy]);
+
+  const visibleItems = useMemo(() => filteredActiveItems.filter((item) =>
+    item.admissionStatus === 'admitted' && item.includedInCalculation === true &&
+    item.availability === 'Disponible verificat' && item.similarity?.accepted === true
+  ), [filteredActiveItems]);
+
+  const searchCounters = useMemo(() => ({
+    examined: activeItems.length + discardedItems.length + auditRecords.length,
+    admitted: activeItems.filter((item) => item.admissionStatus === 'admitted' && item.includedInCalculation === true).length,
+    pending: activeItems.filter((item) => item.admissionStatus === 'pending' || !item.admissionStatus).length,
+    excluded: activeItems.filter((item) => item.admissionStatus === 'excluded').length + auditRecords.length,
+    manuallyRemoved: discardedItems.length
+  }), [activeItems, discardedItems, auditRecords]);
+
+  const admissionReasonCounts = useMemo(() => {
+    const labels: Record<string, string> = {
+      availability_unverified: 'Disponibilitat no verificada',
+      unavailable: 'Anunci no disponible',
+      unsupported_currency: 'Moneda no compatible',
+      scale_mismatch: 'Miniatura o moble a escala',
+      text_typology_mismatch: 'Tipologia textual incompatible',
+      text_similarity_low: 'Similitud textual baixa',
+      visual_set_inconsistent: 'Fotos contradictòries',
+      visual_typology_mismatch: 'Tipologia visual incompatible',
+      visual_inconclusive: 'Anàlisi visual no concloent',
+      missing_target_profile: 'Falta el perfil de la peça'
+    };
+    const counts = new Map<string, number>();
+    activeItems.forEach((item) => {
+      const key = item.admissionReasonCode;
+      if (key && item.admissionStatus) {
+        const statusKey = `${item.admissionStatus}:${key}`;
+        counts.set(statusKey, (counts.get(statusKey) || 0) + 1);
+      }
+    });
+    if (auditRecords.length) counts.set('invalid_source_data', auditRecords.length);
+    const auditLabel = 'Dades mínimes o URL invàlides';
+    return [...counts.entries()]
+      .map(([key, count]) => {
+        if (key === 'invalid_source_data') return { label: auditLabel, count };
+        const [status, reason] = key.split(':');
+        const statusLabel = status === 'pending' ? 'Pendent' : 'Exclòs';
+        return { label: `${statusLabel} — ${labels[reason] || 'Altres motius'}`, count };
+      })
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  }, [activeItems, auditRecords]);
 
   // REGLE CLAU: NO MOSTRAR TESTIMONIS NO TINGUTS EN COMPTE EN L'ESTIMACIÓ
   // Si l'usuari descarta un anunci, s'elimina immediatament de la llista visible
@@ -179,12 +254,21 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
     if (!itemToRestore) return;
 
     setDiscardedItems((prev) => prev.filter((it) => it.id !== id));
-    setActiveItems((prev) => [itemToRestore, ...prev]);
+    setActiveItems((prev) => [{
+      ...itemToRestore,
+      includedInCalculation: itemToRestore.admissionStatus === 'admitted' &&
+        itemToRestore.availability === 'Disponible verificat' && itemToRestore.similarity?.accepted === true
+    }, ...prev]);
   };
 
   // Recuperar tots els anuncis descartats
   const restoreAllDiscarded = () => {
-    setActiveItems((prev) => [...prev, ...discardedItems]);
+    const restored = discardedItems.map((item) => ({
+      ...item,
+      includedInCalculation: item.admissionStatus === 'admitted' &&
+        item.availability === 'Disponible verificat' && item.similarity?.accepted === true
+    }));
+    setActiveItems((prev) => [...prev, ...restored]);
     setDiscardedItems([]);
   };
 
@@ -221,11 +305,11 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
   };
 
   // 4. CÀLCUL TRANSPARENT SENSE FILTRES OPACS
-  // Totes les mètriques coincideixen exactament amb els anuncis mostrats a pantalla!
+  // Les mètriques econòmiques es calculen exclusivament amb testimonis admesos.
   const marketSummary: SecondHandMarketSummary = useMemo(() => {
     if (visibleItems.length === 0) {
       return {
-        totalWitnesses: 0,
+        totalWitnesses: searchCounters.examined,
         includedWitnesses: 0,
         minPrice: 0,
         maxPrice: 0,
@@ -240,7 +324,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
 
     const includedItems = visibleItems.filter((it) => it.includedInCalculation === true && it.availability === 'Disponible verificat' && it.similarity?.accepted === true);
     if (includedItems.length === 0) {
-      return { totalWitnesses: visibleItems.length, includedWitnesses: 0, minPrice: 0, maxPrice: 0,
+      return { totalWitnesses: searchCounters.examined, includedWitnesses: 0, minPrice: 0, maxPrice: 0,
         averagePrice: 0, rawCount: 0, rawAveragePrice: 0, upcycledCount: 0, upcycledAveragePrice: 0,
         estimatedTransformationMargin: 0 };
     }
@@ -264,7 +348,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
         : 0;
 
     return {
-      totalWitnesses: visibleItems.length,
+      totalWitnesses: searchCounters.examined,
       includedWitnesses: includedItems.length,
       minPrice,
       maxPrice,
@@ -275,17 +359,11 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
       upcycledAveragePrice,
       estimatedTransformationMargin
     };
-  }, [visibleItems]);
+  }, [visibleItems, searchCounters.examined]);
 
   return (
     <div className="space-y-6">
-      {sourceInfo && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">{sourceInfo}</div>}
-      {auditRecords.length > 0 && <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 text-xs space-y-1">
-        <div className="font-semibold">Registre d’exclusió</div>
-        {auditRecords.map((entry, index) => <div key={`${entry.id || 'item'}-${index}`}>
-          {entry.title ? `${entry.title}: ` : ''}{entry.reason}{entry.url ? <> (<a className="underline" href={entry.url} target="_blank" rel="noreferrer">URL original</a>)</> : null}
-        </div>)}
-      </div>}
+      {(sourceInfo || loading || sourceStatus.length > 0) && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 space-y-1"><p>{loading ? 'Evolució de la cerca en directe:' : sourceInfo}</p>{sourceStatus.length > 0 && <ul className="list-disc pl-4">{sourceStatus.map((source) => <li key={source.source}>{source.source}: {source.detail}</li>)}</ul>}</div>}
       {/* CAPÇALERA DE LA SECCIÓ */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -299,7 +377,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
               </h3>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Anuncis reals de portals de particulars (Wallapop, Etsy, Milanuncios) traduïts al castellà per a màxima cobertura
+                Prova actual: Etsy. eBay i Wallapop estan pausats.
             </p>
           </div>
 
@@ -308,10 +386,10 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
               onClick={() => executeSearch()}
               disabled={loading || isLiveScraping}
               className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition-colors flex items-center gap-1.5 shadow-2xs disabled:opacity-50"
-              title="Executa crida en directe a l'API de Wallapop mitjançant l'actor d'Apify"
+              title="Consulta les fonts de mercat configurades en directe"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLiveScraping ? 'animate-spin' : ''}`} />
-              <span>{isLiveScraping ? 'Connectant a Wallapop...' : 'Cercar a Wallapop en directe'}</span>
+              <span>{isLiveScraping ? 'Consultant fonts...' : 'Cercar a diverses fonts'}</span>
             </button>
 
             <button
@@ -488,7 +566,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[11px] font-semibold text-slate-400">Portal:</span>
               <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-50 dark:bg-slate-800">
-                {(['all', 'wallapop', 'etsy', 'milanuncios'] as const).map((s) => (
+                {(['all', 'wallapop', 'ebay', 'etsy', 'milanuncios'] as const).map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -499,7 +577,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                         : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                     }`}
                   >
-                    {s === 'all' ? 'Tots' : s === 'wallapop' ? 'Wallapop' : s === 'etsy' ? 'Etsy' : 'Milanuncios'}
+                    {s === 'all' ? 'Tots' : s === 'wallapop' ? 'Wallapop' : s === 'ebay' ? 'eBay' : s === 'etsy' ? 'Etsy' : 'Milanuncios'}
                   </button>
                 ))}
               </div>
@@ -630,27 +708,48 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span>Anuncis examinats i testimonis admesos</span>
+            <span>Anuncis examinats i testimonis avaluats</span>
             <span className="text-xs px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-mono font-bold">
-              {visibleItems.length} examinats
+              {searchCounters.examined} examinats
             </span>
           </h4>
+
+          <div className="flex flex-wrap gap-2 text-[10px] font-semibold">
+            <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800">{searchCounters.admitted} admesos</span>
+            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">{searchCounters.pending} pendents</span>
+            <span className="rounded-full bg-slate-200 px-2.5 py-1 text-slate-700">{searchCounters.excluded} exclosos</span>
+            {searchCounters.manuallyRemoved > 0 && <span className="rounded-full bg-rose-100 px-2.5 py-1 text-rose-800">{searchCounters.manuallyRemoved} retirats manualment</span>}
+          </div>
 
           {discardedItems.length > 0 && (
             <div className="flex items-center gap-2 text-xs">
               <span className="text-slate-400 text-[11px]">
-                {discardedItems.length} anuncis exclosos
+                {discardedItems.length} testimonis retirats manualment
               </span>
               <button
                 onClick={restoreAllDiscarded}
                 className="text-emerald-600 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-1"
               >
                 <Undo2 className="w-3 h-3" />
-                <span>Recuperar tots els exclosos</span>
+                <span>Recuperar testimonis retirats</span>
               </button>
             </div>
           )}
         </div>
+
+        {!loading && hasSearched && admissionReasonCounts.length > 0 && (
+          <section aria-label="Motius agregats de revisió" className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-3">
+            <h5 className="text-xs font-bold text-slate-700 dark:text-slate-200 mb-2">Motius agregats de pendents i descartats</h5>
+            <div className="flex flex-wrap gap-2">
+              {admissionReasonCounts.map(({ label, count }) => (
+                <span key={label} className="rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[10px] text-slate-600 dark:text-slate-300">
+                  {label}: <strong>{count}</strong>
+                </span>
+              ))}
+            </div>
+            <p className="mt-2 text-[10px] text-slate-500">Només es mostren totals; els anuncis pendents i exclosos continuen ocults i no entren al càlcul.</p>
+          </section>
+        )}
 
         {loading && (
           <div className="p-12 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3">
@@ -806,6 +905,16 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                         </div>
                       </div>
 
+                      <div className="flex flex-wrap gap-1 text-[9px]">
+                        <span className={`rounded px-1.5 py-0.5 font-bold ${item.admissionStatus === 'admitted' ? 'bg-emerald-100 text-emerald-800' : item.admissionStatus === 'excluded' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`}>
+                          {item.admissionStatus === 'admitted' ? 'ADMÈS' : item.admissionStatus === 'excluded' ? 'EXCLÒS' : 'PENDENT'}
+                        </span>
+                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">{item.sourceType === 'active_asking_price' ? `${item.source} · preu demanat` : 'Tipus de font no verificat'}</span>
+                        {item.sourceLanguage && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">Idioma detectat: {item.sourceLanguage}</span>}
+                        {item.canonicalTypology && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">Tipologia canònica: {item.canonicalTypology.replaceAll('_', ' ')}</span>}
+                        {item.consultedAt && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">Consultat: {new Date(item.consultedAt).toLocaleString('ca-ES')}</span>}
+                      </div>
+
                       <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 flex-wrap">
                         {item.city && (
                           <span className="flex items-center gap-1">
@@ -833,6 +942,17 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                             <div key={factor.name}>{factor.name}: {factor.score}/100 — {factor.evidence}</div>
                           ))}
                           <div className={item.includedInCalculation ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}>{item.admissionReason}</div>
+                        </div>
+                      )}
+                      {item.visualReview && (
+                        <div className="text-[10px] text-slate-600 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 pt-2 space-y-1">
+                          <div className="font-semibold">Revisió visual: {item.visualReview.status === 'conclusive' ? 'concloent' : item.visualReview.status === 'failed' ? 'error' : 'no concloent'} · {item.visualReview.analyzedListingImageCount}/{item.visualReview.listingImageCount} fotos de l’anunci{item.visualReview.photoSetSampled ? ' (mostra)' : ''} i {item.visualReview.evaluatedImageCount} de la peça avaluada{item.visualReview.modelUsed ? ` · ${item.visualReview.modelUsed}` : ''}</div>
+                          <div>Tipologia visual: {item.visualReview.detectedTypology || 'indeterminada'} · coincidència: {item.visualReview.typologyMatch === true ? 'sí' : item.visualReview.typologyMatch === false ? 'no' : 'no concloent'} · confiança: {item.visualReview.confidence || 'no determinada'}</div>
+                          <div>Coherència entre fotos de l’anunci: {item.visualReview.imageSetConsistent === true ? 'mateix moble' : item.visualReview.imageSetConsistent === false ? 'possibles mobles diferents' : 'no concloent'}</div>
+                          {(item.visualReview.views || []).map((view, index) => <div key={`view-${index}`}>Vista: {view}</div>)}
+                          {item.visualReview.observations.map((observation, index) => <div key={`obs-${index}`}>Observació visual: {observation}</div>)}
+                          {item.visualReview.discrepancies.map((discrepancy, index) => <div key={`disc-${index}`} className="text-rose-700 dark:text-rose-300">Discrepància: {discrepancy}</div>)}
+                          <div>{item.visualReview.reason}</div>
                         </div>
                       )}
                       {!item.similarity && item.admissionReason && <p className="text-[10px] text-rose-700 dark:text-rose-300">{item.admissionReason}</p>}

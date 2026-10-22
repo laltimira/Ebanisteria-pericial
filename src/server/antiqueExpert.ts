@@ -196,8 +196,9 @@ CRITERIS ESPECÍFICS SEGONS EL TIPUS DE PEÇA:
 
 1. ANÀLISI DE RENDIBILITAT:
    - Estima el cost de materials (antioxidant, cera microcristal·lina, desparasitador, etc.) i hores de feina necessàries.
-   - Estima el preu realista de venda en portals de compravenda (Wallapop) o a botigues de decoració / antiquaris.
-   - Calcula marge net estimat (€) i ROI (%).
+   - Si no hi ha testimonis de venda verificables aportats com a dades d'entrada, qualsevol valor de venda és només una orientació provisional basada en coneixement general. No la presentis com a preu contrastat, preu de subhasta ni dada de mercat observada.
+   - No inventis anuncis, vendes, preus, dates, URL, identificadors de lot ni procedència. Si no pots verificar testimonis, retorna comparablesDocumentados buit.
+   - No decideixis ni inventis marge net o ROI: el servidor els calcularà amb els imports de venda, compra, restauració i comissió després de validar la resposta.
    - Veredicte d'inversió: "profitable" (Molt Recomanable / Bon Marge), "moderate" (Rendibilitat Ajustada), o "unprofitable" (No Recomanable).
 2. FETS FÍSICS VS HIPÒTESIS:
    - Fets concrets observats a les fotos (marques de fosa, caragols, soldadures, safata, òxid, pètina).
@@ -207,8 +208,8 @@ CRITERIS ESPECÍFICS SEGONS EL TIPUS DE PEÇA:
 4. RESTAURACIÓ I PREVENCIÓ DE DEVALUACIÓ:
    - Com netejar-lo sense arruïnar la pètina original (ex: en ferro antic mai usar amoladora ni decapar completament l'òxid noble).
 5. COMPARABLES REALS I AUDITABLES:
-   - 3 vendes anàlogues documentades amb preus de referència reals d'arxiu (cases de subhastes com Balclis, Ansorena, Setdart, Christie's, Drouot o portals acreditats).
-   - Proporciona sempre identificadorLotOExpedient (ex: "Subhastes Balclis, Lot 312 · Sessió d'Arts Decoratives") i extracteLiteralFont (transcripció literal o extracte pericial del lot/arxiu).
+   - Aquesta petició no inclou resultats verificats d'un cercador de testimonis. Per tant, retorna comparablesDocumentados com a llista buida; no simulis vendes trobades ni atribueixis imports a cases de subhastes o portals.
+   - Les referències de context, si n'hi ha, no són testimonis de preu i no s'han de presentar com a tals.
 `;
 
   parts.push({ text: userTextPrompt });
@@ -436,6 +437,34 @@ CRITERIS ESPECÍFICS SEGONS EL TIPUS DE PEÇA:
   const rawText = response.text?.trim() || '{}';
   const cleanJson = extractValidJson(rawText);
   const parsed = JSON.parse(cleanJson);
+
+  // This appraisal request has no verified market-comparable input. Keep the initial
+  // valuation explicitly provisional and discard model-generated market records.
+  parsed.comparablesDocumentados = [];
+  if (parsed.valoracionEconomica) {
+    parsed.valoracionEconomica.valuationBasis = 'ai_orientation';
+    parsed.valoracionEconomica.valuationStatus = 'provisional';
+    parsed.valoracionEconomica.valuationConfidence = 'low';
+    parsed.valoracionEconomica.valuationLimitations = lang === 'ca'
+      ? 'Orientació generada per IA, sense testimonis de venda verificats. No és una valoració de mercat contrastada.'
+      : lang === 'es'
+      ? 'Orientación generada por IA, sin testimonios de venta verificados. No es una valoración de mercado contrastada.'
+      : 'AI-generated orientation without verified sale comparables. It is not a market-verified valuation.';
+  }
+
+  // Financial arithmetic is authoritative in code, not in model-generated prose/fields.
+  if (parsed.analisisInversion) {
+    const investment = parsed.analisisInversion;
+    const purchasePrice = reqData.purchasePrice ?? 60;
+    const restorationCost = investment.costesRestauracionEstimados ?? 40;
+    const realisticResale = Number(investment.precioVentaRealista) || 0;
+    const commission = Math.round(realisticResale * 0.1);
+    const totalInvestment = purchasePrice + restorationCost;
+    const netMargin = realisticResale - totalInvestment - commission;
+    investment.precioCompraIngresado = purchasePrice;
+    investment.margenNetoEstimado = netMargin;
+    investment.roiPorcentaje = totalInvestment > 0 ? Math.round((netMargin / totalInvestment) * 100) : 0;
+  }
 
   // Preserve Google Search Grounding citations if present
   const groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
