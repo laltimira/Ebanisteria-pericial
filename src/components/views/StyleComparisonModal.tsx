@@ -87,19 +87,19 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 text-xs font-bold font-mono">
+              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold font-mono">
                 {styleRecord.period}
               </span>
               <span className="text-xs text-slate-400 font-mono">• {styleRecord.region}</span>
             </div>
             <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1">
-              Comparativa Visual: La Meva Peça vs Estil {styleRecord.name}
+              Comparativa visual: la meva peça vs. estil {styleRecord.name}
             </h3>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="w-5 h-5" />
           </button>
@@ -109,33 +109,33 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
         <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2 text-xs font-semibold">
           <button
             onClick={() => setActiveTab('comparacio')}
-            className={`px-3 py-1.5 rounded-xl transition-all ${
+            className={`px-4 py-1.5 rounded-full transition-all cursor-pointer ${
               activeTab === 'comparacio'
                 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xs'
                 : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            Comparació Cara a Cara
+            Comparació cara a cara
           </button>
           <button
             onClick={() => setActiveTab('galeria')}
-            className={`px-3 py-1.5 rounded-xl transition-all ${
+            className={`px-4 py-1.5 rounded-full transition-all cursor-pointer ${
               activeTab === 'galeria'
                 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xs'
                 : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            Galeria d'Exemples de Museu ({styleRecord.gallery.length})
+            Galeria d'exemples de museu ({styleRecord.gallery.length})
           </button>
           <button
             onClick={() => setActiveTab('trets')}
-            className={`px-3 py-1.5 rounded-xl transition-all ${
+            className={`px-4 py-1.5 rounded-full transition-all cursor-pointer ${
               activeTab === 'trets'
                 ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xs'
                 : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            Fitxa Completa d'Estil
+            Fitxa completa d'estil
           </button>
         </div>
 
@@ -145,12 +145,12 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
             {/* Visual Dual Panel */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* User Piece */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 bg-slate-50/50 dark:bg-slate-800/30 space-y-3">
+              <div className="border-0 rounded-2xl p-4 bg-[#F4F6F9] dark:bg-slate-800/40 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     A) La Teva Peça a Inspecció
                   </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 font-bold">
+                  <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-slate-900 text-white font-semibold">
                     Candidat
                   </span>
                 </div>
@@ -174,12 +174,12 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
               </div>
 
               {/* Reference Piece from Style Library */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 bg-slate-50/50 dark:bg-slate-800/30 space-y-3">
+              <div className="border-0 rounded-2xl p-4 bg-[#F4F6F9] dark:bg-slate-800/40 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                     B) Exemplar Patró ({styleRecord.name})
                   </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-500 text-white font-bold">
+                  <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200 font-semibold">
                     Canònic de Museu
                   </span>
                 </div>
@@ -196,7 +196,7 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
                   <strong className="text-slate-900 dark:text-white block font-semibold truncate">
                     {selectedReferenceImage.title}
                   </strong>
-                  <span className="text-amber-700 dark:text-amber-400 text-[11px] block">
+                  <span className="text-slate-500 text-[11px] block">
                     {selectedReferenceImage.institution}
                   </span>
                   <span className="text-[10px] text-slate-400 block truncate">
@@ -208,38 +208,38 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
 
             {/* Analysis of Matching Features & Divergences */}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Auditoria Comparativa de Coincidències & Discrepàncies:
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Auditoria comparativa de coincidències i discrepàncies:
               </h4>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 {/* Matches */}
-                <div className="p-4 rounded-2xl border border-emerald-200/90 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-2.5">
-                  <div className="flex items-center gap-2 font-bold text-emerald-800 dark:text-emerald-300">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>Trets que Coincideixen amb l'Estil:</span>
+                <div className="p-4 rounded-2xl border-0 bg-[#F4F6F9] dark:bg-slate-800/40 space-y-2.5">
+                  <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
+                    <CheckCircle2 className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+                    <span>Trets que coincideixen amb l'estil:</span>
                   </div>
                   <ul className="space-y-2">
                     {matchingPoints.map((m, i) => (
-                      <li key={i} className="text-slate-700 dark:text-slate-300">
+                      <li key={i} className="text-slate-600 dark:text-slate-300">
                         <strong className="text-slate-900 dark:text-white block">{m.feature}</strong>
-                        <span className="text-[11px]">{m.observation}</span>
+                        <span className="text-[11px] leading-relaxed">{m.observation}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
                 {/* Divergences / Anachronisms */}
-                <div className="p-4 rounded-2xl border border-amber-200/90 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/20 space-y-2.5">
-                  <div className="flex items-center gap-2 font-bold text-amber-800 dark:text-amber-300">
-                    <AlertTriangle className="w-4 h-4 text-amber-600" />
-                    <span>Punts de Discrepància o Possibles Anacronismes:</span>
+                <div className="p-4 rounded-2xl border-0 bg-[#F4F6F9] dark:bg-slate-800/40 space-y-2.5">
+                  <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
+                    <AlertTriangle className="w-4 h-4 text-slate-500" />
+                    <span>Punts de discrepància o possibles anacronismes:</span>
                   </div>
                   <ul className="space-y-2">
                     {divergenceOrAnachronisms.map((d, i) => (
-                      <li key={i} className="text-slate-700 dark:text-slate-300">
+                      <li key={i} className="text-slate-600 dark:text-slate-300">
                         <strong className="text-slate-900 dark:text-white block">{d.feature}</strong>
-                        <span className="text-[11px]">{d.observation}</span>
+                        <span className="text-[11px] leading-relaxed">{d.observation}</span>
                       </li>
                     ))}
                   </ul>
@@ -282,7 +282,7 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
           <div className="space-y-4 text-xs">
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 space-y-2">
               <strong className="text-slate-900 dark:text-white block font-bold text-sm">
-                Descripció Canònica de {styleRecord.name}
+                Descripció canònica de {styleRecord.name}
               </strong>
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                 {styleRecord.description}
@@ -291,7 +291,7 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1">
-                <span className="text-[10px] font-bold uppercase text-slate-400">Elements Constructius</span>
+                <span className="text-[10px] font-bold uppercase text-slate-400">Elements constructius</span>
                 <ul className="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300">
                   {styleRecord.constructionElements.map((c, i) => (
                     <li key={i}>{c}</li>
@@ -300,7 +300,7 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
               </div>
 
               <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1">
-                <span className="text-[10px] font-bold uppercase text-slate-400">Elements Decoratius</span>
+                <span className="text-[10px] font-bold uppercase text-slate-400">Elements decoratius</span>
                 <ul className="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300">
                   {styleRecord.decorativeElements.map((d, i) => (
                     <li key={i}>{d}</li>
@@ -317,7 +317,7 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
             onClick={onClose}
             className="px-4 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold rounded-xl"
           >
-            Tancar Comparativa
+            Tancar comparativa
           </button>
         </div>
       </div>

@@ -19,6 +19,10 @@ const SampleCasesModal = lazy(() => import('./components/SampleCasesModal.tsx').
 
 import { MediaFile, AppraisalDossier, DetectedPieceInfo } from './types/peritaje.ts';
 import {
+  buildDefaultTechnicalIntervention,
+  generateAdvertisingKit
+} from './utils/technicalAssessmentGenerator.ts';
+import {
   InventoryItem,
   RadarOpportunity,
   WatchlistItem,
@@ -64,7 +68,7 @@ import {
   saveVisualStyle
 } from './db/storage.ts';
 import { INITIAL_DEMO_DATA } from './db/demoData.ts';
-import { AlertCircle, RefreshCw, MessageSquare, ArrowLeft, Printer, Trash2, X } from 'lucide-react';
+import { AlertCircle, RefreshCw, MessageSquare, ArrowLeft, Printer, Trash2, X, Wrench } from 'lucide-react';
 
 export default function App() {
   // Català by default as explicitly requested!
@@ -107,6 +111,7 @@ export default function App() {
   const [showChatPanel, setShowChatPanel] = useState(false);
   const [externalChatQuery, setExternalChatQuery] = useState<string | null>(null);
   const [isSampleModalOpen, setIsSampleModalOpen] = useState(false);
+  const [isFitxaWizardOpen, setIsFitxaWizardOpen] = useState(false);
 
   // Sync settings and dark mode
   useEffect(() => {
@@ -347,6 +352,9 @@ export default function App() {
         throw new Error('No s\'ha pogut generar l\'anàlisi de la peça.');
       }
 
+      const generatedIntervention = buildDefaultTechnicalIntervention(data.dossier);
+      const generatedKit = generateAdvertisingKit(data.dossier, generatedIntervention.approach);
+
       const newDossier: AppraisalDossier = {
         ...data.dossier,
         id: `dossier-${Date.now()}`,
@@ -356,6 +364,8 @@ export default function App() {
           month: 'long',
           year: 'numeric'
         }),
+        technicalIntervention: generatedIntervention,
+        advertisingKit: generatedKit,
         clientMetadata: {
           purchasePrice: Number(purchasePrice) || 0,
           perceivedCondition,
@@ -545,31 +555,23 @@ export default function App() {
                 />
               ) : (
                 <div className="space-y-6">
-                  {/* Secondary Control Bar */}
-                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-900 dark:text-white">
+                  {/* Secondary Control Bar - Clean Minimalist Style matching reference */}
+                  <div className="bg-white dark:bg-slate-900 border border-slate-100/90 dark:border-slate-800 rounded-2xl sm:rounded-full px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-semibold text-slate-900 dark:text-white text-sm tracking-tight">
                         {currentDossier.identificacion.nombre}
                       </span>
                       <span className="text-slate-300 dark:text-slate-600">•</span>
-                      <span className="text-slate-500 font-mono">
+                      <span className="text-slate-400 font-mono text-xs">
                         {currentDossier.expedienteNumero}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => setDossierToDeleteInFitxa(currentDossier)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 rounded-lg transition-colors font-semibold text-xs cursor-pointer"
-                        title="Eliminar aquesta peça de l'històric d'anàlisis"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Eliminar Peça</span>
-                      </button>
-
-                      <button
+                        type="button"
                         onClick={() => setIsViewingDossierPrint(true)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-lg transition-colors font-semibold text-xs cursor-pointer"
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full transition-colors font-medium text-xs cursor-pointer"
                         title="Dossier oficial pericial per imprimir o exportar"
                       >
                         <Printer className="w-3.5 h-3.5" />
@@ -577,11 +579,22 @@ export default function App() {
                       </button>
 
                       <button
-                        onClick={handleNewEvaluation}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-lg transition-colors font-semibold text-xs cursor-pointer"
+                        type="button"
+                        onClick={() => setIsFitxaWizardOpen(true)}
+                        className="flex items-center gap-2 px-4.5 py-1.5 bg-slate-900 hover:bg-black text-white rounded-full transition-all font-semibold text-xs cursor-pointer shadow-xs"
                       >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>Nova Peça</span>
+                        <Wrench className="w-3.5 h-3.5" />
+                        <span>Assistent Tècnic Guiat</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setDossierToDeleteInFitxa(currentDossier)}
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-full transition-colors font-medium text-xs cursor-pointer"
+                        title="Eliminar aquesta peça"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Eliminar peça</span>
                       </button>
                     </div>
                   </div>
@@ -590,8 +603,14 @@ export default function App() {
                     <AppraisalView
                       dossier={currentDossier}
                       language={language}
-                      onOpenDossierPrint={() => setIsViewingDossierPrint(true)}
+                      isWizardOpen={isFitxaWizardOpen}
+                      onCloseWizard={() => setIsFitxaWizardOpen(false)}
                       onDeleteDossier={(d) => setDossierToDeleteInFitxa(d)}
+                      onSaveDossier={(updated) => {
+                        handleSaveEvaluation(updated);
+                        setCurrentDossier(updated);
+                      }}
+                      onOpenDossierPrint={() => setIsViewingDossierPrint(true)}
                       onOpenChatWithQuery={(query) => {
                         setShowChatPanel(true);
                         setExternalChatQuery(query);

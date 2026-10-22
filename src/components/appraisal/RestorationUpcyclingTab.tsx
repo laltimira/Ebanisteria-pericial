@@ -203,7 +203,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
               }`}
             >
               <Palette className="w-3.5 h-3.5 text-amber-500" />
-              <span>Upcycling & Transformació</span>
+              <span>Upcycling i transformació</span>
             </button>
           </div>
         </div>
@@ -223,8 +223,8 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
             <div className="space-y-1">
               <span className="font-bold block">
                 {approach === 'conservation'
-                  ? 'Estratègia de Restauració Deontològica (ICOM-CC & Carta de Venècia)'
-                  : 'Estratègia d\'Upcycling Comercial per a Màxima Rendibilitat'}
+                  ? 'Estratègia de restauració deontològica (ICOM-CC i Carta de Venècia)'
+                  : 'Estratègia d\'upcycling comercial per a màxima rendibilitat'}
               </span>
               <p>
                 {approach === 'conservation'
@@ -435,7 +435,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <Palette className="w-4 h-4 text-amber-500" />
             <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-              Guia d'Estil Comercial per a Upcycling (Paletes de Tendència)
+              Guia d'estil comercial per a upcycling (paletes de tendència)
             </h4>
           </div>
 
@@ -443,7 +443,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
             <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 space-y-2">
               <div className="flex items-center gap-2">
                 <span className="w-4 h-4 rounded-full bg-[#E8E2D5] border border-slate-300 shrink-0" />
-                <span className="font-bold text-slate-900 dark:text-white">Blanc Lli & Fusta Nua</span>
+                <span className="font-bold text-slate-900 dark:text-white">Blanc lli i fusta nua</span>
               </div>
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">
                 To blanc càlid mineral al cos amb tapa superior escatada fins a la fusta verge protegida amb oli mat hidròfug. El clàssic rústic refinat de més ràpida sortida comercial.
@@ -453,7 +453,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
             <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/40 space-y-2">
               <div className="flex items-center gap-2">
                 <span className="w-4 h-4 rounded-full bg-[#1C3A4B] border border-slate-700 shrink-0" />
-                <span className="font-bold text-slate-900 dark:text-white">Blau Petroli & Llautó</span>
+                <span className="font-bold text-slate-900 dark:text-white">Blau petroli i llautó</span>
               </div>
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">
                 Color intens setinat combinat amb tiradors geomètrics o originals de llautó raspallat brillant. Ideal per a còmodes i aparadors d'inspiració Mid-Century o Art Déco.
@@ -479,7 +479,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
           <div className="flex items-center gap-2">
             <Brush className="w-4 h-4 text-amber-500" />
             <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-              Productes i Químics Especialitzats Recomanats
+              Productes i químics especialitzats recomanats
             </h4>
           </div>
           <span className="text-xs text-slate-400">
@@ -489,7 +489,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 space-y-1.5">
-            <span className="font-bold text-slate-900 dark:text-white block">Cera Microcristal·lina</span>
+            <span className="font-bold text-slate-900 dark:text-white block">Cera microcristal·lina</span>
             <span className="text-[10px] text-amber-600 font-semibold block">Renaissance Wax / Carnauba</span>
             <p className="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
               pH neutre. Protegeix fusta, metall i marbre sense atacar vernissos antics ni atreure pols.
@@ -497,7 +497,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 space-y-1.5">
-            <span className="font-bold text-slate-900 dark:text-white block">Goma Laca Descerada</span>
+            <span className="font-bold text-slate-900 dark:text-white block">Goma laca descerada</span>
             <span className="text-[10px] text-amber-600 font-semibold block">Lemon / Blonde en escates</span>
             <p className="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
               Dissolta al 20% en alcohol de 99º. Acabat clàssic a la monyeca, totalment reversible amb alcohol.
@@ -505,7 +505,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 space-y-1.5">
-            <span className="font-bold text-slate-900 dark:text-white block">Cola Reversible d'Ebenista</span>
+            <span className="font-bold text-slate-900 dark:text-white block">Cola reversible d'ebenista</span>
             <span className="text-[10px] text-amber-600 font-semibold block">Cola d'os en calent o PVA D3</span>
             <p className="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
               Per a unions de cua d'oreneta i travessers. Es reactiva amb vapor o calor si cal desmuntar.
@@ -513,7 +513,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 space-y-1.5">
-            <span className="font-bold text-slate-900 dark:text-white block">Llana d'Acer 0000 Ultra-Fina</span>
+            <span className="font-bold text-slate-900 dark:text-white block">Llana d'acer 0000 ultrafina</span>
             <span className="text-[10px] text-amber-600 font-semibold block">Grau màxim d'ebenisteria</span>
             <p className="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
               Desgreixar i matisar vernissos sense ratllar el suport de fusta ni danyar la veta natural.
@@ -526,7 +526,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
       <div className="bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/60 rounded-2xl p-5 sm:p-6 shadow-xs space-y-3 text-xs text-rose-950 dark:text-rose-200">
         <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400 font-bold text-sm">
           <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-          <span>Línies Vermelles: Intervencions que Mai S'han de Fer</span>
+          <span>Línies vermelles: intervencions que mai s'han de fer</span>
         </div>
 
         <p className="leading-relaxed">

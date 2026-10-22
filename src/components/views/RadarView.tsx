@@ -438,7 +438,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
             <div className="flex items-center gap-2">
               <Radar className="w-5 h-5 text-amber-500" />
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                Radar de Mercat
+                Radar de mercat
               </h2>
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             </div>
@@ -477,7 +477,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              Baixades Preu ({allOpportunities.filter((o) => Boolean(o.priceDrop)).length})
+              Baixades de preu ({allOpportunities.filter((o) => Boolean(o.priceDrop)).length})
             </button>
             <button
               onClick={() => setSubTab('cerques')}
@@ -487,7 +487,7 @@ export const RadarView: React.FC<RadarViewProps> = ({
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              Cerques Guardades
+              Cerques desades
             </button>
             <button type="button" onClick={() => setShowDiscarded((show) => !show)} className={`px-3 py-1.5 rounded-lg transition-all ${showDiscarded ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}>
               Descartats ({discardedOpportunities.length})
@@ -1012,11 +1012,11 @@ export const RadarView: React.FC<RadarViewProps> = ({
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Cerques Guardades & Alertes Automàtiques
+              Cerques desades i alertes automàtiques
             </h3>
             <button className="px-3 py-1.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold rounded-xl flex items-center gap-1.5">
               <Plus className="w-3.5 h-3.5" />
-              <span>Nova Cerca Automàtica</span>
+              <span>Nova cerca automàtica</span>
             </button>
           </div>
 

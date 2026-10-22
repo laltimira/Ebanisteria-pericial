@@ -233,7 +233,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
           <div className="flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-amber-500" />
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-              Biblioteca Visual d'Estils Històrics
+              Biblioteca visual d'estils històrics
             </h2>
             <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 text-xs font-bold">
               {styles.length} estils catalogats
@@ -249,12 +249,12 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
           <div className="hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
             <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>{verifiedImagesCount} Verificades</span>
+              <span>{verifiedImagesCount} verificades</span>
             </div>
             {pendingImagesCount > 0 && (
               <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-semibold border-l border-slate-200 dark:border-slate-700 pl-3">
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                <span>{pendingImagesCount} Pendents</span>
+                <span>{pendingImagesCount} pendents</span>
               </div>
             )}
           </div>
@@ -264,7 +264,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
             className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors"
           >
             <Plus className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600" />
-            <span>Afegir Nou Estil</span>
+            <span>Afegir nou estil</span>
           </button>
         </div>
       </div>
@@ -290,7 +290,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
             onChange={(e) => setSelectedRegion(e.target.value)}
             className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500 font-medium"
           >
-            <option value="all">Totes les Regions</option>
+            <option value="all">Totes les regions</option>
             <option value="Catalunya">Catalunya</option>
             <option value="França">França</option>
             <option value="Espanya">Espanya</option>
@@ -342,7 +342,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
         <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-3 shadow-xs space-y-2 max-h-[820px] overflow-y-auto">
           <div className="px-3 py-2 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Estils Registrats ({filteredStyles.length})
+              Estils registrats ({filteredStyles.length})
             </span>
           </div>
 
@@ -421,7 +421,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
                     <ImageIcon className="w-4 h-4 text-amber-500" />
-                    <span>Galeria Visual de Referència amb Procedència Institucional</span>
+                    <span>Galeria visual de referència amb procedència institucional</span>
                   </h4>
                   <span className="text-[11px] text-slate-400">
                     Mostrant {currentGalleryImages.length} de {selectedStyle.gallery.length} fotografies
@@ -490,7 +490,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
                             {img.authorOrPhotographer && (
                               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                <strong>Autor / Creador:</strong> {img.authorOrPhotographer}
+                                <strong>Autor o creador:</strong> {img.authorOrPhotographer}
                               </p>
                             )}
 
@@ -522,7 +522,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                 {/* Characteristics */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2">
                   <strong className="text-slate-900 dark:text-white block font-bold text-xs uppercase tracking-wider">
-                    Trets i Característiques Clau:
+                    Trets i característiques clau:
                   </strong>
                   <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
                     {selectedStyle.characteristics.map((c, i) => (
@@ -534,7 +534,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                 {/* Materials & Typologies */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2">
                   <strong className="text-slate-900 dark:text-white block font-bold text-xs uppercase tracking-wider">
-                    Materials & Fustes Habituals:
+                    Materials i fustes habituals:
                   </strong>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedStyle.materials.map((m, i) => (
@@ -548,7 +548,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                   </div>
 
                   <strong className="text-slate-900 dark:text-white block font-bold text-xs uppercase tracking-wider pt-2">
-                    Tipologies Representatives:
+                    Tipologies representatives:
                   </strong>
                   <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
                     {selectedStyle.typicalTypologies.map((t, i) => (
@@ -560,7 +560,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                 {/* Elements Constructius & Decoratius */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2">
                   <strong className="text-slate-900 dark:text-white block font-bold text-xs uppercase tracking-wider">
-                    Elements Constructius d'Ebenisteria:
+                    Elements constructius d'ebanisteria:
                   </strong>
                   <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
                     {selectedStyle.constructionElements.map((ce, i) => (
@@ -572,7 +572,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                 {/* Elements Decoratius */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2">
                   <strong className="text-slate-900 dark:text-white block font-bold text-xs uppercase tracking-wider">
-                    Elements Decoratius & Ferratges:
+                    Elements decoratius i ferratges:
                   </strong>
                   <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
                     {selectedStyle.decorativeElements.map((de, i) => (
@@ -659,7 +659,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
               <div>
                 <div className="flex items-center gap-2 flex-wrap mb-1">
                   <span className="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400">
-                    Fitxa d'Auditoria d'Imatge Patrimonial
+                    Fitxa d'auditoria d'imatge patrimonial
                   </span>
                   {activeImageModal.verificationStatus === 'verificat' ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">
@@ -696,7 +696,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-slate-50 dark:bg-slate-800/60 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-700 text-xs">
               <div className="space-y-0.5">
                 <span className="text-[10px] text-slate-400 font-semibold flex items-center gap-1">
-                  <FileText className="w-3 h-3 text-amber-500" /> Tipologia Comprovada:
+                  <FileText className="w-3 h-3 text-amber-500" /> Tipologia comprovada:
                 </span>
                 <strong className="text-slate-900 dark:text-white font-semibold">
                   {activeImageModal.typology || 'No especificada'}
@@ -705,7 +705,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
               <div className="space-y-0.5">
                 <span className="text-[10px] text-slate-400 font-semibold flex items-center gap-1">
-                  <BookOpen className="w-3 h-3 text-amber-500" /> Estil Històric:
+                  <BookOpen className="w-3 h-3 text-amber-500" /> Estil històric:
                 </span>
                 <strong className="text-slate-900 dark:text-white font-semibold">
                   {activeImageModal.style || selectedStyle?.name || 'No especificat'}
@@ -714,7 +714,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
               <div className="space-y-0.5">
                 <span className="text-[10px] text-slate-400 font-semibold flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-amber-500" /> Període / Cronologia Exacta:
+                  <Calendar className="w-3 h-3 text-amber-500" /> Període o cronologia exacta:
                 </span>
                 <strong className="text-slate-900 dark:text-white font-mono">
                   {activeImageModal.periodMade || selectedStyle?.period || 'No determinada'}
@@ -723,7 +723,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
               <div className="space-y-0.5">
                 <span className="text-[10px] text-slate-400 font-semibold flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-amber-500" /> Origen Geogràfic:
+                  <MapPin className="w-3 h-3 text-amber-500" /> Origen geogràfic:
                 </span>
                 <strong className="text-slate-900 dark:text-white">
                   {activeImageModal.origin || selectedStyle?.region || 'No determinat'}
@@ -732,7 +732,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
               <div className="space-y-0.5">
                 <span className="text-[10px] text-slate-400 font-semibold flex items-center gap-1">
-                  <User className="w-3 h-3 text-amber-500" /> Autor / Creador:
+                  <User className="w-3 h-3 text-amber-500" /> Autor o creador:
                 </span>
                 <strong className="text-slate-900 dark:text-white">
                   {activeImageModal.authorOrPhotographer || 'Anònim / Mestre gremial'}
@@ -741,7 +741,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
               <div className="space-y-0.5">
                 <span className="text-[10px] text-slate-400 font-semibold flex items-center gap-1">
-                  <Wrench className="w-3 h-3 text-amber-500" /> Fabricant o Taller d'Ebenisteria:
+                  <Wrench className="w-3 h-3 text-amber-500" /> Fabricant o taller d'ebenisteria:
                 </span>
                 <strong className="text-slate-900 dark:text-white">
                   {activeImageModal.workshopOrMaker || 'Taller d\'ebenisteria històric'}
@@ -750,7 +750,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
               <div className="space-y-0.5">
                 <span className="text-[10px] text-slate-400 font-semibold flex items-center gap-1">
-                  <Building className="w-3 h-3 text-amber-500" /> Institució o Museu de Procedència:
+                  <Building className="w-3 h-3 text-amber-500" /> Institució o museu de procedència:
                 </span>
                 <strong className="text-slate-900 dark:text-white font-semibold">
                   {activeImageModal.institution}
@@ -759,7 +759,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
               <div className="space-y-0.5">
                 <span className="text-[10px] text-slate-400 font-semibold flex items-center gap-1">
-                  <Hash className="w-3 h-3 text-amber-500" /> Número d'Inventari / Referència:
+                  <Hash className="w-3 h-3 text-amber-500" /> Número d'inventari o referència:
                 </span>
                 <strong className="text-slate-900 dark:text-white font-mono text-[11px]">
                   {activeImageModal.inventoryNumber || 'Referència de col·lecció'}
@@ -769,7 +769,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
               {activeImageModal.artisticDescription && (
                 <div className="col-span-1 sm:col-span-2 pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
                   <span className="text-[10px] text-slate-400 font-semibold block mb-1">
-                    Descripció Històrico-Artística:
+                    Descripció historicoartística:
                   </span>
                   <p className="text-slate-700 dark:text-slate-300 leading-relaxed text-[11px]">
                     {activeImageModal.artisticDescription}
@@ -784,7 +784,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                 <div>
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                    <span>Auditoria dels 7 Criteris de Validació</span>
+                    <span>Auditoria dels 7 criteris de validació</span>
                   </h4>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     Criteris pericials exigits abans d'incorporar una imatge com a referència fefaent
@@ -905,7 +905,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                 <div className="space-y-0.5">
                   <span className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                     <ExternalLink className="w-4 h-4 text-amber-600" />
-                    <span>Enllaç Directe a la Fitxa Original del Museu o Catàleg:</span>
+                    <span>Enllaç directe a la fitxa original del museu o catàleg:</span>
                   </span>
                   <p className="text-[11px] text-slate-600 dark:text-slate-300 font-mono truncate max-w-md">
                     {activeImageModal.sourceUrl}
@@ -927,7 +927,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
             {activeImageModal.keyFeaturesHighlighted && (
               <div className="space-y-1.5 text-xs">
                 <span className="font-bold text-slate-900 dark:text-white block">
-                  Trets d'Ebenisteria Assenyalats a la Imatge:
+                  Trets d'ebanisteria assenyalats a la imatge:
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {activeImageModal.keyFeaturesHighlighted.map((f, idx) => (
@@ -948,7 +948,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                 onClick={() => setActiveImageModal(null)}
                 className="px-5 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold rounded-xl transition-colors"
               >
-                Tancar Fitxa
+                Tancar fitxa
               </button>
             </div>
           </div>
@@ -964,7 +964,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
           >
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Afegir Nou Estil a la Biblioteca
+                Afegir nou estil a la biblioteca
               </h3>
               <button
                 type="button"
@@ -978,7 +978,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
             <div className="space-y-3">
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Nom de l'Estil *
+                  Nom de l'estil *
                 </label>
                 <input
                   type="text"
@@ -993,7 +993,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Període / Cronologia *
+                    Període o cronologia *
                   </label>
                   <input
                     type="text"
@@ -1006,7 +1006,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Regió o Àmbit Geogràfic
+                    Regió o àmbit geogràfic
                   </label>
                   <input
                     type="text"
@@ -1020,7 +1020,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Descripció Històrico-Artística
+                  Descripció historicoartística
                 </label>
                 <textarea
                   rows={3}
@@ -1044,7 +1044,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                 type="submit"
                 className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl shadow-xs"
               >
-                Guardar Estil
+                Desar estil
               </button>
             </div>
           </form>

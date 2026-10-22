@@ -128,7 +128,7 @@ export const WallapopSearchResultsView: React.FC = () => {
                 <Radio className="w-5 h-5" />
               </span>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                Resultats de Cerca en Directe: Wallapop
+                Resultats de cerca en directe: Wallapop
               </h2>
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             </div>
@@ -143,7 +143,7 @@ export const WallapopSearchResultsView: React.FC = () => {
             className="px-4 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold rounded-xl transition-all flex items-center gap-2 disabled:opacity-50 self-start sm:self-auto shadow-2xs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>{loading ? 'Executant Actor...' : 'Actualitzar Cerca'}</span>
+            <span>{loading ? 'Executant Actor...' : 'Actualitzar cerca'}</span>
           </button>
         </div>
 

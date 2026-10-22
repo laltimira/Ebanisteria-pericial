@@ -137,7 +137,7 @@ ${dossier.hechosFisicos.map(h => `  * ${h.elemento}: ${h.descripcion}`).join('\n
         <div className="border-b border-slate-200 pb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-              Ebanista Pericial • Avaluació d'Inversió
+              Ebanista Pericial • Avaluació d'inversió
             </span>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight mt-0.5">
               {dossier.identificacion.nombre}
@@ -165,7 +165,7 @@ ${dossier.hechosFisicos.map(h => `  * ${h.elemento}: ${h.descripcion}`).join('\n
             </div>
             <div className="space-y-1 text-xs text-slate-600 flex-1">
               <div className="font-bold text-sm text-slate-900">{dossier.identificacion.nombre}</div>
-              <div><strong className="text-slate-700">Estil & datació:</strong> {dossier.identificacion.estilo} ({dossier.identificacion.periodoEstimado})</div>
+              <div><strong className="text-slate-700">Estil i datació:</strong> {dossier.identificacion.estilo} ({dossier.identificacion.periodoEstimado})</div>
               <div><strong className="text-slate-700">Origen geogràfic:</strong> {dossier.identificacion.origenGeografico}</div>
               {dossier.clientMetadata?.dimensions && (
                 <div><strong className="text-slate-700">Dimensions:</strong> {dossier.clientMetadata.dimensions.height} x {dossier.clientMetadata.dimensions.width} x {dossier.clientMetadata.dimensions.depth} cm</div>
@@ -181,7 +181,7 @@ ${dossier.hechosFisicos.map(h => `  * ${h.elemento}: ${h.descripcion}`).join('\n
         {inv && (
           <div className="p-5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase text-slate-500">Veredicte d'Inversió</span>
+              <span className="text-xs font-bold uppercase text-slate-500">Veredicte d'inversió</span>
               <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono">
                 Marge net: +{inv.margenNetoEstimado} € ({inv.roiPorcentaje}% ROI)
               </span>
@@ -216,7 +216,7 @@ ${dossier.hechosFisicos.map(h => `  * ${h.elemento}: ${h.descripcion}`).join('\n
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
           <div className="space-y-2">
             <h3 className="font-bold text-slate-900 uppercase tracking-wide border-b border-slate-200 pb-1">
-              Fets Físics Observats
+              Fets físics observats
             </h3>
             <ul className="space-y-2 text-slate-600">
               {dossier.hechosFisicos.map((fact, idx) => (
@@ -230,7 +230,7 @@ ${dossier.hechosFisicos.map(h => `  * ${h.elemento}: ${h.descripcion}`).join('\n
 
           <div className="space-y-2">
             <h3 className="font-bold text-slate-900 uppercase tracking-wide border-b border-slate-200 pb-1">
-              Hipòtesis de Datació i Taller
+              Hipòtesis de datació i taller
             </h3>
             <ul className="space-y-2 text-slate-600">
               {dossier.hipotesisFundamentadas.map((hypo, idx) => (
@@ -246,7 +246,7 @@ ${dossier.hechosFisicos.map(h => `  * ${h.elemento}: ${h.descripcion}`).join('\n
         {/* Restoration and Warnings */}
         <div className="space-y-2 text-xs">
           <h3 className="font-bold text-slate-900 uppercase tracking-wide border-b border-slate-200 pb-1">
-            Pautes de Restauració i Advertències
+            Pautes de restauració i advertències
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1.5 text-slate-600">
@@ -270,7 +270,7 @@ ${dossier.hechosFisicos.map(h => `  * ${h.elemento}: ${h.descripcion}`).join('\n
 
         {/* Footer sign off */}
         <div className="pt-6 border-t border-slate-200 text-xs text-slate-400 flex justify-between items-center">
-          <div>Generat amb Ebanista Pericial • Avaluació Personal d'Inversió</div>
+          <div>Generat amb Ebanista Pericial • Avaluació personal d'inversió</div>
           <div>Ref: {expedienteId}</div>
         </div>
       </div>

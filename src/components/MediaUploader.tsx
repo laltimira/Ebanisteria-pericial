@@ -253,7 +253,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
             <div className="flex items-center gap-2">
               <Video className="w-4 h-4 text-[#c49746]" />
               <h4 className="text-sm font-semibold text-[#f0e6d5] font-serif-title">
-                Inspector de Vídeo & Extracción de Evidencias
+                Inspector de vídeo y extracción de evidencias
               </h4>
             </div>
             <button
@@ -393,7 +393,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
         <div className="flex items-center gap-2">
           <Sliders className="w-4 h-4 text-[#c49746]" />
           <h4 className="text-sm font-semibold text-[#f0e6d5] font-serif-title uppercase tracking-wider">
-            Documentación, Dimensiones & Datos de Procedencia
+            Documentación, dimensiones y datos de procedencia
           </h4>
         </div>
 
@@ -432,7 +432,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-[#9c8e78] mb-1">
-              Procedencia / Historia Conocida
+              Procedencia o historia conocida
             </label>
             <input
               type="text"
@@ -448,7 +448,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-[#9c8e78] mb-1">
-              Observaciones o Dudas Específicas
+              Observaciones o dudas específicas
             </label>
             <input
               type="text"
@@ -483,12 +483,12 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
             {isAnalyzing ? (
               <>
                 <div className="w-4 h-4 border-2 border-[#12100d] border-t-transparent rounded-full animate-spin"></div>
-                <span>Procesando Peritaje Científico...</span>
+                <span>Procesando peritaje científico...</span>
               </>
             ) : (
               <>
                 <Camera className="w-4 h-4" />
-                <span>Ejecutar Peritaje & Datación Oficial</span>
+                <span>Ejecutar peritaje y datación oficial</span>
               </>
             )}
           </button>

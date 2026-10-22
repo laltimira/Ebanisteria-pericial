@@ -3,6 +3,11 @@ import { runApifyActor } from './apify.ts';
 import { verifyWallapopListing, isDirectWallapopListingUrl } from './wallapopVerification.ts';
 import { scoreComparable } from '../utils/marketComparable.ts';
 
+export function cleanMarketImageUrl(url?: string): string {
+  if (!url) return '';
+  return url.trim();
+}
+
 /**
  * Tradueix automàticament termes de mobiliari i restauració del català al castellà
  * per a les cerques a portals com Wallapop i Milanuncios.

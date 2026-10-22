@@ -174,7 +174,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   };
 
   return (
-    <div className={`min-h-screen ${darkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'} flex`}>
+    <div className={`min-h-screen ${darkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-[#EEF2F6] text-slate-900'} flex`}>
       {/* Mobile Backdrop */}
       {sidebarOpen && (
         <div
@@ -188,20 +188,20 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         className={`fixed inset-y-0 left-0 z-50 ${
           isCollapsed ? 'lg:w-20' : 'lg:w-64'
         } w-64 ${
-          darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+          darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200/80'
         } border-r flex flex-col transition-all duration-300 lg:static lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Brand Header */}
         {isCollapsed ? (
-          <div className="p-3 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-col items-center gap-2">
+          <div className="p-4 border-b border-slate-200/60 dark:border-slate-800/80 flex flex-col items-center gap-2">
             <div
               onClick={() => {
                 onNavigate('dashboard');
                 setSidebarOpen(false);
               }}
-              className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-xs cursor-pointer group relative"
+              className="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold shadow-xs cursor-pointer group relative hover:bg-black transition-colors"
               title="Dashboard"
             >
               <Armchair className="w-5 h-5" />
@@ -226,7 +226,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               }}
               className="flex items-center gap-3 cursor-pointer"
             >
-              <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shadow-xs">
+              <div className="w-9 h-9 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-bold shadow-xs">
                 <Armchair className="w-5 h-5" />
               </div>
               <div>
@@ -234,7 +234,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   EBANISTA PERICIAL
                 </span>
                 <span className="text-[10px] text-slate-400 font-medium tracking-wide">
-                  Intel·ligència & CRM d'Antiguitats
+                  Intel·ligència i CRM d'antiguitats
                 </span>
               </div>
             </div>
@@ -304,7 +304,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             }}
             className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-medium transition-all ${
               currentPath === 'dashboard'
-                ? 'bg-amber-500 text-white font-semibold shadow-xs'
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -335,7 +335,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <Plus className="w-3.5 h-3.5 text-amber-500" />
+                  <Plus className="w-3.5 h-3.5 text-slate-400" />
                   <span>Nova avaluació</span>
                 </button>
                 <button
@@ -377,7 +377,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
             >
               <div className="flex items-center gap-1.5">
-                <span>Radar de Mercat</span>
+                <span>Radar de mercat</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
               </div>
               {expandedSections.radar ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
@@ -400,7 +400,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                     <Radar className="w-3.5 h-3.5" />
                     <span>Oportunitats</span>
                   </div>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 font-bold">
+                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
                     {radarCount}
                   </span>
                 </button>
@@ -564,7 +564,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <Sparkles className="w-3.5 h-3.5 text-slate-400" />
                   <span>Generador d'anuncis</span>
                 </button>
                 <button
@@ -591,7 +591,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               onClick={() => toggleSection('crm')}
               className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
             >
-              <span>CRM & Clients</span>
+              <span>CRM i clients</span>
               {expandedSections.crm ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
             </button>
 
@@ -652,7 +652,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-amber-500" />
+                  <BookOpen className="w-3.5 h-3.5 text-slate-400" />
                   <span>Biblioteca visual d'estils</span>
                 </button>
                 <button
@@ -681,7 +681,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   }`}
                 >
                   <Layers className="w-3.5 h-3.5" />
-                  <span>Tecnologia & construcció</span>
+                  <span>Tecnologia i construcció</span>
                 </button>
               </div>
             )}
@@ -738,39 +738,39 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Compact Header */}
-        <header className={`sticky top-0 z-30 h-14 ${darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-white/90 border-slate-200'} backdrop-blur-md border-b px-4 lg:px-8 flex items-center justify-between gap-3`}>
+        <header className={`sticky top-0 z-30 h-16 ${darkMode ? 'bg-slate-900/90 border-slate-800' : 'bg-[#EEF2F6]/90 border-transparent'} backdrop-blur-md px-4 lg:px-8 flex items-center justify-between gap-3`}>
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="p-1.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white lg:hidden rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white lg:hidden rounded-full hover:bg-white dark:hover:bg-slate-800 shadow-2xs"
             >
               <Menu className="w-5 h-5" />
             </button>
 
             {/* Breadcrumb */}
-            <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 hidden sm:block">
+            <div className="text-xs font-medium text-slate-400 dark:text-slate-500 hidden sm:block">
               {getBreadcrumbTitle(currentPath)}
             </div>
           </div>
 
           {/* Quick Header Tools */}
-          <div className="flex items-center gap-2">
-            {/* CTA Nova Avaluació */}
+          <div className="flex items-center gap-2.5">
+            {/* CTA Nova avaluació */}
             <button
               onClick={onNewEvaluation}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs font-semibold shadow-2xs transition-all"
+              className="flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-black text-white rounded-full text-xs font-semibold shadow-xs transition-all cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600" />
-              <span className="hidden sm:inline">Nova</span> Avaluació
+              <Plus className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Nova </span><span className="capitalize sm:normal-case">avaluació</span>
             </button>
 
             {/* Language Switcher */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center bg-white dark:bg-slate-800 p-0.5 rounded-full text-xs font-semibold border border-slate-200/80 dark:border-slate-700 shadow-2xs">
               <button
                 onClick={() => onLanguageChange('ca')}
-                className={`px-2 py-1 rounded-lg transition-all ${
+                className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
                   language === 'ca'
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                    ? 'bg-slate-900 dark:bg-slate-700 text-white shadow-2xs'
                     : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
                 }`}
               >
@@ -778,9 +778,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               </button>
               <button
                 onClick={() => onLanguageChange('es')}
-                className={`px-2 py-1 rounded-lg transition-all ${
+                className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
                   language === 'es'
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                    ? 'bg-slate-900 dark:bg-slate-700 text-white shadow-2xs'
                     : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
                 }`}
               >
@@ -788,9 +788,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               </button>
               <button
                 onClick={() => onLanguageChange('en')}
-                className={`px-2 py-1 rounded-lg transition-all ${
+                className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
                   language === 'en'
-                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                    ? 'bg-slate-900 dark:bg-slate-700 text-white shadow-2xs'
                     : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
                 }`}
               >
@@ -801,10 +801,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             {/* Dark Mode Toggle */}
             <button
               onClick={onToggleDarkMode}
-              className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="p-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shadow-2xs transition-colors cursor-pointer"
               title={darkMode ? 'Canvia a mode clar' : 'Canvia a mode fosc'}
             >
-              {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+              {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
             </button>
           </div>
         </header>

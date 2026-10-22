@@ -84,7 +84,7 @@ export const HISTORICAL_STYLES: HistoricalStyle[] = [
   },
   {
     id: 'luis-xvi-neoclasico',
-    name: 'Neoclàssic / Carles IV & Lluís XVI',
+    name: 'Neoclàssic / Carles IV i Lluís XVI',
     period: '1770 - 1808',
     region: 'França, Espanya (Catalunya, Madrid), Itàlia',
     characteristics: [
@@ -148,7 +148,7 @@ export const HISTORICAL_STYLES: HistoricalStyle[] = [
   },
   {
     id: 'mid-century-modern',
-    name: 'Mid-Century Modern & Nòrdic',
+    name: 'Mid-Century Modern i nòrdic',
     period: '1945 - 1970',
     region: 'Escandinàvia, EUA, Catalunya / Espanya',
     characteristics: [
@@ -164,7 +164,7 @@ export const HISTORICAL_STYLES: HistoricalStyle[] = [
   },
   {
     id: 'industrial',
-    name: 'Estil Industrial & Mobles d\'Ofici',
+    name: 'Estil industrial i mobles d\'ofici',
     period: '1890 - 1950',
     region: 'Catalunya (Vapor tèxtil, colònies industrials), Europa, EUA',
     characteristics: [
@@ -1062,7 +1062,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
   },
   {
     id: 'industrial-vintage',
-    name: 'Industrial & Taller Històric',
+    name: 'Industrial i taller històric',
     period: '1890 - 1960',
     region: 'Catalunya (Poblenou, Terrassa, Sabadell), França, Alemanya, Regne Unit',
     description: 'Mobiliari funcional dissenyat originalment per a fàbriques tèxtils, tallers de foneria, arxius notarials, impremtes i laboratoris. Avui és un dels segments de major revalorització per la seva robustesa constructiva i autenticitat material.',
@@ -1105,7 +1105,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         url: '/src/assets/images/industrial_workshop_cabinet_1791192585657.jpg',
         title: 'Moble classificador de taller de 30 calaixos amb tiradors de petxina en ferro fos',
         typology: 'Classificador d\'arxiu / Chibalete',
-        style: 'Industrial & Taller Històric',
+        style: 'Industrial i taller històric',
         periodMade: 'c. 1910-1920',
         origin: 'Catalunya (Barcelona, Poblenou / Can Girona)',
         authorOrPhotographer: 'Foneries i Construccions Metàl·liques de Catalunya (Can Girona / Macosa)',
@@ -1155,7 +1155,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
   },
   {
     id: 'reina-anna-georgia',
-    name: 'Reina Anna & Georgià Primerenc',
+    name: 'Reina Anna i georgià primerenc',
     period: '1702 - 1760',
     region: 'Anglaterra, Colònies britàniques, Menorca',
     description: 'Estil britànic caracteritzat per la gràcia sòbria, l\'harmonia de proporcions i la introducció de la fusta de caoba i noguera en peces domèstiques altament funcionals, com les taules d\'ales abatibles (drop-leaf tables).',
@@ -1198,7 +1198,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         url: '/src/assets/images/queen_anne_drop_leaf_table_1791192598787.jpg',
         title: 'Taula d\'ales abatibles (Drop-Leaf Table) Reina Anna en caoba de Cuba massissa',
         typology: 'Taula d\'ales / Drop-Leaf Table',
-        style: 'Reina Anna & Georgià Primerenc',
+        style: 'Reina Anna i georgià primerenc',
         periodMade: 'c. 1735-1750',
         origin: 'Anglaterra (Londres / Menorca britànica)',
         authorOrPhotographer: 'Mestres ebenistes del Gremi de Fusters de Londres',

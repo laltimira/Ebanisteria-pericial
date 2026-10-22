@@ -102,10 +102,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
   // Kanban status columns
   const KANBAN_COLUMNS: Array<{ status: InventoryStatus; title: string; color: string }> = [
-    { status: 'comprat', title: 'Comprat / En espera', color: 'border-slate-300 dark:border-slate-700' },
-    { status: 'en_restauracio', title: 'En Restauració', color: 'border-amber-400 dark:border-amber-600' },
-    { status: 'preparat', title: 'Preparat per a Venda', color: 'border-blue-400 dark:border-blue-600' },
-    { status: 'publicat', title: 'A la Venda', color: 'border-emerald-400 dark:border-emerald-600' },
+    { status: 'comprat', title: 'Comprat o en espera', color: 'border-slate-300 dark:border-slate-700' },
+    { status: 'en_restauracio', title: 'En restauració', color: 'border-amber-400 dark:border-amber-600' },
+    { status: 'preparat', title: 'Preparat per a venda', color: 'border-blue-400 dark:border-blue-600' },
+    { status: 'publicat', title: 'A la venda', color: 'border-emerald-400 dark:border-emerald-600' },
     { status: 'venut', title: 'Venut', color: 'border-purple-400 dark:border-purple-600' }
   ];
 
@@ -183,7 +183,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl shadow-2xs">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-            Capital Invertit Total
+            Capital invertit total
           </span>
           <div className="mt-1 text-2xl font-bold font-mono text-slate-900 dark:text-white">
             {totalInvested.toLocaleString()} €
@@ -193,7 +193,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl shadow-2xs">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-            Valor de Venda Previst
+            Valor de venda previst
           </span>
           <div className="mt-1 text-2xl font-bold font-mono text-indigo-600 dark:text-indigo-400">
             {totalMarketValue.toLocaleString()} €
@@ -205,7 +205,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl shadow-2xs">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-            Benefici Realitzat (Venudes)
+            Benefici realitzat (venudes)
           </span>
           <div className="mt-1 text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
             +{totalRealizedProfit.toLocaleString()} €
@@ -235,10 +235,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500"
           >
             <option value="all">Tots els estats ({inventory.length})</option>
-            <option value="comprat">Comprat / Pendent</option>
-            <option value="en_restauracio">En Restauració</option>
-            <option value="preparat">Preparat</option>
-            <option value="publicat">A la Venda</option>
+            <option value="comprat">Comprat o pendent</option>
+            <option value="en_restauracio">En restauració</option>
+            <option value="preparat">Preparat per a venda</option>
+            <option value="publicat">A la venda</option>
             <option value="venut">Venut</option>
           </select>
         </div>
@@ -275,7 +275,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs rounded-xl shadow-2xs transition-colors flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Afegir Peça</span>
+            <span>Afegir peça</span>
           </button>
         </div>
       </div>
@@ -320,7 +320,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                             e.stopPropagation();
                             setItemToDelete(item);
                           }}
-                          className="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-slate-900/75 hover:bg-rose-600 text-white backdrop-blur-xs transition-colors cursor-pointer shadow-xs opacity-90 sm:opacity-0 sm:group-hover:opacity-100"
+                          className="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-slate-900/80 hover:bg-rose-600 text-white backdrop-blur-xs transition-colors cursor-pointer shadow-xs opacity-90 hover:opacity-100"
                           title="Eliminar de l'inventari"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -375,9 +375,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 <tr>
                   <th className="p-3.5 pl-5">Peça</th>
                   <th className="p-3.5">Estat</th>
-                  <th className="p-3.5">Cost Total</th>
-                  <th className="p-3.5">Preu Venda</th>
-                  <th className="p-3.5">Marge Previst</th>
+                  <th className="p-3.5">Cost total</th>
+                  <th className="p-3.5">Preu de venda</th>
+                  <th className="p-3.5">Marge previst</th>
                   <th className="p-3.5">Ubicació</th>
                   <th className="p-3.5 text-right pr-5">Accions</th>
                 </tr>
@@ -446,10 +446,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                             e.stopPropagation();
                             setItemToDelete(item);
                           }}
-                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                           title="Eliminar de l'inventari"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </td>
@@ -491,7 +491,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
               <div className="space-y-2 text-xs">
                 <div>
-                  <span className="text-slate-400">Estil & Època:</span>
+                  <span className="text-slate-400">Estil i època:</span>
                   <p className="font-semibold text-slate-900 dark:text-white">
                     {selectedItem.style} ({selectedItem.period})
                   </p>
@@ -503,7 +503,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   </p>
                 </div>
                 <div>
-                  <span className="text-slate-400">Ubicació Física:</span>
+                  <span className="text-slate-400">Ubicació física:</span>
                   <p className="text-slate-700 dark:text-slate-300">
                     {selectedItem.physicalLocation}
                   </p>
@@ -514,19 +514,19 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             {/* Financial breakdown */}
             <div className="grid grid-cols-3 gap-2 bg-slate-50 dark:bg-slate-800 p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 text-center text-xs">
               <div>
-                <span className="text-slate-400 block text-[10px]">Cost Adquisició</span>
+                <span className="text-slate-400 block text-[10px]">Cost d'adquisició</span>
                 <strong className="font-mono text-slate-800 dark:text-slate-200">
                   {selectedItem.acquisitionCost} €
                 </strong>
               </div>
               <div>
-                <span className="text-slate-400 block text-[10px]">Cost Restauració</span>
+                <span className="text-slate-400 block text-[10px]">Cost de restauració</span>
                 <strong className="font-mono text-slate-800 dark:text-slate-200">
                   {selectedItem.restorationCostActual || selectedItem.restorationCostEstimated} €
                 </strong>
               </div>
               <div>
-                <span className="text-emerald-600 block text-[10px] font-bold">Preu Objectiu</span>
+                <span className="text-emerald-600 block text-[10px] font-bold">Preu objectiu</span>
                 <strong className="font-mono text-emerald-600 text-sm">
                   {selectedItem.targetSellingPrice} €
                 </strong>
@@ -536,7 +536,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             {/* Status change buttons */}
             <div className="space-y-2 pt-2">
               <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
-                Canviar Estat de la Peça:
+                Canviar estat de la peça:
               </span>
               <div className="flex flex-wrap gap-2">
                 {KANBAN_COLUMNS.map((col) => (
@@ -578,7 +578,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   className="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Wrench className="w-3.5 h-3.5" />
-                  <span>Pla de Restauració</span>
+                  <span>Pla de restauració</span>
                 </button>
 
                 <button
@@ -590,7 +590,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                   className="px-3 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <ShoppingBag className="w-3.5 h-3.5" />
-                  <span>Generar Anunci Multicanal</span>
+                  <span>Generar anunci multicanal</span>
                 </button>
               </div>
             </div>
@@ -696,7 +696,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
           >
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Afegir Nova Peça a l'Inventari
+                Afegir nova peça a l'inventari
               </h3>
               <button
                 type="button"
@@ -736,7 +736,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    Estil Històric
+                    Estil històric
                   </label>
                   <input
                     type="text"
@@ -750,7 +750,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
               <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    Preu Compra (€)
+                    Preu de compra (€)
                   </label>
                   <input
                     type="number"
@@ -761,7 +761,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    Cost Rest. (€)
+                    Cost rest. (€)
                   </label>
                   <input
                     type="number"
@@ -772,7 +772,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    Venda Objectiu (€)
+                    Venda objectiu (€)
                   </label>
                   <input
                     type="number"
@@ -785,7 +785,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  Ubicació Física del Moble
+                  Ubicació física del moble
                 </label>
                 <input
                   type="text"
@@ -809,7 +809,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 type="submit"
                 className="px-4 py-2 bg-slate-900 text-white rounded-xl font-bold"
               >
-                Guardar a l'Inventari
+                Desar a l'inventari
               </button>
             </div>
           </form>

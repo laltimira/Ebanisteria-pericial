@@ -475,7 +475,7 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
 
               <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200/80 dark:border-slate-800">
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-medium">
-                  Taller & materials
+                  Taller i materials
                 </span>
                 <span className="text-sm font-bold text-slate-900 dark:text-white font-mono mt-0.5 block">
                   {simulatedRestorationCost} €
@@ -609,7 +609,7 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
               {/* Tasació subhasta i escenaris */}
               <div className="p-3.5 bg-white dark:bg-slate-900/90 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-2">
                 <span className="font-bold text-slate-800 dark:text-slate-200 block text-[11px] uppercase tracking-wide">
-                  Contrast de rang de mercat & subhasta:
+                  Contrast de rang de mercat i subhasta:
                 </span>
                 <div className="text-base font-bold font-mono text-slate-900 dark:text-white">
                   {valoracionEconomica?.horquillaSubasta?.min != null

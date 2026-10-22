@@ -45,30 +45,30 @@ export const ClaimTraceabilityModal: React.FC<ClaimTraceabilityModalProps> = ({
   const getStatusBadge = (status: EvidenceType) => {
     switch (status) {
       case 'OBSERVAT':
-        return 'bg-emerald-500 text-white';
+        return 'bg-slate-900 text-white';
       case 'DOCUMENTAT':
-        return 'bg-blue-500 text-white';
+        return 'bg-slate-800 text-white';
       case 'INFERIT':
-        return 'bg-indigo-500 text-white';
+        return 'bg-slate-700 text-white';
       case 'HIPÒTESI':
-        return 'bg-amber-500 text-slate-950 font-bold';
+        return 'bg-slate-200 text-slate-800 font-semibold';
       case 'NO VERIFICAT':
       default:
-        return 'bg-rose-500 text-white font-bold';
+        return 'bg-slate-100 text-slate-600 font-semibold';
     }
   };
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 border-0 rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-semibold tracking-wider text-amber-600 dark:text-amber-400">
+              <span className="text-[10px] font-semibold tracking-wider text-slate-400">
                 Auditoria de traçabilitat i cites • {claim.claimCategory}
               </span>
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold font-mono ${getStatusBadge(claim.evidenceStatus)}`}>
+              <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-medium font-mono ${getStatusBadge(claim.evidenceStatus)}`}>
                 {formatEvidenceStatus(claim.evidenceStatus)}
               </span>
             </div>
@@ -79,23 +79,23 @@ export const ClaimTraceabilityModal: React.FC<ClaimTraceabilityModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Claim Summary & Reasoning */}
-        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 space-y-2 text-xs">
+        <div className="p-4 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 space-y-2 text-xs">
           <strong className="text-slate-900 dark:text-white block font-bold">
             Conclusió Pericial Formulada:
           </strong>
-          <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+          <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
             "{claim.claimSummary}"
           </p>
 
-          <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 text-[11px] text-slate-500">
-            <strong>Raonament inductiu:</strong> {claim.reasoning}
+          <div className="pt-2 text-[11px] text-slate-400">
+            <strong className="text-slate-600 dark:text-slate-300">Raonament inductiu:</strong> {claim.reasoning}
           </div>
         </div>
 
@@ -108,13 +108,13 @@ export const ClaimTraceabilityModal: React.FC<ClaimTraceabilityModalProps> = ({
             </strong>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 block font-semibold">Fonts Internes</span>
+            <span className="text-[10px] text-slate-400 block font-semibold">Fonts internes</span>
             <strong className="font-mono text-blue-600 dark:text-blue-400 text-sm">
               {claim.internalSources.length} fonts
             </strong>
           </div>
           <div>
-            <span className="text-[10px] text-slate-400 block font-semibold">Fonts Web Grounding</span>
+            <span className="text-[10px] text-slate-400 block font-semibold">Fonts web grounding</span>
             <strong className="font-mono text-purple-600 dark:text-purple-400 text-sm">
               {claim.webCitations.length} referències
             </strong>
@@ -126,7 +126,7 @@ export const ClaimTraceabilityModal: React.FC<ClaimTraceabilityModalProps> = ({
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4 text-blue-500" />
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-              A) Fonts de Coneixement Intern d'Ebanista Pericial ({claim.internalSources.length})
+              A) Fonts de coneixement intern d'Ebanista Pericial ({claim.internalSources.length})
             </h4>
           </div>
 
@@ -184,7 +184,7 @@ export const ClaimTraceabilityModal: React.FC<ClaimTraceabilityModalProps> = ({
           <div className="flex items-center gap-2">
             <Globe className="w-4 h-4 text-purple-500" />
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-              B) Investigació Web & Cites Grounding ({claim.webCitations.length})
+              B) Investigació web i cites grounding ({claim.webCitations.length})
             </h4>
           </div>
 

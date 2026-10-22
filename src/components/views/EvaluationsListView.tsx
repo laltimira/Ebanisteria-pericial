@@ -672,11 +672,11 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                       <th className="py-3 px-3 w-16">Foto</th>
-                      <th className="py-3 px-3">Peça & Expedient</th>
-                      <th className="py-3 px-3 hidden md:table-cell">Estil & Període</th>
+                      <th className="py-3 px-3">Peça i expedient</th>
+                      <th className="py-3 px-3 hidden md:table-cell">Estil i període</th>
                       <th className="py-3 px-3">Certesa</th>
                       <th className="py-3 px-3 hidden sm:table-cell">Compra</th>
-                      <th className="py-3 px-3">Venda Realista</th>
+                      <th className="py-3 px-3">Venda realista</th>
                       <th className="py-3 px-3 hidden lg:table-cell">Marge</th>
                       <th className="py-3 px-3 hidden sm:table-cell">Data</th>
                       <th className="py-3 px-3 text-right">Acció</th>
@@ -705,7 +705,7 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
           {filteredWatchlist.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center text-slate-400 text-xs">
               {watchlist.length === 0
-                ? "La teva watchlist està buida. Pots desar peces des del Radar de Mercat fent clic a la icona de marcador."
+                ? "La teva watchlist està buida. Pots desar peces des del radar de mercat fent clic a la icona de marcador."
                 : "Cap peça en seguiment coincideix amb la cerca."}
             </div>
           ) : (

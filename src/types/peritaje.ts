@@ -162,6 +162,10 @@ export interface AppraisalDossier {
     confidenceScore: number;
     confidenceGrade: string;
   };
+  // Technical intervention evaluation: furniture breakdown, parts, defects, part photos, diagnosis & guidelines
+  technicalIntervention?: TechnicalInterventionAssessment;
+  // Commercial marketing & advertising kit
+  advertisingKit?: AdvertisingKit;
   // Attached input metadata
   clientMetadata?: {
     dimensions?: { height?: string; width?: string; depth?: string };
@@ -173,6 +177,81 @@ export interface AppraisalDossier {
     mediaList?: MediaFile[];
     language?: 'ca' | 'es' | 'en';
   };
+}
+
+export interface PartDefect {
+  id: string;
+  title: string;
+  severity: 'lleu' | 'mitjana' | 'greu';
+  notes?: string;
+}
+
+export interface FurniturePartAssessment {
+  id: string;
+  name: string;
+  category: string; // 'estructura' | 'sobre' | 'calaixos' | 'portes' | 'potes' | 'ferratges' | 'acabat' | 'altres'
+  condition: 'impeccable' | 'wear' | 'damaged' | 'critical' | 'missing';
+  defects: PartDefect[];
+  photos: Array<{ id: string; url: string; label?: string }>;
+  interventionNeeded: string;
+  estimatedHours: number;
+  estimatedCost: number;
+}
+
+export interface TechnicalInterventionDiagnosis {
+  furnitureType: string;
+  structuralIntegrity: 'bona' | 'compromesa_lleu' | 'compromesa_greu';
+  biologicalRisk: 'cap' | 'corc_passat' | 'corc_actiu' | 'fongs_humitat';
+  surfaceCondition: 'original_bona' | 'vernis_oxidat' | 'repintat_no_original' | 'fusta_nua';
+  patrimonialValueRisk: string;
+  interventionFeasibility: 'molt_alta' | 'alta' | 'moderada' | 'desaconsellada';
+  totalEstimatedHours: number;
+  totalEstimatedCost: number;
+  requiredSkillLevel: 'principiant' | 'avancat' | 'mestre_artesa';
+}
+
+export interface InterventionStep {
+  id: string;
+  title: string;
+  detailedProcedure: string;
+  tools: string;
+  productsRecommended: string[];
+  estimatedMinutes: number;
+  safetyWarnings?: string;
+  reversibilityNote?: string;
+}
+
+export interface InterventionPhase {
+  phaseNumber: number;
+  phaseName: string;
+  estimatedHours: number;
+  estimatedCost: number;
+  steps: InterventionStep[];
+}
+
+export interface TechnicalInterventionAssessment {
+  furnitureType: string;
+  approach: 'conservation' | 'upcycling' | 'hybrid';
+  parts: FurniturePartAssessment[];
+  diagnosis: TechnicalInterventionDiagnosis;
+  guidelines: {
+    conservationPhases: InterventionPhase[];
+    upcyclingPhases: InterventionPhase[];
+  };
+  criticalWarnings: string[];
+  recommendedProducts: string[];
+  completedStepIds?: string[];
+}
+
+export interface AdvertisingKit {
+  titleWallapop: string;
+  titleEbay: string;
+  titleInstagram: string;
+  description: string;
+  suggestedPrice: number;
+  negotiationMargin: number;
+  keywords: string[];
+  photoTips: string[];
 }
 
 export interface ChatMessage {

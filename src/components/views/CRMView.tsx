@@ -12,7 +12,11 @@ import {
   CheckCircle2,
   DollarSign,
   Tag,
-  MessageSquare
+  MessageSquare,
+  X,
+  Calendar,
+  Building2,
+  Briefcase
 } from 'lucide-react';
 import { CRMContact, ContactType, CRMPipelineStage } from '../../types/crm.ts';
 import { Language } from '../../i18n/translations.ts';
@@ -67,11 +71,11 @@ export const CRMView: React.FC<CRMViewProps> = ({
   });
 
   const KANBAN_STAGES: Array<{ stage: CRMPipelineStage; title: string }> = [
-    { stage: 'nou', title: '1. Nou Contacte' },
+    { stage: 'nou', title: '1. Nou contacte' },
     { stage: 'interessat', title: '2. Interessat' },
     { stage: 'contactat', title: '3. Contactat' },
-    { stage: 'negociacio', title: '4. En Negociació' },
-    { stage: 'venut', title: '5. Venda Tancada' }
+    { stage: 'negociacio', title: '4. En negociació' },
+    { stage: 'venut', title: '5. Venda tancada' }
   ];
 
   const handleAddSubmit = (e: React.FormEvent) => {
@@ -107,7 +111,7 @@ export const CRMView: React.FC<CRMViewProps> = ({
             <div className="flex items-center gap-2">
               <Users className="w-5 h-5 text-amber-500" />
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                CRM de Compradors, Venedors & Brocanters
+                CRM de compradors, venedors i brocanters
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -154,7 +158,7 @@ export const CRMView: React.FC<CRMViewProps> = ({
               className="px-3 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Nou Contacte</span>
+              <span>Nou contacte</span>
             </button>
           </div>
         </div>
@@ -247,8 +251,8 @@ export const CRMView: React.FC<CRMViewProps> = ({
               <option value="all">Tots els perfils ({contacts.length})</option>
               <option value="comprador">Compradors</option>
               <option value="venedor">Venedors</option>
-              <option value="anticuari">Brocanters / Antiquaris</option>
-              <option value="restaurador">Restauradors / Col·laboradors</option>
+              <option value="anticuari">Brocanters i antiquaris</option>
+              <option value="restaurador">Restauradors i col·laboradors</option>
             </select>
           </div>
 
@@ -310,7 +314,7 @@ export const CRMView: React.FC<CRMViewProps> = ({
       {subTab === 'activitat' && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            Historial de Contactes & Negociacions
+            Historial de contactes i negociacions
           </h3>
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
@@ -320,7 +324,7 @@ export const CRMView: React.FC<CRMViewProps> = ({
               </div>
               <div>
                 <strong className="text-slate-900 dark:text-white block">
-                  Visita al taller tancada amb Col·leccionista Privat
+                  Visita al taller tancada amb col·leccionista privat
                 </strong>
                 <p className="text-slate-400">
                   Interessat en la Còmoda Catalana Carles IV. Enviada fitxa tècnica i confirmada cita per dissabte a les 11h.
@@ -335,7 +339,7 @@ export const CRMView: React.FC<CRMViewProps> = ({
               </div>
               <div>
                 <strong className="text-slate-900 dark:text-white block">
-                  Contraoferta enviada a Venedor de Wallapop (Girona)
+                  Contraoferta enviada a venedor de Wallapop (Girona)
                 </strong>
                 <p className="text-slate-400">
                   Proposta de 180 € pel Paraigüer de ferro colat modernista (preu original 240 €).
@@ -356,7 +360,7 @@ export const CRMView: React.FC<CRMViewProps> = ({
           >
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Afegir Nou Contacte
+                Afegir nou contacte
               </h3>
               <button
                 type="button"
@@ -370,7 +374,7 @@ export const CRMView: React.FC<CRMViewProps> = ({
             <div className="space-y-3">
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  Nom Complet *
+                  Nom complet *
                 </label>
                 <input
                   type="text"
@@ -385,7 +389,7 @@ export const CRMView: React.FC<CRMViewProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    Tipus de Contacte
+                    Tipus de contacte
                   </label>
                   <select
                     value={newContact.type}
@@ -401,7 +405,7 @@ export const CRMView: React.FC<CRMViewProps> = ({
 
                 <div>
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                    Població / Zona
+                    Població o zona
                   </label>
                   <input
                     type="text"
@@ -414,7 +418,7 @@ export const CRMView: React.FC<CRMViewProps> = ({
 
               <div>
                 <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                  Telèfon o Contacte
+                  Telèfon o contacte
                 </label>
                 <input
                   type="text"
@@ -450,7 +454,7 @@ export const CRMView: React.FC<CRMViewProps> = ({
                 type="submit"
                 className="px-4 py-2 bg-slate-900 text-white rounded-xl font-bold"
               >
-                Guardar Contacte
+                Desar contacte
               </button>
             </div>
           </form>

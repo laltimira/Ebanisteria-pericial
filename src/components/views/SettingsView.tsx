@@ -108,7 +108,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex items-center gap-2">
             <Settings className="w-5 h-5 text-amber-500" />
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-              Configuració de la Plataforma
+              Configuració de la plataforma
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -128,7 +128,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           ) : (
             <>
               <Save className="w-4 h-4" />
-              <span>Guardar Canvis</span>
+              <span>Desar canvis</span>
             </>
           )}
         </button>
@@ -152,7 +152,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <div className="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <DollarSign className="w-4 h-4 text-emerald-500" />
-            <span>Objectius Financers d'Inversió</span>
+            <span>Objectius financers d'inversió</span>
           </h3>
 
           <div className="space-y-3 text-xs">
@@ -203,7 +203,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
               <div>
                 <label className="text-slate-400 block mb-1 font-semibold">
-                  Pressupost Taller Estàndard (€)
+                  Pressupost de taller estàndard (€)
                 </label>
                 <input
                   type="number"
@@ -227,7 +227,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="space-y-2.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-slate-600 dark:text-slate-300">Diferencial Econòmic (Marge/Preu)</span>
+              <span className="text-slate-600 dark:text-slate-300">Diferencial econòmic (marge/preu)</span>
               <span className="font-mono font-bold">{localSettings.opportunityWeights.economicDifferential} pts</span>
             </div>
             <input
@@ -248,7 +248,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-slate-600 dark:text-slate-300">Índex de Confiança en la Datació</span>
+              <span className="text-slate-600 dark:text-slate-300">Índex de confiança en la datació</span>
               <span className="font-mono font-bold">{localSettings.opportunityWeights.confidence} pts</span>
             </div>
             <input
@@ -269,7 +269,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             />
 
             <div className="flex items-center justify-between pt-1">
-              <span className="text-slate-600 dark:text-slate-300">Coherència d'Autenticitat & Marques</span>
+              <span className="text-slate-600 dark:text-slate-300">Coherència d'autenticitat i marques</span>
               <span className="font-mono font-bold">{localSettings.opportunityWeights.authenticityCoherence} pts</span>
             </div>
             <input
@@ -296,7 +296,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Còpia de Seguretat & Dades de Prova
+                Còpia de seguretat i dades de prova
               </h3>
               <p className="text-xs text-slate-400">
                 Pots descarregar les teves dades o tornar a carregar les dades de demostració del taller
@@ -310,7 +310,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Descarregar Còpia de Seguretat</span>
+                <span>Descarregar còpia de seguretat</span>
               </button>
 
               <button

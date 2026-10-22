@@ -1,5 +1,40 @@
 export type ItemConditionCategory = 'raw' | 'upcycled' | 'vintage' | 'unknown';
 
+export type ComparableClassification = 'directe' | 'parcial_orientatiu' | 'descartat';
+
+export interface VisualComparisonReport {
+  analyzable: boolean;
+  score?: number;
+  typologyMatch?: boolean;
+  visualSimilarityScore?: number;
+  silhouetteMatch: number;
+  structureMatch: number;
+  materialsMatch: number;
+  styleMatch: number;
+  conditionMatch: number;
+  observations: string[];
+  discrepancies: string[];
+  confidence: 'alta' | 'mitjana' | 'baixa';
+  errorReason?: string;
+}
+
+export interface ExpertAppraisalScore {
+  totalScore: number; // 0 - 100
+  typologyMatch?: boolean;
+  justification?: string;
+  classification: ComparableClassification;
+  dataCoveragePercent: number;
+  scoringBreakdown: {
+    typology: number; // Max 20 (Gatekeeper binari)
+    visualSilhouette: number; // Max 25
+    materials: number; // Max 18
+    style: number; // Max 15
+    condition: number; // Max 14
+    dimensions: number; // Max 8
+  };
+  classificationReason?: string;
+}
+
 export interface SecondHandArchiveExtract {
   originalTitle: string;
   originalPrice: number;
@@ -20,7 +55,7 @@ export interface SecondHandComparable {
   url: string;
   imageUrl: string;
   additionalImages?: string[];
-  source: 'Wallapop' | 'Etsy' | 'Vinted' | 'Milanuncios' | 'Todocoleccion';
+  source: 'Wallapop' | 'eBay' | 'Etsy' | 'Vinted' | 'Milanuncios' | 'Todocoleccion';
   channelType: 'particular' | 'craft_upcycling' | 'second_hand';
   conditionCategory: ItemConditionCategory; // 'raw' = en brut per restaurar | 'upcycled' = moble transformat | 'vintage'
   conditionLabel: string; // Ex: "En brut / Per restaurar", "Upcycling acabat / Pintat"
@@ -36,14 +71,27 @@ export interface SecondHandComparable {
   notes?: string;
   activeSearchUrl?: string; // Enllaç directe a la cerca activa del portal
   availability?: 'Disponible verificat' | 'No disponible' | 'No verificat' | 'Error de verificació';
+  verificationStatus?:
+    | 'disponible_verificat'
+    | 'no_disponible'
+    | 'verificat_disponible'
+    | 'anunci_tancat'
+    | 'desconegut'
+    | 'error_enllac';
+  verificationDate?: string;
+  deduplicationKey?: string;
   similarity?: import('../utils/marketComparable.ts').ComparableSimilarity;
   admissionReason?: string;
   askingPrice?: number;
   soldPrice?: number;
+  realizedPrice?: number;
+  priceType?: 'anunciat' | 'vendut';
   dimensions?: string;
   materials?: string;
   style?: string;
   period?: string;
+  visualComparison?: VisualComparisonReport;
+  expertScore?: ExpertAppraisalScore;
 }
 
 export interface ComparableTargetProfile {
@@ -60,7 +108,7 @@ export interface ComparableTargetProfile {
 export interface SecondHandSearchFilters {
   query: string;
   condition: 'all' | 'raw' | 'upcycled';
-  source: 'all' | 'wallapop' | 'etsy' | 'milanuncios' | 'vinted';
+  source: 'all' | 'wallapop' | 'ebay' | 'etsy' | 'milanuncios' | 'todocoleccion' | 'vinted';
   minPrice?: number;
   maxPrice?: number;
   sortBy: 'newest' | 'price_asc' | 'price_desc';

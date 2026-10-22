@@ -133,7 +133,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                  Fitxa d'Oportunitat & Anàlisi Pericial
+                  Fitxa d'oportunitat i anàlisi pericial
                 </h2>
                 <span className="text-xs px-2 py-0.5 rounded-full font-mono font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
                   {opportunity.provider ? opportunity.provider.toUpperCase() : opportunity.source}
@@ -232,7 +232,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                       {isAnalyzed ? (
                         <>Opportunity Score: {opportunity.opportunityScore}/100 (Confiança: {opportunity.confidenceScore}%)</>
                       ) : (
-                        <>Estat d'Avaluació: Anunci en directe sense analitzar</>
+                        <>Estat d'avaluació: anunci en directe sense analitzar</>
                       )}
                     </span>
                     <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -246,7 +246,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                 </div>
 
                 <div className="text-right sm:self-auto self-end">
-                  <span className="text-[10px] text-slate-400 block font-semibold">Marge Net Potencial</span>
+                  <span className="text-[10px] text-slate-400 block font-semibold">Marge net potencial</span>
                   <strong className="text-base font-bold font-mono text-emerald-600 dark:text-emerald-400">
                     {isAnalyzed && opportunity.potentialNetMargin !== undefined
                       ? `+${opportunity.potentialNetMargin} € (${opportunity.estimatedROI}% ROI)`
@@ -260,7 +260,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                 {/* 1. Anuncio / Fuente */}
                 <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                    1. Anunci i Font
+                    1. Anunci i font
                   </span>
                   <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between">
                     <span>{opportunity.source}</span>
@@ -280,7 +280,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                 {/* 2. Identificación del objeto */}
                 <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                    2. Identificació de l'Objecte
+                    2. Identificació de l'objecte
                   </span>
                   <div className="text-xs font-bold text-slate-900 dark:text-white">
                     {opportunity.category}
@@ -291,7 +291,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                 {/* 3. Estado aparente */}
                 <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                    3. Estat Aparent
+                    3. Estat aparent
                   </span>
                   <div className="text-xs font-bold text-slate-900 dark:text-white">
                     Estat segona mà amb pàtina original
@@ -302,7 +302,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                 {/* 4. Materiales y construcción */}
                 <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                    4. Materials i Construcció
+                    4. Materials i construcció
                   </span>
                   <div className="text-xs font-bold text-slate-900 dark:text-white">
                     Fusta massissa i ferratges d'època
@@ -313,7 +313,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                 {/* 5. Estilo y características */}
                 <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                    5. Estil i Característiques
+                    5. Estil i característiques
                   </span>
                   <div className="text-xs font-bold text-slate-900 dark:text-white">
                     {opportunity.style}
@@ -324,7 +324,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                 {/* 6. Evaluación de antigüedad / época */}
                 <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                    6. Avaluació d'Antiguitat / Època
+                    6. Avaluació d'antiguitat o època
                   </span>
                   <div className="text-xs font-bold text-slate-900 dark:text-white">
                     Època estimada coherent
@@ -338,7 +338,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                     <Scale className="w-4 h-4 text-blue-500" />
-                    <span>7. Comparables de Mercat Auditats</span>
+                    <span>7. Comparables de mercat auditats</span>
                   </span>
                   <span className="text-[10px] text-slate-400">
                     Diferenciació estricta: mai es tracta un anunciat com a venda confirmada
@@ -352,7 +352,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                         <tr className="border-b border-slate-100 dark:border-slate-800 text-[10px] uppercase text-slate-400">
                           <th className="py-2 pr-3">Peça / Referència</th>
                           <th className="py-2 pr-3">Font / Sala</th>
-                          <th className="py-2 pr-3">Tipus de Preu</th>
+                          <th className="py-2 pr-3">Tipus de preu</th>
                           <th className="py-2 pr-3">Data</th>
                           <th className="py-2 pr-3 text-right">Preu</th>
                           <th className="py-2 text-right">Similitud</th>
@@ -407,7 +407,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
               {/* 8 al 15: VALORACIÓ I MATRIU FINANCERA */}
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
-                  8-15. Valoració de Mercat i Matriu de Rendibilitat
+                  8-15. Valoració de mercat i matriu de rendibilitat
                 </span>
 
                 {/* 3 Valuation references */}
@@ -435,7 +435,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                 {/* Costs Breakdown */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800">
-                    <span className="text-[10px] text-slate-400 block">9. Cost de Compra</span>
+                    <span className="text-[10px] text-slate-400 block">9. Cost de compra</span>
                     <span className="font-mono font-bold text-slate-900 dark:text-white">{opportunity.askingPrice} €</span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800">
@@ -463,19 +463,19 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                 {/* Final Metrics: Margen, ROI, Precio Máx Oferta */}
                 <div className="grid grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-center">
                   <div>
-                    <span className="text-[10px] text-emerald-600 font-bold block">13. Marge Net</span>
+                    <span className="text-[10px] text-emerald-600 font-bold block">13. Marge net</span>
                     <strong className="text-base font-mono text-emerald-600 dark:text-emerald-400">
                       {isAnalyzed && opportunity.potentialNetMargin !== undefined ? `+${opportunity.potentialNetMargin} €` : '—'}
                     </strong>
                   </div>
                   <div>
-                    <span className="text-[10px] text-emerald-600 font-bold block">14. ROI Estimant</span>
+                    <span className="text-[10px] text-emerald-600 font-bold block">14. ROI estimat</span>
                     <strong className="text-base font-mono text-emerald-600 dark:text-emerald-400">
                       {isAnalyzed && opportunity.estimatedROI !== undefined ? `+${opportunity.estimatedROI}%` : '—'}
                     </strong>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 block font-semibold">15. Preu Màx. Oferta</span>
+                    <span className="text-[10px] text-slate-400 block font-semibold">15. Preu màx. d'oferta</span>
                     <strong className="text-base font-mono text-amber-600 dark:text-amber-400">
                       {maxRecommendedOffer !== undefined ? `${maxRecommendedOffer} €` : '—'}
                     </strong>
@@ -486,7 +486,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
               {/* 16-18: Risc, Confiança i Raons de Mispricing */}
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 block">
-                  16-18. Diagnòstic de Mispricing i Veredicte
+                  16-18. Diagnòstic de mispricing i veredicte
                 </span>
                 <p className="text-xs text-slate-600 dark:text-slate-300">
                   {opportunity.opportunityReason}
@@ -513,34 +513,34 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
               <div className="p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 text-xs text-blue-900 dark:text-blue-300 flex items-start gap-2">
                 <Info className="w-4 h-4 shrink-0 text-blue-600 mt-0.5" />
                 <div>
-                  <strong>Dades Reals d'Origen del Proveïdor:</strong> Aquestes dades provenen directament de la publicació original i NO han estat modificades ni sobrescrites per la intel·ligència artificial.
+                  <strong>Dades reals d'origen del proveïdor:</strong> Aquestes dades provenen directament de la publicació original i NO han estat modificades ni sobrescrites per la intel·ligència artificial.
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Proveïdor Font</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Proveïdor font</span>
                   <div className="text-sm font-bold text-slate-900 dark:text-white">
                     {opportunity.provider ? opportunity.provider.toUpperCase() : opportunity.source}
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">ID de l'Anunci Original</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">ID de l'anunci original</span>
                   <div className="text-sm font-mono font-bold text-slate-900 dark:text-white">
                     {opportunity.listing_id || opportunity.id}
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Preu Demanat Original</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Preu demanat original</span>
                   <div className="text-base font-mono font-bold text-slate-900 dark:text-white">
                     {opportunity.askingPrice} {opportunity.currency || 'EUR'}
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Ubicació Indicada</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Ubicació indicada</span>
                   <div className="text-sm font-bold text-slate-900 dark:text-white">
                     {opportunity.location || `${opportunity.city || ''} (${opportunity.postal_code || ''})`}
                   </div>
@@ -548,7 +548,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
               </div>
 
               <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
-                <span className="text-[10px] font-bold text-slate-400 uppercase">Enllaç Exacte de la Fitxa</span>
+                <span className="text-[10px] font-bold text-slate-400 uppercase">Enllaç exacte de la fitxa</span>
                 <div>
                   <a
                     href={opportunity.url}
@@ -564,7 +564,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
 
               {opportunity.description && (
                 <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Descripció del Venedor</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Descripció del venedor</span>
                   <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed">
                     {opportunity.description}
                   </p>
@@ -581,7 +581,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1">
                       <FilePlus className="w-3.5 h-3.5 text-blue-500" />
-                      <span>1. Creació Registre</span>
+                      <span>1. Creació del registre</span>
                     </span>
                     <span className="px-1.5 py-0.5 rounded text-[10px] bg-blue-50 dark:bg-blue-950 text-blue-700 font-semibold">
                       Intern
@@ -596,7 +596,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1">
                       <RefreshCw className="w-3.5 h-3.5 text-indigo-500" />
-                      <span>2. Actualització Registre</span>
+                      <span>2. Actualització del registre</span>
                     </span>
                     <span className="px-1.5 py-0.5 rounded text-[10px] bg-indigo-50 dark:bg-indigo-950 text-indigo-700 font-semibold">
                       Intern
@@ -611,7 +611,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>3. Publicació Anunci</span>
+                      <span>3. Publicació de l'anunci</span>
                     </span>
                     <span className="px-1.5 py-0.5 rounded text-[10px] bg-emerald-50 dark:bg-emerald-950 text-emerald-700 font-semibold">
                       Venedor
@@ -628,7 +628,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5 text-amber-500" />
-                      <span>4. Actualització Anunci</span>
+                      <span>4. Actualització de l'anunci</span>
                     </span>
                     <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-50 dark:bg-amber-950 text-amber-700 font-semibold">
                       Venedor
@@ -645,7 +645,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[11px] font-bold text-slate-500 uppercase flex items-center gap-1">
                       <Radio className="w-3.5 h-3.5 text-purple-500" />
-                      <span>5. Data de Detecció pel Radar</span>
+                      <span>5. Data de detecció pel radar</span>
                     </span>
                     <span className="px-1.5 py-0.5 rounded text-[10px] bg-purple-50 dark:bg-purple-950 text-purple-700 font-semibold">
                       Radar
@@ -664,14 +664,14 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                  Cronologia de Canvis Registrats
+                  Cronologia de canvis registrats
                 </span>
                 <button
                   onClick={() => setShowAddHistoryForm(!showAddHistoryForm)}
                   className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition-colors flex items-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Afegir Anotació / Canvi</span>
+                  <span>Afegir anotació o canvi</span>
                 </button>
               </div>
 
@@ -689,10 +689,10 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                         onChange={(e) => setHistoryType(e.target.value as AdChangeHistoryItem['type'])}
                         className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"
                       >
-                        <option value="preu">Canvi de Preu</option>
-                        <option value="descripcio">Canvi de Descripció</option>
-                        <option value="estat">Canvi d'Estat</option>
-                        <option value="revisio">Anotació de Perit</option>
+                        <option value="preu">Canvi de preu</option>
+                        <option value="descripcio">Canvi de descripció</option>
+                        <option value="estat">Canvi d'estat</option>
+                        <option value="revisio">Anotació de perit</option>
                       </select>
                     </div>
                     <div className="sm:col-span-2">
@@ -779,7 +779,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
               className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Afegir a Inventari</span>
+              <span>Afegir a l'inventari</span>
             </button>
 
             <button
@@ -789,7 +789,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
               }}
               className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold transition-colors flex items-center gap-1.5 shadow-sm"
             >
-              <span>Avaluar Oportunitat</span>
+              <span>Avaluar oportunitat</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

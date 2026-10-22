@@ -73,18 +73,30 @@ export async function runApifyActor(
 
     let categories = params.categories;
     if (params.categoriesJson !== undefined) {
-      actorInput.categoriesJson = params.categoriesJson;
+      try {
+        const parsed = JSON.parse(params.categoriesJson);
+        if (Array.isArray(parsed)) {
+          const normalized = parsed.map(cat => ({
+            ...cat,
+            subcategoryIds: Array.isArray(cat.subcategoryIds) && cat.subcategoryIds.length > 0
+              ? cat.subcategoryIds
+              : [24214]
+          }));
+          actorInput.categoriesJson = JSON.stringify(normalized);
+        } else {
+          actorInput.categoriesJson = params.categoriesJson;
+        }
+      } catch {
+        actorInput.categoriesJson = params.categoriesJson;
+      }
     } else {
-      if (!categories && categoryId !== undefined && params.subcategoryIds?.length) {
-        categories = [{
-          alias: 'Categoria seleccionada',
-          categoryId,
-          subcategoryIds: params.subcategoryIds
-        }];
-      }
-      if (!categories?.length) {
-        return { success: false, error: 'Cal seleccionar almenys una subcategoria de Wallapop.' };
-      }
+      const subcategoryIds = params.subcategoryIds?.length ? params.subcategoryIds : [24214];
+      const catId = categoryId ?? 12467;
+      categories = [{
+        alias: 'Categoria seleccionada',
+        categoryId: catId,
+        subcategoryIds
+      }];
       actorInput.categoriesJson = JSON.stringify(categories);
     }
     if (params.keywords?.trim()) actorInput.keywords = params.keywords.trim();

@@ -1215,12 +1215,12 @@ export const SourceManagerView: React.FC<SourceManagerViewProps> = ({
                   className="p-3.5 cursor-pointer hover:text-slate-800 dark:hover:text-white"
                 >
                   <div className="flex items-center gap-1">
-                    <span>Font / Autor / Institució</span>
+                    <span>Font, autor o institució</span>
                     <ArrowUpDown className="w-3 h-3" />
                   </div>
                 </th>
-                <th className="p-3.5">Tipus & Període</th>
-                <th className="p-3.5">URL Verificable Directa</th>
+                <th className="p-3.5">Tipus i període</th>
+                <th className="p-3.5">URL verificable directa</th>
                 <th className="p-3.5">Àmbit</th>
                 <th className="p-3.5">Estat</th>
                 <th className="p-3.5 text-right pr-5">Accions</th>
@@ -1429,7 +1429,7 @@ export const SourceManagerView: React.FC<SourceManagerViewProps> = ({
                 <div className="p-4 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/60">
                   <div className="flex items-center justify-between mb-1">
                     <span className="font-bold text-xs text-amber-800 dark:text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-amber-500" /> FONT DETECTADA & METADADES EXTRETES
+                      <Sparkles className="w-4 h-4 text-amber-500" /> FONT DETECTADA I METADADES EXTRETES
                     </span>
                     <span className="text-[11px] text-slate-500 font-medium">{confidenceSummary}</span>
                   </div>
@@ -1627,7 +1627,7 @@ export const SourceManagerView: React.FC<SourceManagerViewProps> = ({
                 {extractionNotes.length > 0 && (
                   <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700">
                     <span className="text-[10px] font-bold uppercase text-slate-400 block mb-1">
-                      Notes d'extracció & traçabilitat:
+                      Notes d'extracció i traçabilitat:
                     </span>
                     <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-slate-600 dark:text-slate-400">
                       {extractionNotes.map((n, i) => (

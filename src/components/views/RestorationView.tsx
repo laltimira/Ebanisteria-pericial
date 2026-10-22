@@ -63,7 +63,7 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
             <div className="flex items-center gap-2">
               <Wrench className="w-5 h-5 text-amber-500" />
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                Gestor de Restauració & Conservació
+                Gestor de restauració i conservació
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -80,7 +80,7 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              Plans Pas a Pas (1-8)
+              Plans pas a pas (1-8)
             </button>
             <button
               onClick={() => setSubTab('encurs')}
@@ -90,7 +90,7 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              En Curs ({plans.filter((p) => p.status === 'en_curs').length})
+              En curs ({plans.filter((p) => p.status === 'en_curs').length})
             </button>
             <button
               onClick={() => setSubTab('materials')}
@@ -100,7 +100,7 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              Base de Materials ({materials.length})
+              Base de materials ({materials.length})
             </button>
             <button
               onClick={() => setSubTab('costos')}
@@ -110,7 +110,7 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              Anàlisi de Costos
+              Anàlisi de costos
             </button>
           </div>
         </div>
@@ -190,7 +190,7 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
 
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <span className="text-[10px] text-slate-400 block">Hores Previstes</span>
+                      <span className="text-[10px] text-slate-400 block">Hores previstes</span>
                       <span className="font-mono font-bold text-slate-800 dark:text-slate-200 text-xs">
                         {selectedPlan.totalEstimatedHours}h ({selectedPlan.totalEstimatedCost} €)
                       </span>
@@ -203,7 +203,7 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
                   <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs text-amber-900 dark:text-amber-200 space-y-1">
                     <div className="flex items-center gap-1.5 font-bold">
                       <AlertTriangle className="w-4 h-4 text-amber-600" />
-                      <span>Criteris Crítics de Conservació:</span>
+                      <span>Criteris crítics de conservació:</span>
                     </div>
                     <ul className="list-disc pl-5 space-y-0.5 text-[11px]">
                       {selectedPlan.securityWarnings.map((w, i) => (
@@ -216,7 +216,7 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
                 {/* Pas a Pas 1 - 8 */}
                 <div className="space-y-3">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Fases i Procediments d'Intervenció:
+                    Fases i procediments d'intervenció:
                   </h4>
 
                   <div className="space-y-2.5">
@@ -285,7 +285,7 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Catàleg Tècnic de Materials de Conservació
+                Catàleg tècnic de materials de conservació
               </h3>
               <p className="text-xs text-slate-400">
                 Ingredients històrics, dissolvents, adhesius reversibles i segelladors compatibles
@@ -357,7 +357,7 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6">
           <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Balanç Econòmic del Taller de Restauració
+              Balanç econòmic del taller de restauració
             </h3>
             <p className="text-xs text-slate-400">
               Control de desviacions entre hores pressupostades i hores dedicades
@@ -366,19 +366,19 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 block font-bold uppercase">Hores Planificades</span>
+              <span className="text-[10px] text-slate-400 block font-bold uppercase">Hores planificades</span>
               <strong className="text-xl font-mono text-slate-900 dark:text-white">{totalPlannedHours} h</strong>
             </div>
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 block font-bold uppercase">Hores Reals Executades</span>
+              <span className="text-[10px] text-slate-400 block font-bold uppercase">Hores reals executades</span>
               <strong className="text-xl font-mono text-amber-600">{totalActualHours} h</strong>
             </div>
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 block font-bold uppercase">Cost Materials Estimat</span>
+              <span className="text-[10px] text-slate-400 block font-bold uppercase">Cost de materials estimat</span>
               <strong className="text-xl font-mono text-slate-900 dark:text-white">{totalEstimatedCost} €</strong>
             </div>
             <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 block font-bold uppercase">Cost Materials Real</span>
+              <span className="text-[10px] text-slate-400 block font-bold uppercase">Cost de materials real</span>
               <strong className="text-xl font-mono text-emerald-600">{totalActualCost} €</strong>
             </div>
           </div>

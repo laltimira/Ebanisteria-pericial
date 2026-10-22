@@ -155,7 +155,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         >
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Radar Oportunitats
+              Radar d'oportunitats
             </span>
             <span className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
               <Radar className="w-4 h-4" />
@@ -178,7 +178,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         >
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Peces Inventari
+              Peces d'inventari
             </span>
             <span className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
               <Boxes className="w-4 h-4" />
@@ -201,7 +201,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         >
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Valor Inventari
+              Valor d'inventari
             </span>
             <span className="p-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
               <Euro className="w-4 h-4" />
@@ -224,7 +224,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         >
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Benefici Potencial
+              Benefici potencial
             </span>
             <span className="p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
               <TrendingUp className="w-4 h-4" />
@@ -247,7 +247,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                Top Oportunitats de Mercat
+                Top oportunitats de mercat
               </h2>
               <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 font-bold text-[10px]">
                 Score &gt; 70
@@ -329,7 +329,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </strong>
                     </div>
                     <div>
-                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block">Marge Net</span>
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block">Marge net</span>
                       <strong className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
                         {op.isAnalyzed && op.potentialNetMargin !== undefined ? `+${op.potentialNetMargin} €` : '—'}
                       </strong>
@@ -420,7 +420,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-amber-500" />
-                <span>Oportunitats per Categoria de Peça</span>
+                <span>Oportunitats per categoria de peça</span>
               </h3>
               <p className="text-xs text-slate-400">Distribució dels actius detectats al mercat</p>
             </div>
@@ -455,7 +455,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Layers className="w-4 h-4 text-indigo-500" />
-                <span>Distribució per Estil Històric</span>
+                <span>Distribució per estil històric</span>
               </h3>
               <p className="text-xs text-slate-400">Concentració de mercat per corrent artístic</p>
             </div>
@@ -485,12 +485,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* Darreres Avaluacions Realitzades */}
+      {/* Darreres avaluacions realitzades */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Històric d'Avaluacions Recents
+              Històric d'avaluacions recents
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Expedients d'autenticitat, dictàmens pericials i càlcul de rendibilitat

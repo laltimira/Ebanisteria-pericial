@@ -166,7 +166,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
             <div className="flex items-center gap-2">
               <ShoppingBag className="w-5 h-5 text-amber-500" />
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                Mòdul de Venda & Anuncis Multicanal
+                Mòdul de venda i anuncis multicanal
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -183,7 +183,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              Generador d'Anuncis
+              Generador d'anuncis
             </button>
             <button
               onClick={() => setSubTab('calculadora')}
@@ -193,7 +193,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              Calculadora d'Enviament
+              Calculadora d'enviament
             </button>
             <button
               onClick={() => setSubTab('canals')}
@@ -203,7 +203,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
                   : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              Recomanador de Canals
+              Recomanador de canals
             </button>
           </div>
         </div>
@@ -216,7 +216,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
           <div className="lg:col-span-4 space-y-4">
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-3">
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
-                Triar Peça de l'Inventari:
+                Triar peça de l'inventari:
               </label>
 
               <select
@@ -246,7 +246,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
                       <span className="font-semibold text-slate-800 dark:text-slate-200">{piece.style}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Preu Objectiu:</span>
+                      <span className="text-slate-400">Preu objectiu:</span>
                       <span className="font-mono font-bold text-emerald-600">{piece.targetSellingPrice} €</span>
                     </div>
                   </div>
@@ -266,7 +266,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
                   { id: 'ebay', label: 'eBay' },
                   { id: 'etsy', label: 'Etsy' },
                   { id: 'instagram', label: 'Instagram' },
-                  { id: 'ownWeb', label: 'Web Pròpia / Catàleg' }
+                  { id: 'ownWeb', label: 'Web pròpia o catàleg' }
                 ].map((ch) => (
                   <button
                     key={ch.id}
@@ -286,7 +286,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Títol de l'Anunci:
+                    Títol de l'anunci:
                   </span>
                   <button
                     onClick={() => handleCopy(currentContent.title)}
@@ -302,7 +302,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
 
                 <div className="flex items-center justify-between pt-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Cos de l'Anunci (Adaptat al To del Canal):
+                    Cos de l'anunci (adaptat al to del canal):
                   </span>
                   <button
                     onClick={() => handleCopy(currentContent.body)}
@@ -316,7 +316,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5" />
-                        <span>Copiar Anunci Sencer</span>
+                        <span>Copiar anunci sencer</span>
                       </>
                     )}
                   </button>
@@ -337,7 +337,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
           <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Truck className="w-5 h-5 text-amber-500" />
-              <span>Dades de Volum & Embalatge</span>
+              <span>Dades de volum i embalatge</span>
             </h3>
 
             <div className="space-y-3 text-xs">
@@ -372,7 +372,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1">Pes Real Estimatiu (kg)</label>
+                <label className="text-slate-400 block mb-1">Pes real estimatiu (kg)</label>
                 <input
                   type="number"
                   value={shippingWeight}
@@ -412,7 +412,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between">
               <div>
                 <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                  1. Paqueteria Estàndard Reforçada
+                  1. Paqueteria estàndard reforçada
                 </h4>
                 <p className="text-xs text-slate-400">Correos Express / SEUR (24-48h, a peu de carrer)</p>
               </div>
@@ -425,7 +425,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
               <div>
                 <div className="flex items-center gap-2">
                   <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                    2. Paletitzat Protegit (Més Recomanat)
+                    2. Paletitzat protegit (més recomanat)
                   </h4>
                   <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
                     Recomanat
@@ -441,7 +441,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between">
               <div>
                 <h4 className="font-bold text-sm text-slate-900 dark:text-white">
-                  3. Transportista Privat Especialitzat
+                  3. Transportista privat especialitzat
                 </h4>
                 <p className="text-xs text-slate-400">Lliurament amb pujada a domicili, desembalatge i inspecció</p>
               </div>
@@ -457,7 +457,7 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
       {subTab === 'canals' && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            Matriu d'Idoneïtat de Canals de Venda
+            Matriu d'idoneïtat de canals de venda
           </h3>
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
@@ -485,11 +485,11 @@ Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de l
 
             <div className="py-3.5 flex items-center justify-between">
               <div>
-                <strong className="text-slate-900 dark:text-white block">Galeria Privada / Decoradors</strong>
+                <strong className="text-slate-900 dark:text-white block">Galeria privada o decoradors</strong>
                 <span className="text-slate-400">Peces de gamma alta (&gt; 1.000 €). Permet assolir el marge màxim.</span>
               </div>
               <div className="text-right">
-                <span className="text-emerald-600 font-bold block">Marge Màxim</span>
+                <span className="text-emerald-600 font-bold block">Marge màxim</span>
                 <span className="text-slate-400">Velocitat: Lenta</span>
               </div>
             </div>
