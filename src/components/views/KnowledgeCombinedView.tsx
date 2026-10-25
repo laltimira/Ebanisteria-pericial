@@ -36,7 +36,7 @@ export const KnowledgeCombinedView: React.FC<KnowledgeCombinedViewProps> = ({
             <div className="flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-amber-500" />
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                Base de coneixement i jerarquia pericial
+                Base de coneixement i documentació de taller
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
@@ -93,7 +93,7 @@ export const KnowledgeCombinedView: React.FC<KnowledgeCombinedViewProps> = ({
       {subTab === 'estils' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-4 space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block px-1">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block px-1">
               Cronologia estilística:
             </span>
             <div className="space-y-1.5">
@@ -235,7 +235,7 @@ export const KnowledgeCombinedView: React.FC<KnowledgeCombinedViewProps> = ({
               { grade: 'C', name: 'Arxius de subhastes internacionals acreditades', desc: 'Remats verificats en sales com Balclis, Christie\'s, Sotheby\'s, Hôtel Drouot amb número de lot i peritatge previ.' },
               { grade: 'D', name: 'Comparables de galeries d\'antiquari', desc: 'Catàlegs d\'antiquaris de prestigi amb preu de venda al públic documentat.' },
               { grade: 'E', name: 'Portals digitals generals (marketplaces)', desc: 'Wallapop, Todocolección, eBay. S\'ha de tractar com a preu d\'oferta subjecte a negociació, mai com a valor de mercat consolidat.' },
-              { grade: 'F', name: 'Tradició oral o afirmació del venedor', desc: 'Sense valor pericial documental. Només serveix com a pista inicial a contrastar físicament amb la fusta.' }
+              { grade: 'F', name: 'Tradició oral o afirmació del venedor', desc: 'Sense valor documental acreditat. Només serveix com a pista inicial a contrastar físicament amb la fusta.' }
             ].map((f) => (
               <div
                 key={f.grade}

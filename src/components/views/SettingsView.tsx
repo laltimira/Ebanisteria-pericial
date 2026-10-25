@@ -1,20 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Settings,
-  Sliders,
+  User,
+  Palette,
   DollarSign,
-  Shield,
   Download,
   RotateCcw,
   Check,
   Save,
-  Globe,
-  Radar
+  Sun,
+  Moon,
+  Monitor,
+  Wrench,
+  Building,
+  Mail,
+  Phone,
+  MapPin,
+  Sparkles
 } from 'lucide-react';
-import { PlatformSettings } from '../../types/crm.ts';
+import { PlatformSettings, WorkshopProfile, DesignThemeConfig } from '../../types/crm.ts';
 import { Language } from '../../i18n/translations.ts';
-
-interface CategoryNode { id: number; name: string; subcategories?: CategoryNode[] }
 
 interface SettingsViewProps {
   settings: PlatformSettings;
@@ -22,7 +27,6 @@ interface SettingsViewProps {
   onResetData: () => void;
   language: Language;
   onLanguageChange: (lang: Language) => void;
-  onRefreshWallapopCatalog: () => Promise<{ fetchedAt?: string; categories?: CategoryNode[] }>;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -30,58 +34,51 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onSaveSettings,
   onResetData,
   language,
-  onLanguageChange,
-  onRefreshWallapopCatalog
+  onLanguageChange
 }) => {
-  const [localSettings, setLocalSettings] = useState<PlatformSettings>(settings);
+  const [localSettings, setLocalSettings] = useState<PlatformSettings>({
+    ...settings,
+    profile: settings.profile || {
+      workshopName: 'Ebenisteria & Restauració Reviu Mobles',
+      contactName: 'Mestre Artesà',
+      email: 'taller@reviumobles.cat',
+      phone: '+34 932 100 200',
+      city: 'Barcelona (Gràcia)',
+      address: 'Carrer de la Fusta, 14, 08012 Barcelona',
+      specialty: 'Restauració de mobiliari antic i transformació artesanal',
+      defaultHourlyRateEur: 32
+    },
+    themeConfig: settings.themeConfig || {
+      colorMode: settings.darkMode ? 'dark' : 'light',
+      accentColor: 'amber',
+      density: 'comfortable'
+    }
+  });
+
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [wallapopCategories, setWallapopCategories] = useState<CategoryNode[]>([]);
-  const [catalogFetchedAt, setCatalogFetchedAt] = useState<string | null>(null);
-  const [catalogError, setCatalogError] = useState<string | null>(null);
-  const [catalogBusy, setCatalogBusy] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    fetch(`/api/wallapop/categories?language=${language}`).then((response) => response.json()).then((data) => {
-      if (active && Array.isArray(data.categories)) {
-        setWallapopCategories(data.categories);
-        setCatalogFetchedAt(data.fetchedAt || null);
+  const handleProfileChange = (field: keyof WorkshopProfile, value: any) => {
+    setLocalSettings((prev) => ({
+      ...prev,
+      profile: {
+        ...(prev.profile as WorkshopProfile),
+        [field]: value
       }
-    }).catch((error) => { if (active) setCatalogError(error?.message || 'No s’ha pogut carregar el catàleg.'); });
-    return () => { active = false; };
-  }, [language]);
-
-  const toggleVisibleCategory = (id: number) => {
-    const current = localSettings.wallapopVisibleCategoryIds;
-    const collectIds = (node: CategoryNode): number[] => [node.id, ...(node.subcategories || []).flatMap(collectIds)];
-    const findNode = (nodes: CategoryNode[]): CategoryNode | undefined => nodes.find((node) => node.id === id) || nodes.map((node) => findNode(node.subcategories || [])).find(Boolean);
-    const branchIds = findNode(wallapopCategories) ? collectIds(findNode(wallapopCategories)!) : [id];
-    const allIds = (nodes: CategoryNode[]): number[] => nodes.flatMap(collectIds);
-    const effective = current === undefined ? allIds(wallapopCategories) : current;
-    const next = effective.includes(id) ? effective.filter((item) => !branchIds.includes(item)) : [...new Set([...effective, ...branchIds])];
-    setLocalSettings({ ...localSettings, wallapopVisibleCategoryIds: next });
+    }));
   };
 
-  const refreshCatalog = async () => {
-    setCatalogBusy(true);
-    setCatalogError(null);
-    try {
-      const catalog = await onRefreshWallapopCatalog();
-      setWallapopCategories(catalog.categories || []);
-      setCatalogFetchedAt(catalog.fetchedAt || null);
-    } catch (error: any) { setCatalogError(error?.message || 'No s’ha pogut actualitzar el catàleg.'); }
-    finally { setCatalogBusy(false); }
+  const handleThemeChange = (field: keyof DesignThemeConfig, value: any) => {
+    const updatedTheme = {
+      ...(localSettings.themeConfig as DesignThemeConfig),
+      [field]: value
+    };
+    const isDark = value === 'dark' || (value === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    setLocalSettings((prev) => ({
+      ...prev,
+      darkMode: field === 'colorMode' ? (value === 'dark') : prev.darkMode,
+      themeConfig: updatedTheme
+    }));
   };
-
-  const renderCategoryOptions = (nodes: CategoryNode[], depth = 0): React.ReactNode => nodes.map((node) => (
-    <div key={node.id} className="py-1" style={{ paddingLeft: `${depth * 18}px` }}>
-      <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
-        <input type="checkbox" checked={localSettings.wallapopVisibleCategoryIds === undefined || localSettings.wallapopVisibleCategoryIds.includes(node.id)} onChange={() => toggleVisibleCategory(node.id)} />
-        {node.name}
-      </label>
-      {node.subcategories?.length ? renderCategoryOptions(node.subcategories, depth + 1) : null}
-    </div>
-  ));
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,36 +91,53 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(localStorage));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `ebanista-pericial-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    downloadAnchor.setAttribute('download', `reviumobles-backup-${new Date().toISOString().slice(0, 10)}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
   };
 
+  const profile = localSettings.profile || {
+    workshopName: '',
+    contactName: '',
+    email: '',
+    phone: '',
+    city: '',
+    address: '',
+    specialty: '',
+    defaultHourlyRateEur: 32
+  };
+
+  const themeConfig = localSettings.themeConfig || {
+    colorMode: 'light',
+    accentColor: 'amber',
+    density: 'comfortable'
+  };
+
   return (
-    <form onSubmit={handleSave} className="space-y-6">
-      {/* Header */}
+    <form onSubmit={handleSave} className="space-y-6 max-w-6xl mx-auto">
+      {/* Top Header */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs flex items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Settings className="w-5 h-5 text-amber-500" />
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-              Configuració de la plataforma
+              Configuració del Taller i Plataforma
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Ajusta els criteris de l'Opportunity Score, llindars financers de rendibilitat i fonts de rastreig
+            Gestiona les dades del teu taller, la tarifa horària, el tema visual i els paràmetres de rendibilitat
           </p>
         </div>
 
         <button
           type="submit"
-          className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs rounded-xl shadow-2xs flex items-center gap-1.5 transition-colors"
+          className="px-4.5 py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold text-xs rounded-xl shadow-xs flex items-center gap-2 transition-all hover:bg-black dark:hover:bg-slate-100 cursor-pointer"
         >
           {savedSuccess ? (
             <>
-              <Check className="w-4 h-4 text-emerald-950" />
-              <span>Guardat!</span>
+              <Check className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
+              <span>Guardat correctament!</span>
             </>
           ) : (
             <>
@@ -134,31 +148,300 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </button>
       </div>
 
-      {/* Grid Settings */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-12 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Catàleg de categories de Wallapop</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Selecciona les categories i subcategories que vols veure als filtres del Radar. Les categories actuals es mostren totes mentre no canviïs aquesta configuració.</p>
-              {catalogFetchedAt && <p className="text-[11px] text-slate-400 mt-1">Actualitzat: {new Date(catalogFetchedAt).toLocaleString(language === 'ca' ? 'ca-ES' : language === 'es' ? 'es-ES' : 'en-GB')}</p>}
+        {/* 1. SECCIÓ PERFIL DEL TALLER */}
+        <div className="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-5">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <Building className="w-4 h-4" />
             </div>
-            <button type="button" onClick={refreshCatalog} disabled={catalogBusy} className="px-3 py-2 rounded-lg bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-semibold disabled:opacity-50">{catalogBusy ? 'Actualitzant…' : 'Actualitzar catàleg'}</button>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Perfil del Taller i Artesà
+              </h3>
+              <p className="text-[11px] text-slate-400">
+                Informació visible a la documentació, anuncis i càlculs d'hores
+              </p>
+            </div>
           </div>
-          {catalogError && <p className="text-xs text-rose-600">{catalogError}</p>}
-          <div className="max-h-72 overflow-auto rounded-lg border border-slate-100 dark:border-slate-800 p-3">{renderCategoryOptions(wallapopCategories)}</div>
-        </div>
-        {/* Left: Financial Goals */}
-        <div className="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <DollarSign className="w-4 h-4 text-emerald-500" />
-            <span>Objectius financers d'inversió</span>
-          </h3>
 
-          <div className="space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-4 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="text-slate-400 block mb-1 font-semibold">
+                <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-1">
+                  Nom del Taller / Negoci
+                </label>
+                <input
+                  type="text"
+                  value={profile.workshopName}
+                  onChange={(e) => handleProfileChange('workshopName', e.target.value)}
+                  placeholder="Ex: Taller Reviu Mobles"
+                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-1">
+                  Nom del Responsable / Mestre
+                </label>
+                <input
+                  type="text"
+                  value={profile.contactName}
+                  onChange={(e) => handleProfileChange('contactName', e.target.value)}
+                  placeholder="Ex: Mestre Joan"
+                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-1 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Correu electrònic</span>
+                </label>
+                <input
+                  type="email"
+                  value={profile.email}
+                  onChange={(e) => handleProfileChange('email', e.target.value)}
+                  placeholder="taller@exemple.cat"
+                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-1 flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Telèfon de contacte</span>
+                </label>
+                <input
+                  type="tel"
+                  value={profile.phone}
+                  onChange={(e) => handleProfileChange('phone', e.target.value)}
+                  placeholder="+34 600 000 000"
+                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-1 flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Població / Ubicació</span>
+                </label>
+                <input
+                  type="text"
+                  value={profile.city}
+                  onChange={(e) => handleProfileChange('city', e.target.value)}
+                  placeholder="Barcelona, Girona, Manresa..."
+                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-1">
+                  Adreça del taller (per a recollides)
+                </label>
+                <input
+                  type="text"
+                  value={profile.address || ''}
+                  onChange={(e) => handleProfileChange('address', e.target.value)}
+                  placeholder="Carrer, número, barri..."
+                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-1">
+                Especialitat del taller
+              </label>
+              <input
+                type="text"
+                value={profile.specialty}
+                onChange={(e) => handleProfileChange('specialty', e.target.value)}
+                placeholder="Ex: Restauració conservadora, Upcycling, Fusteria clàssica..."
+                className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white"
+              />
+            </div>
+
+            {/* Tarifa horària base de taller */}
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div className="flex items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <span className="font-bold text-slate-900 dark:text-white block text-xs">
+                    Preu hora de mà d'obra de taller (€/h)
+                  </span>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Tarifa horària per defecte aplicada al càlcul de costos de restauració i viabilitat econòmica
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <input
+                    type="number"
+                    min="10"
+                    max="200"
+                    step="1"
+                    value={profile.defaultHourlyRateEur}
+                    onChange={(e) => handleProfileChange('defaultHourlyRateEur', Math.max(1, Number(e.target.value)))}
+                    className="w-20 px-3 py-1.5 text-right font-mono font-bold text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-slate-900 dark:text-white shadow-2xs focus:border-slate-900 dark:focus:border-white focus:outline-none"
+                  />
+                  <span className="font-bold text-slate-600 dark:text-slate-300 text-xs">€ / h</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 2. SECCIÓ TEMA I DISSENY VISUAL */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-5">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                <Palette className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Tema i Disseny Visual
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Personalitza l'aspecte gràfic de l'aplicació
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              {/* Mode de color */}
+              <div>
+                <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-2">
+                  Mode de pantalla
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleThemeChange('colorMode', 'light')}
+                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1.5 cursor-pointer ${
+                      themeConfig.colorMode === 'light'
+                        ? 'border-amber-500 bg-amber-50/60 dark:bg-amber-950/30 text-amber-950 dark:text-amber-200 font-bold ring-2 ring-amber-500/20'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    <Sun className="w-4 h-4 text-amber-500" />
+                    <span className="text-[11px]">Clar</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleThemeChange('colorMode', 'dark')}
+                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1.5 cursor-pointer ${
+                      themeConfig.colorMode === 'dark'
+                        ? 'border-amber-500 bg-amber-50/60 dark:bg-amber-950/30 text-amber-950 dark:text-amber-200 font-bold ring-2 ring-amber-500/20'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    <Moon className="w-4 h-4 text-slate-700 dark:text-slate-200" />
+                    <span className="text-[11px]">Fosc</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleThemeChange('colorMode', 'system')}
+                    className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center gap-1.5 cursor-pointer ${
+                      themeConfig.colorMode === 'system'
+                        ? 'border-amber-500 bg-amber-50/60 dark:bg-amber-950/30 text-amber-950 dark:text-amber-200 font-bold ring-2 ring-amber-500/20'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    <Monitor className="w-4 h-4 text-indigo-500" />
+                    <span className="text-[11px]">Automàtic</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Paleta d'accent */}
+              <div>
+                <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-2">
+                  Paleta d'accent del taller
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { id: 'amber' as const, name: 'Àmbar Fusta Noble', bg: 'bg-amber-500' },
+                    { id: 'slate' as const, name: 'Negre Ebenisteria', bg: 'bg-slate-900 dark:bg-slate-200' },
+                    { id: 'emerald' as const, name: 'Maragda Artesana', bg: 'bg-emerald-600' },
+                    { id: 'indigo' as const, name: 'Safir Nòrdic', bg: 'bg-indigo-600' }
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleThemeChange('accentColor', p.id)}
+                      className={`p-2.5 rounded-xl border text-left transition-all flex items-center gap-2.5 cursor-pointer ${
+                        themeConfig.accentColor === p.id
+                          ? 'border-slate-900 dark:border-white bg-slate-100/80 dark:bg-slate-800 font-bold text-slate-900 dark:text-white'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className={`w-3.5 h-3.5 rounded-full ${p.bg} shrink-0`} />
+                      <span className="text-[11px] truncate">{p.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Idioma */}
+              <div>
+                <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-2">
+                  Idioma de la interfície
+                </label>
+                <div className="flex rounded-xl border border-slate-200 dark:border-slate-700 p-1 bg-slate-50 dark:bg-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => onLanguageChange('ca')}
+                    className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                      language === 'ca'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                    }`}
+                  >
+                    Català
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onLanguageChange('es')}
+                    className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                      language === 'es'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                    }`}
+                  >
+                    Español
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onLanguageChange('en')}
+                    className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                      language === 'en'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                    }`}
+                  >
+                    English
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Objectius financers i Còpies de Seguretat */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <DollarSign className="w-4 h-4 text-emerald-500" />
+              <span>Objectius de rendibilitat</span>
+            </h3>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="text-slate-500 dark:text-slate-400 block mb-1">
                   Marge Net Objectiu (%)
                 </label>
                 <input
@@ -167,12 +450,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   onChange={(e) =>
                     setLocalSettings({ ...localSettings, targetNetMarginPercent: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono font-bold"
+                  className="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono font-bold"
                 />
               </div>
 
               <div>
-                <label className="text-slate-400 block mb-1 font-semibold">
+                <label className="text-slate-500 dark:text-slate-400 block mb-1">
                   ROI Mínim Desitjat (%)
                 </label>
                 <input
@@ -181,149 +464,32 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   onChange={(e) =>
                     setLocalSettings({ ...localSettings, minTargetROI: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono font-bold"
+                  className="w-full px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono font-bold"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-slate-400 block mb-1 font-semibold">
-                  Límit Compra per Defecte (€)
-                </label>
-                <input
-                  type="number"
-                  value={localSettings.maxPurchaseBudgetDefault}
-                  onChange={(e) =>
-                    setLocalSettings({ ...localSettings, maxPurchaseBudgetDefault: Number(e.target.value) })
-                  }
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-400 block mb-1 font-semibold">
-                  Pressupost de taller estàndard (€)
-                </label>
-                <input
-                  type="number"
-                  value={localSettings.maxRestorationCostDefault}
-                  onChange={(e) =>
-                    setLocalSettings({ ...localSettings, maxRestorationCostDefault: Number(e.target.value) })
-                  }
-                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Opportunity Score Algorithm Weights */}
-        <div className="lg:col-span-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Sliders className="w-4 h-4 text-amber-500" />
-            <span>Ponderació de l'Opportunity Score (Total: 100 punts)</span>
-          </h3>
-
-          <div className="space-y-2.5 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-600 dark:text-slate-300">Diferencial econòmic (marge/preu)</span>
-              <span className="font-mono font-bold">{localSettings.opportunityWeights.economicDifferential} pts</span>
-            </div>
-            <input
-              type="range"
-              min="10"
-              max="40"
-              value={localSettings.opportunityWeights.economicDifferential}
-              onChange={(e) =>
-                setLocalSettings({
-                  ...localSettings,
-                  opportunityWeights: {
-                    ...localSettings.opportunityWeights,
-                    economicDifferential: Number(e.target.value)
-                  }
-                })
-              }
-              className="w-full accent-amber-500"
-            />
-
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-slate-600 dark:text-slate-300">Índex de confiança en la datació</span>
-              <span className="font-mono font-bold">{localSettings.opportunityWeights.confidence} pts</span>
-            </div>
-            <input
-              type="range"
-              min="10"
-              max="30"
-              value={localSettings.opportunityWeights.confidence}
-              onChange={(e) =>
-                setLocalSettings({
-                  ...localSettings,
-                  opportunityWeights: {
-                    ...localSettings.opportunityWeights,
-                    confidence: Number(e.target.value)
-                  }
-                })
-              }
-              className="w-full accent-amber-500"
-            />
-
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-slate-600 dark:text-slate-300">Coherència d'autenticitat i marques</span>
-              <span className="font-mono font-bold">{localSettings.opportunityWeights.authenticityCoherence} pts</span>
-            </div>
-            <input
-              type="range"
-              min="5"
-              max="25"
-              value={localSettings.opportunityWeights.authenticityCoherence}
-              onChange={(e) =>
-                setLocalSettings({
-                  ...localSettings,
-                  opportunityWeights: {
-                    ...localSettings.opportunityWeights,
-                    authenticityCoherence: Number(e.target.value)
-                  }
-                })
-              }
-              className="w-full accent-amber-500"
-            />
-          </div>
-        </div>
-
-        {/* Bottom: Sources & Data Reset */}
-        <div className="lg:col-span-12 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Còpia de seguretat i dades de prova
-              </h3>
-              <p className="text-xs text-slate-400">
-                Pots descarregar les teves dades o tornar a carregar les dades de demostració del taller
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={handleExportBackup}
-                className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5"
+                className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Descarregar còpia de seguretat</span>
+                <span>Còpia de seguretat</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => {
-                  if (confirm('Vols restablir les dades inicials de prova? Es sobreescriuran els canvis locals.')) {
+                  if (confirm('Vols restablir les dades inicials? Es sobreescriuran els canvis locals.')) {
                     onResetData();
                   }
                 }}
-                className="px-3 py-1.5 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 rounded-xl text-xs font-semibold flex items-center gap-1.5"
+                className="px-3 py-1.5 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Restablir Dades Demo</span>
+                <span>Restablir Dades</span>
               </button>
             </div>
           </div>

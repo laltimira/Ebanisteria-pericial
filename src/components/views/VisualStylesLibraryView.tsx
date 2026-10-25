@@ -341,7 +341,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
         {/* Left Column: Styles List */}
         <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-3 shadow-xs space-y-2 max-h-[820px] overflow-y-auto">
           <div className="px-3 py-2 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Estils registrats ({filteredStyles.length})
             </span>
           </div>
@@ -356,7 +356,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                   onClick={() => setSelectedStyle(st)}
                   className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                     isSelected
-                      ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/80 text-amber-950 dark:text-amber-200 shadow-2xs'
+                      ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold shadow-xs'
                       : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
                   }`}
                 >
@@ -419,8 +419,8 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
               {/* Visual Gallery with Full Provenance (CRITICAL REQUIREMENT) */}
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                    <ImageIcon className="w-4 h-4 text-amber-500" />
+                  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                    <ImageIcon className="w-4 h-4 text-slate-400" />
                     <span>Galeria visual de referència amb procedència institucional</span>
                   </h4>
                   <span className="text-[11px] text-slate-400">
@@ -521,7 +521,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 {/* Characteristics */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2">
-                  <strong className="text-slate-900 dark:text-white block font-bold text-xs uppercase tracking-wider">
+                  <strong className="text-slate-900 dark:text-white block font-bold text-xs">
                     Trets i característiques clau:
                   </strong>
                   <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
@@ -533,7 +533,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
                 {/* Materials & Typologies */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2">
-                  <strong className="text-slate-900 dark:text-white block font-bold text-xs uppercase tracking-wider">
+                  <strong className="text-slate-900 dark:text-white block font-bold text-xs">
                     Materials i fustes habituals:
                   </strong>
                   <div className="flex flex-wrap gap-1.5">
@@ -547,7 +547,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                     ))}
                   </div>
 
-                  <strong className="text-slate-900 dark:text-white block font-bold text-xs uppercase tracking-wider pt-2">
+                  <strong className="text-slate-900 dark:text-white block font-bold text-xs pt-2">
                     Tipologies representatives:
                   </strong>
                   <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
@@ -559,7 +559,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
                 {/* Elements Constructius & Decoratius */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2">
-                  <strong className="text-slate-900 dark:text-white block font-bold text-xs uppercase tracking-wider">
+                  <strong className="text-slate-900 dark:text-white block font-bold text-xs">
                     Elements constructius d'ebanisteria:
                   </strong>
                   <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
@@ -571,7 +571,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
                 {/* Elements Decoratius */}
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2">
-                  <strong className="text-slate-900 dark:text-white block font-bold text-xs uppercase tracking-wider">
+                  <strong className="text-slate-900 dark:text-white block font-bold text-xs">
                     Elements decoratius i ferratges:
                   </strong>
                   <ul className="list-disc pl-4 space-y-1 text-slate-600 dark:text-slate-300">
@@ -584,17 +584,18 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
 
               {/* Differences with similar styles */}
               {selectedStyle.differencesWithSimilarStyles && selectedStyle.differencesWithSimilarStyles.length > 0 && (
-                <div className="p-4 rounded-2xl border border-amber-200/90 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/20 space-y-2 text-xs">
-                  <strong className="text-amber-900 dark:text-amber-300 block font-bold uppercase tracking-wider">
-                    Diferències Diagnòstiques Respecte a Estils Similars:
+                <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 space-y-2 text-xs">
+                  <strong className="text-slate-900 dark:text-white flex items-center gap-2 font-bold text-xs">
+                    <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-white" />
+                    <span>Diferències diagnòstiques respecte a estils similars:</span>
                   </strong>
                   <div className="space-y-2">
                     {selectedStyle.differencesWithSimilarStyles.map((diff, i) => (
-                      <div key={i} className="p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/60 border border-amber-200/60 dark:border-amber-900/40 space-y-0.5">
+                      <div key={i} className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-0.5">
                         <strong className="text-slate-900 dark:text-white font-bold block">
                           Comparat amb {diff.otherStyle}:
                         </strong>
-                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                           {diff.keyDifferences}
                         </p>
                       </div>
@@ -606,8 +607,8 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
               {/* Reference Sources linked */}
               {selectedStyle.sources && selectedStyle.sources.length > 0 && (
                 <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                  <strong className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
-                    Fonts Documentals i Bibliogràfiques de l'Estil:
+                  <strong className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
+                    Fonts documentals i bibliogràfiques de l'estil:
                   </strong>
                   <div className="space-y-1.5">
                     {selectedStyle.sources.map((src) => (
@@ -658,7 +659,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
                 <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400">
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     Fitxa d'auditoria d'imatge patrimonial
                   </span>
                   {activeImageModal.verificationStatus === 'verificat' ? (
@@ -782,7 +783,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
             <div className="p-4 sm:p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-emerald-500" />
                     <span>Auditoria dels 7 criteris de validació</span>
                   </h4>
@@ -942,7 +943,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
             {/* Modal Footer */}
             <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
               <span className="text-[11px] text-slate-400">
-                Consulta pericial auditada el {activeImageModal.queryDate}
+                Consulta tècnica registrada el {activeImageModal.queryDate}
               </span>
               <button
                 onClick={() => setActiveImageModal(null)}

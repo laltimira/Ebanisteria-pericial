@@ -40,7 +40,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {t.appName}
               </span>
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Inversió i compravenda
+                Restauració i upcycling
               </span>
             </div>
             <p className="text-xs text-slate-500 font-normal">

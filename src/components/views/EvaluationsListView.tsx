@@ -13,11 +13,52 @@ import {
   List,
   ArrowUpDown,
   X,
-  AlertTriangle
+  AlertTriangle,
+  Plus,
+  Wrench,
+  MapPin,
+  User,
+  Image as ImageIcon,
+  Upload,
+  Link as LinkIcon,
+  Tag
 } from 'lucide-react';
 import { AppraisalDossier } from '../../types/peritaje.ts';
 import { WatchlistItem } from '../../types/crm.ts';
 import { Language } from '../../i18n/translations.ts';
+import { optimizeImageForAnalysis } from '../../utils/imageOptimizer.ts';
+
+function parseUrlDetails(urlStr: string): {
+  source: string;
+  suggestedTitle: string;
+} {
+  try {
+    const parsed = new URL(urlStr);
+    const host = parsed.hostname.toLowerCase();
+    let source = 'Web externa';
+    if (host.includes('wallapop')) source = 'Wallapop';
+    else if (host.includes('todocoleccion')) source = 'Todocolección';
+    else if (host.includes('ebay')) source = 'eBay';
+    else if (host.includes('milanuncios')) source = 'Milanuncios';
+    else if (host.includes('etsy')) source = 'Etsy';
+    else if (host.includes('anticuario') || host.includes('antic')) source = 'Antiquari';
+    else source = host.replace(/^www\./, '');
+
+    const pathParts = parsed.pathname.split('/').filter(Boolean);
+    let slug = pathParts[pathParts.length - 1] || '';
+    if (/^\d+$/.test(slug) && pathParts.length > 1) {
+      slug = pathParts[pathParts.length - 2];
+    }
+    slug = slug.replace(/-\d+$/, '').replace(/[-_]+/g, ' ').trim();
+    const suggestedTitle = slug
+      ? slug.charAt(0).toUpperCase() + slug.slice(1)
+      : '';
+
+    return { source, suggestedTitle };
+  } catch {
+    return { source: 'Web externa', suggestedTitle: '' };
+  }
+}
 
 interface PiecePhoto {
   url: string;
@@ -368,6 +409,8 @@ interface EvaluationsListViewProps {
   onClearAllEvaluations?: () => void;
   onStartNewEvaluation?: () => void;
   onRemoveWatchlist: (id: string) => void;
+  onAddWatchlistItem?: (item: WatchlistItem) => void;
+  onEvaluateWatchlistItem?: (item: WatchlistItem) => void;
   onOpenSampleCases?: () => void;
   language: Language;
   activeSection: 'historic' | 'watchlist';
@@ -391,6 +434,8 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
   onClearAllEvaluations,
   onStartNewEvaluation,
   onRemoveWatchlist,
+  onAddWatchlistItem,
+  onEvaluateWatchlistItem,
   onOpenSampleCases,
   activeSection
 }) => {
@@ -399,6 +444,95 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
   const [viewMode, setViewMode] = useState<'cards' | 'list'>('cards');
   const [dossierToDelete, setDossierToDelete] = useState<AppraisalDossier | null>(null);
   const [showClearAllModal, setShowClearAllModal] = useState<boolean>(false);
+
+  // URL registration modal state
+  const [isAddUrlModalOpen, setIsAddUrlModalOpen] = useState(false);
+  const [urlInput, setUrlInput] = useState('');
+  const [titleInput, setTitleInput] = useState('');
+  const [priceInput, setPriceInput] = useState<number | ''>('');
+  const [sourceInput, setSourceInput] = useState('');
+  const [imageUrlInput, setImageUrlInput] = useState('');
+  const [categoryInput, setCategoryInput] = useState('Còmoda / Xifonier');
+  const [styleInput, setStyleInput] = useState('Artesanal clàssic');
+  const [periodInput, setPeriodInput] = useState('');
+  const [locationInput, setLocationInput] = useState('');
+  const [sellerInput, setSellerInput] = useState('');
+  const [conditionInput, setConditionInput] = useState('');
+  const [notesInput, setNotesInput] = useState('');
+  const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
+
+  const handleUrlChange = (val: string) => {
+    setUrlInput(val);
+    if (val.trim()) {
+      const { source, suggestedTitle } = parseUrlDetails(val.trim());
+      setSourceInput(source);
+      if (!titleInput && suggestedTitle) {
+        setTitleInput(suggestedTitle);
+      }
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsProcessingPhoto(true);
+    try {
+      const optimized = await optimizeImageForAnalysis(file);
+      setImageUrlInput(optimized.dataUrl);
+    } catch (err) {
+      console.error('Error processing photo:', err);
+    } finally {
+      setIsProcessingPhoto(false);
+    }
+  };
+
+  const handleSaveUrlItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!titleInput.trim() || !urlInput.trim() || priceInput === '') return;
+
+    const numPrice = Number(priceInput) || 0;
+    const nowStr = new Date().toLocaleDateString('ca-ES');
+    const { source: detectedSource } = parseUrlDetails(urlInput.trim());
+
+    const newItem: WatchlistItem = {
+      id: `watch-url-${Date.now()}`,
+      title: titleInput.trim(),
+      source: sourceInput.trim() || detectedSource,
+      url: urlInput.trim(),
+      imageUrl: imageUrlInput.trim() || 'https://images.unsplash.com/photo-1538688525198-9b88f6f53126?auto=format&fit=crop&w=800&q=80',
+      initialPrice: numPrice,
+      currentPrice: numPrice,
+      firstDetectedDate: nowStr,
+      lastCheckedDate: 'Avui',
+      priceHistory: [{ date: nowStr, price: numPrice }],
+      score: 85,
+      probableValue: Math.round(numPrice * 1.5),
+      alerts: [],
+      category: categoryInput.trim() || undefined,
+      style: styleInput.trim() || undefined,
+      period: periodInput.trim() || undefined,
+      location: locationInput.trim() || undefined,
+      sellerName: sellerInput.trim() || undefined,
+      conditionDescription: conditionInput.trim() || undefined,
+      notes: notesInput.trim() || undefined
+    };
+
+    if (onAddWatchlistItem) {
+      onAddWatchlistItem(newItem);
+    }
+
+    setIsAddUrlModalOpen(false);
+    setUrlInput('');
+    setTitleInput('');
+    setPriceInput('');
+    setSourceInput('');
+    setImageUrlInput('');
+    setPeriodInput('');
+    setLocationInput('');
+    setSellerInput('');
+    setConditionInput('');
+    setNotesInput('');
+  };
 
   const handleConfirmDeleteSingle = () => {
     if (dossierToDelete && onDeleteEvaluation) {
@@ -500,14 +634,14 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
             )}
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
               {activeSection === 'historic'
-                ? "Històric d'anàlisis"
-                : 'Peces en seguiment (Watchlist)'}
+                ? "Els teus mobles registrats"
+                : 'Mobles preferits (Watchlist)'}
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
             {activeSection === 'historic'
-              ? "Arxiu pericial de peces analitzades, valoracions d'inversió i dictàmens tècnics"
-              : 'Peces guardades des del radar de mercat per fer seguiment de preu i evolució'}
+              ? "Guies de restauració, diagnòstics i projectes que has guardat"
+              : 'Troballes guardades des del radar de mercat per fer seguiment de preu i evolució'}
           </p>
         </div>
 
@@ -520,6 +654,17 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
           >
             <Trash2 className="w-4 h-4" />
             <span>Esborrar totes les avaluacions</span>
+          </button>
+        )}
+
+        {activeSection === 'watchlist' && (
+          <button
+            type="button"
+            onClick={() => setIsAddUrlModalOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-xs self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Afegir moble per URL</span>
           </button>
         )}
       </div>
@@ -624,7 +769,7 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
                   No hi ha cap avaluació a l'històric
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  S'han suprimit totes les avaluacions i comparacions prèvies. Pots realitzar una nova anàlisi pericial de moble antic quan vulguis.
+                  S'han suprimit totes les avaluacions i comparacions prèvies. Pots començar un nou estudi de moble o projecte de taller quan vulguis.
                 </p>
               </div>
               <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
@@ -670,7 +815,7 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400">
                       <th className="py-3 px-3 w-16">Foto</th>
                       <th className="py-3 px-3">Peça i expedient</th>
                       <th className="py-3 px-3 hidden md:table-cell">Estil i període</th>
@@ -709,53 +854,134 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
                 : "Cap peça en seguiment coincideix amb la cerca."}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {filteredWatchlist.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs flex flex-col justify-between"
+                  className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between group"
                 >
                   <div>
-                    <div className="aspect-video w-full overflow-hidden bg-slate-100">
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="p-4 space-y-2">
-                      <div className="flex justify-between text-xs text-slate-400">
-                        <span>{item.source}</span>
-                        <span className="font-mono">{item.currentPrice} €</span>
+                    {/* Fotografia amb insígnia d'origen i preu */}
+                    <div className="h-48 w-full overflow-hidden bg-slate-100 dark:bg-slate-800 relative select-none">
+                      {item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-1.5">
+                          <ImageIcon className="w-8 h-8 opacity-40" />
+                          <span className="text-[11px]">Sense fotografia</span>
+                        </div>
+                      )}
+
+                      {/* Insígnia d'Origen (Wallapop, Todocolección, eBay, etc.) */}
+                      <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-slate-900/85 text-white font-medium text-[11px] backdrop-blur-xs shadow-xs flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        <span>{item.source || 'Web externa'}</span>
                       </div>
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-1">
+
+                      {/* Insígnia de Preu */}
+                      <div className="absolute top-2.5 right-2.5 px-3 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-white font-mono font-bold text-xs shadow-xs border border-slate-200/60 dark:border-slate-700">
+                        {item.currentPrice || item.initialPrice} €
+                      </div>
+                    </div>
+
+                    {/* Cos de la targeta resum */}
+                    <div className="p-4 space-y-2.5">
+                      <h4 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-2 leading-snug">
                         {item.title}
                       </h4>
+
+                      {/* Metadades rellevants extretes */}
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        {item.category && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium">
+                            {item.category}
+                          </span>
+                        )}
+                        {item.style && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                            {item.style}
+                          </span>
+                        )}
+                        {item.period && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono text-[10px]">
+                            {item.period}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Ubicació i venedor */}
+                      {(item.location || item.sellerName) && (
+                        <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
+                          {item.location && (
+                            <span className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-slate-400" />
+                              <span className="truncate max-w-[130px]">{item.location}</span>
+                            </span>
+                          )}
+                          {item.sellerName && (
+                            <span className="flex items-center gap-1">
+                              <User className="w-3 h-3 text-slate-400" />
+                              <span className="truncate max-w-[130px]">{item.sellerName}</span>
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Notes / Estat */}
+                      {(item.conditionDescription || item.notes) && (
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 italic pt-0.5">
+                          "{item.conditionDescription || item.notes}"
+                        </p>
+                      )}
+
+                      {/* Alerta de preu */}
                       {item.alerts && item.alerts.length > 0 && (
-                        <div className="p-2 rounded bg-amber-50 dark:bg-amber-950/40 text-[11px] text-amber-800 dark:text-amber-200">
+                        <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-200 font-medium">
                           {item.alerts.join(' • ')}
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div className="p-4 pt-0 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  {/* Barra inferior d'accions */}
+                  <div className="p-3.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                     <button
+                      type="button"
                       onClick={() => onRemoveWatchlist(item.id)}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg cursor-pointer transition-colors"
+                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl cursor-pointer transition-colors"
                       title="Eliminar de la watchlist"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer hover:bg-slate-800 transition-colors"
-                    >
-                      <span>Veure anunci</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+
+                    <div className="flex items-center gap-1.5">
+                      {onEvaluateWatchlistItem && (
+                        <button
+                          type="button"
+                          onClick={() => onEvaluateWatchlistItem(item)}
+                          className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+                          title="Obre el peritatge d'aquest moble al taller"
+                        >
+                          <Wrench className="w-3.5 h-3.5" />
+                          <span>Avaluar al taller</span>
+                        </button>
+                      )}
+
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-3 py-1.5 bg-slate-900 hover:bg-black text-white rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs"
+                        title="Obrir l'anunci a la web original"
+                      >
+                        <span>Veure anunci</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -779,7 +1005,7 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
                     Eliminar peça de l'històric
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Expedient pericial d'anàlisi
+                    Guia i registre del moble
                   </p>
                 </div>
               </div>
@@ -899,6 +1125,292 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
                 <span>Esborrar-ho tot definitivament</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL PER DONAR D'ALTA MOBLES PER URL */}
+      {isAddUrlModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-6">
+            {/* Header */}
+            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3 bg-slate-50/50 dark:bg-slate-800/40">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 flex items-center justify-center shrink-0">
+                  <LinkIcon className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
+                    Donar d'alta moble per URL
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Enganxa l'enllaç de Wallapop, Todocolección, eBay, Milanuncios o qualsevol web
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddUrlModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Form Body */}
+            <form onSubmit={handleSaveUrlItem}>
+              <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
+                {/* 1. URL */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Enllaç web de l'anunci (URL) *
+                  </label>
+                  <div className="relative">
+                    <LinkIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="url"
+                      required
+                      value={urlInput}
+                      onChange={(e) => handleUrlChange(e.target.value)}
+                      placeholder="https://es.wallapop.com/item/... o todocoleccion.net/..."
+                      className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    />
+                  </div>
+                </div>
+
+                {/* 2. Origen detectat & Preu */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Origen / Plataforma *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={sourceInput}
+                      onChange={(e) => setSourceInput(e.target.value)}
+                      placeholder="Wallapop, Todocolección, eBay..."
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Preu anunciat (€) *
+                    </label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="1"
+                      required
+                      value={priceInput}
+                      onChange={(e) => setPriceInput(e.target.value === '' ? '' : Number(e.target.value))}
+                      placeholder="0.00"
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-mono font-bold"
+                    />
+                  </div>
+                </div>
+
+                {/* 3. Títol del moble */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Títol o descripció del moble *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={titleInput}
+                    onChange={(e) => setTitleInput(e.target.value)}
+                    placeholder="ex: Còmoda antiga de noguera amb tapa de marbre"
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium"
+                  />
+                </div>
+
+                {/* 4. Fotografia: URL o Pujada directa */}
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Fotografia del moble (URL o fitxer)
+                  </label>
+
+                  <div className="space-y-2">
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        value={imageUrlInput}
+                        onChange={(e) => setImageUrlInput(e.target.value)}
+                        placeholder="https://... o clica penjar fitxer"
+                        className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                      />
+
+                      <label className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-xl cursor-pointer transition-colors shrink-0">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Penjar foto</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleFileUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+
+                    {isProcessingPhoto && (
+                      <span className="text-[11px] text-amber-600 animate-pulse block">
+                        Processant i optimitzant imatge...
+                      </span>
+                    )}
+
+                    {imageUrlInput && (
+                      <div className="h-28 w-44 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 relative">
+                        <img
+                          src={imageUrlInput}
+                          alt="Vista prèvia"
+                          className="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setImageUrlInput('')}
+                          className="absolute top-1 right-1 p-1 rounded-md bg-black/60 text-white hover:bg-black cursor-pointer"
+                          title="Eliminar foto"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* 5. Categoria & Estil */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Tipologia de moble
+                    </label>
+                    <select
+                      value={categoryInput}
+                      onChange={(e) => setCategoryInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                    >
+                      <option value="Còmoda / Xifonier">Còmoda / Xifonier</option>
+                      <option value="Taula (Menjador o Centre)">Taula (Menjador o Centre)</option>
+                      <option value="Cadira / Butaca">Cadira / Butaca</option>
+                      <option value="Aparador / Bufet">Aparador / Bufet</option>
+                      <option value="Vitrina / Llibreria">Vitrina / Llibreria</option>
+                      <option value="Bagul / Arca">Bagul / Arca</option>
+                      <option value="Altres">Altres</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Estil
+                    </label>
+                    <select
+                      value={styleInput}
+                      onChange={(e) => setStyleInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                    >
+                      <option value="Modernisme Català">Modernisme Català</option>
+                      <option value="Art Déco">Art Déco</option>
+                      <option value="Rústic / Popular Català">Rústic / Popular Català</option>
+                      <option value="Isabellí">Isabellí</option>
+                      <option value="Mid-Century Modern">Mid-Century Modern</option>
+                      <option value="Artesanal clàssic">Artesanal clàssic</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* 6. Època estimada & Ubicació */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Època estimada
+                    </label>
+                    <input
+                      type="text"
+                      value={periodInput}
+                      onChange={(e) => setPeriodInput(e.target.value)}
+                      placeholder="ex: c. 1890, anys 50, principis s. XX"
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Ubicació / Ciutat
+                    </label>
+                    <input
+                      type="text"
+                      value={locationInput}
+                      onChange={(e) => setLocationInput(e.target.value)}
+                      placeholder="ex: Barcelona, Girona, Reus..."
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                    />
+                  </div>
+                </div>
+
+                {/* 7. Venedor & Estat o desperfectes */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Venedor / Botiga
+                    </label>
+                    <input
+                      type="text"
+                      value={sellerInput}
+                      onChange={(e) => setSellerInput(e.target.value)}
+                      placeholder="ex: Particular Jordi, Antiquari Gràcia"
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Estat declarat
+                    </label>
+                    <input
+                      type="text"
+                      value={conditionInput}
+                      onChange={(e) => setConditionInput(e.target.value)}
+                      placeholder="ex: Bon estat, cal encerar, falta clau..."
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"
+                    />
+                  </div>
+                </div>
+
+                {/* 8. Notes personals */}
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Notes personals de seguiment
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={notesInput}
+                    onChange={(e) => setNotesInput(e.target.value)}
+                    placeholder="Motius d'interès, marge negociable, peces a substituir..."
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs resize-none"
+                  />
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="p-4 bg-slate-50/80 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsAddUrlModalOpen(false)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition-colors"
+                >
+                  Cancel·lar
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-black cursor-pointer shadow-xs transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Guardar a mobles preferits</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

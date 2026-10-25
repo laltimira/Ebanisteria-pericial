@@ -1,6 +1,6 @@
 {
-  "summary": "Pla d'implementació detallat per ampliar el motor de cerca i selecció de testimonis de mercat pericial:\n- Anàlisi de l'arquitectura existent (fitxers, tipus, funcions de cerca, scoring i càlcul).\n- Diagnosi de fonts reals (Wallapop via Apify, eBay Browse API, Etsy API v3, Todocoleccion/Milanuncios autoritzats).\n- Motor de comparació visual multimodal amb Gemini (anàlisi de silueta, proporcions, obertures, materials, estil, estat).\n- Redistribució de pesos de puntuació pericial (amb tipologia com a requisit obligatori binari, llindar 65/100, cobertura 55%).\n- Sistema de validació universal d'estat d'anunci i URLs individuals directes.\n- Detecció de duplicats i discriminació de dades històriques vs actives.\n- Càlcul pericial rigorós que separa preus anunciats de preus de venda efectiva i aïlla comparables directes de parcials.\n- Disseny d'interfície respectant l'estil actual amb traçabilitat fotogràfica i visual.\n- Pla de proves per fases i seguretat de claus al servidor.",
-  "updatedAt": "2026-10-18T10:02:05.438314331Z",
-  "requestFeedback": true,
-  "userFacing": true
+  "summary":  "Pla d'implementació completat:\n1. Fotografies del resultat i comparador interactiu «Abans/Després» afegits a la secció d'anunci i venda.\n2. Correcció i explicació detallada de la lògica de càlcul de mètriques d'intervenció (recalcul dinàmic d'hores i cost segons les fases actives de conservació vs upcycling).\n3. Alta de mobles preferits per URL amb reconeixement de domini/origen, captura de metadades completes i targeta resum del moble amb opció d'avaluar al taller.",
+  "updatedAt":  "2026-10-25T07:44:48.165417148Z",
+  "requestFeedback":  true,
+  "userFacing":  true
 }

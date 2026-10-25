@@ -40,7 +40,7 @@ export const EvidenceExplainerModal: React.FC<EvidenceExplainerModalProps> = ({
                 Per què pensem això?
               </h3>
               <p className="text-xs text-slate-400">
-                Auditoria d'evidències, inferències i nivell de certesa pericial
+                Auditoria d'evidències, inferències i nivell de fiabilitat
               </p>
             </div>
           </div>
@@ -55,8 +55,8 @@ export const EvidenceExplainerModal: React.FC<EvidenceExplainerModalProps> = ({
         {/* Index de Confiança */}
         <div className="p-4 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
-              Índex de Confiança Pericial
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
+              Índex de confiança i certesa
             </span>
             <div className="flex items-baseline gap-2 mt-0.5">
               <span className="text-2xl font-light text-slate-900 dark:text-white">

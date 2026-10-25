@@ -558,6 +558,12 @@ export interface WatchlistItem {
   probableValue: number;
   alerts: string[]; // e.g. 'Baixada de preu de 120€ a 75€', 'Dins del teu preu màxim'
   notes?: string;
+  location?: string;
+  category?: string;
+  style?: string;
+  period?: string;
+  sellerName?: string;
+  conditionDescription?: string;
 }
 
 export interface SavedSearchFilter {
@@ -577,6 +583,16 @@ export interface SavedSearchFilter {
 // ----------------- RESTAURACIÓ -----------------
 export type RestorationType = 'conservacio' | 'restauracio' | 'reconstruccio' | 'modificacio';
 
+export interface RestorationTutorial {
+  title: string;
+  type: 'video' | 'pdf';
+  url: string;
+  durationOrPages?: string;
+  language: 'ca' | 'es';
+  sourceName: string;
+  description?: string;
+}
+
 export interface RestorationStepItem {
   stepNumber: number;
   stepName: string; // Pas 1: Documentació, etc.
@@ -591,6 +607,7 @@ export interface RestorationStepItem {
   impactOnAuthenticity: string;
   impactOnValue: string;
   completed: boolean;
+  tutorials?: RestorationTutorial[];
 }
 
 export interface RestorationPlan {
@@ -707,11 +724,15 @@ export type CRMPipelineStage =
   | 'venut'
   | 'postvenda';
 
+export type CRMContactCategory = 'contacte' | 'proveidor';
+
 export interface CRMContact {
   id: string;
   name: string;
+  category?: CRMContactCategory; // 'contacte' (clients, compradors, col·leccionistes) o 'proveidor' (fusters, ebenistes, tapissers, transportistes, materials)
   company?: string;
   type: ContactType;
+  specialty?: string; // Especialitat del proveïdor o estil preferit del contacte
   stage: CRMPipelineStage;
   email: string;
   phone: string;
@@ -769,10 +790,29 @@ export interface OpportunityScoreWeights {
   riskPenalty: number;          // 5
 }
 
+export interface WorkshopProfile {
+  workshopName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  city: string;
+  address?: string;
+  specialty: string;
+  defaultHourlyRateEur: number;
+}
+
+export interface DesignThemeConfig {
+  colorMode: 'light' | 'dark' | 'system';
+  accentColor: 'amber' | 'slate' | 'emerald' | 'indigo';
+  density: 'comfortable' | 'compact';
+}
+
 export interface PlatformSettings {
   language: 'ca' | 'es' | 'en';
   currency: 'EUR' | 'USD' | 'GBP';
   darkMode: boolean;
+  profile?: WorkshopProfile;
+  themeConfig?: DesignThemeConfig;
   opportunityWeights: OpportunityScoreWeights;
   targetNetMarginPercent: number; // e.g. 40
   minTargetROI: number;           // e.g. 60
@@ -781,7 +821,6 @@ export interface PlatformSettings {
   searchZones: string[];
   favoriteCategories: string[];
   favoriteStyles: string[];
-  wallapopVisibleCategoryIds?: number[];
   marketRadarSources: Array<{
     id: string;
     name: string;

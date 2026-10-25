@@ -133,6 +133,21 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   language: 'ca',
   currency: 'EUR',
   darkMode: false,
+  profile: {
+    workshopName: 'Ebenisteria & Restauració Reviu Mobles',
+    contactName: 'Mestre Artesà',
+    email: 'taller@reviumobles.cat',
+    phone: '+34 932 100 200',
+    city: 'Barcelona (Gràcia)',
+    address: 'Carrer de la Fusta, 14, 08012 Barcelona',
+    specialty: 'Restauració de mobiliari antic i transformació artesanal',
+    defaultHourlyRateEur: 32
+  },
+  themeConfig: {
+    colorMode: 'system',
+    accentColor: 'amber',
+    density: 'comfortable'
+  },
   opportunityWeights: {
     economicDifferential: 25,
     confidence: 20,

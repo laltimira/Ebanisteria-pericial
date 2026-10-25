@@ -88,7 +88,7 @@ export const ClaimTraceabilityModal: React.FC<ClaimTraceabilityModalProps> = ({
         {/* Claim Summary & Reasoning */}
         <div className="p-4 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 space-y-2 text-xs">
           <strong className="text-slate-900 dark:text-white block font-bold">
-            Conclusió Pericial Formulada:
+            Conclusió Tècnica Formulada:
           </strong>
           <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
             "{claim.claimSummary}"
@@ -125,8 +125,8 @@ export const ClaimTraceabilityModal: React.FC<ClaimTraceabilityModalProps> = ({
         <div className="space-y-2.5">
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4 text-blue-500" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-              A) Fonts de coneixement intern d'Ebanista Pericial ({claim.internalSources.length})
+            <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
+              A) Fonts de coneixement intern del taller ({claim.internalSources.length})
             </h4>
           </div>
 
@@ -183,7 +183,7 @@ export const ClaimTraceabilityModal: React.FC<ClaimTraceabilityModalProps> = ({
         <div className="space-y-2.5">
           <div className="flex items-center gap-2">
             <Globe className="w-4 h-4 text-purple-500" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+            <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
               B) Investigació web i cites grounding ({claim.webCitations.length})
             </h4>
           </div>

@@ -8,17 +8,57 @@ import {
   CheckCircle2,
   Sparkles,
   ArrowRight,
+  ArrowLeft,
   Euro,
   HelpCircle,
-  Scissors,
-  Check
+  Tag,
+  Hammer,
+  Bug,
+  Compass,
+  Check,
+  AlertCircle,
+  Layers
 } from 'lucide-react';
 import { MediaFile, DetectedPieceInfo } from '../types/peritaje.ts';
 import { Language, TRANSLATIONS } from '../i18n/translations.ts';
 import { optimizeImageForAnalysis } from '../utils/imageOptimizer.ts';
 
+const COMMON_FURNITURE_TYPES = [
+  'Còmoda',
+  'Aparador',
+  'Taula de menjador',
+  'Cadira / Butaca',
+  'Escriptori / Buró',
+  'Vitrina',
+  'Tauleta de nit',
+  'Banc / Arcó',
+  'Consola',
+  'Llibreria'
+];
+
+const HISTORICAL_MOVEMENTS = [
+  { id: 'modernisme-catala', name: 'Modernisme Català (Art Nouveau)' },
+  { id: 'art-deco', name: 'Art Déco' },
+  { id: 'neoclassic', name: 'Neoclàssic (Carles IV / Ferran VII)' },
+  { id: 'rococo', name: 'Rococó / Lluís XV' },
+  { id: 'rustic-catala', name: 'Rústic / Popular Català' },
+  { id: 'isabeli', name: 'Isabelí / Alfonsí' },
+  { id: 'mid-century', name: 'Mid-Century / Disseny anys 50-60' }
+];
+
+const COMMON_DEFECTS = [
+  { id: 'corc', label: 'Atac de corc / xilòfags (actiu o passat)', icon: Bug },
+  { id: 'xapa', label: 'Despreniment o pèrdua de xapa de fusta noble', icon: Hammer },
+  { id: 'unions', label: 'Unions o encaixos fluixos (requereix desencolar/encolar)', icon: Hammer },
+  { id: 'vernis', label: 'Vernís oxidat, taques d’aigua o repintat no original', icon: Sparkles },
+  { id: 'ferratges', label: 'Falta de tiradors, panys o claus originals', icon: Tag },
+  { id: 'calaixos', label: 'Calaixos o portes que freguen / desajustats', icon: HelpCircle }
+];
+
 interface GuidedWizardProps {
   language: Language;
+  furnitureType: string;
+  setFurnitureType: (val: string) => void;
   mediaList: MediaFile[];
   setMediaList: React.Dispatch<React.SetStateAction<MediaFile[]>>;
   purchasePrice: number | '';
@@ -37,6 +77,8 @@ interface GuidedWizardProps {
 
 export const GuidedWizard: React.FC<GuidedWizardProps> = ({
   language,
+  furnitureType,
+  setFurnitureType,
   mediaList,
   setMediaList,
   purchasePrice,
@@ -57,16 +99,19 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
   const [dragOver, setDragOver] = useState(false);
   const [isOptimizing, setIsOptimizing] = useState(false);
   const [isDetecting, setIsDetecting] = useState(false);
-  const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [selectedStyleMovement, setSelectedStyleMovement] = useState<string>('');
+  const [selectedDefects, setSelectedDefects] = useState<string[]>([]);
+  const [userDoubts, setUserDoubts] = useState<string>('');
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const detailFileInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const videoPlayerRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Handle files with automatic canvas compression & instant detection
-  const handleFiles = async (files: FileList | null) => {
+  const handleFiles = async (files: FileList | null, isDetail = false) => {
     if (!files || files.length === 0) return;
 
     setIsOptimizing(true);
@@ -85,14 +130,17 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
             mimeType: optimized.mimeType,
             name: file.name,
             size: optimized.sizeBytes,
-            label: mediaList.length + newMediaItems.length === 0 ? 'Vista general' : 'Detall de la peça'
+            label: isDetail
+              ? 'Detall de peça / desperfecte'
+              : mediaList.length + newMediaItems.length === 0
+              ? 'Vista general frontal'
+              : 'Vista del moble'
           };
           newMediaItems.push(newMedia);
         } catch (err) {
           console.error('Error optimizing image:', err);
         }
       } else if (file.type.startsWith('video/')) {
-        setVideoFile(file);
         setVideoUrl(URL.createObjectURL(file));
       }
     }
@@ -102,8 +150,8 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
     if (newMediaItems.length > 0) {
       setMediaList((prev) => [...prev, ...newMediaItems]);
 
-      // If we don't have detectedInfo yet, run auto-detection on the first image!
-      if (!detectedInfo) {
+      // If we don't have detectedInfo yet and it's a general photo, run auto-detection!
+      if (!detectedInfo && !isDetail) {
         runAutoDetection(newMediaItems[0]);
       }
     }
@@ -128,6 +176,12 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
         const data = await res.json();
         if (data.detected) {
           setDetectedInfo(data.detected);
+          if (!furnitureType && data.detected.category) {
+            setFurnitureType(data.detected.category);
+          }
+          if (data.detected.periodHint && !selectedStyleMovement) {
+            setSelectedStyleMovement(data.detected.periodHint);
+          }
         }
       }
     } catch (e) {
@@ -170,439 +224,643 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
       mimeType: 'image/jpeg',
       name: `Fotograma (${timeFormatted})`,
       size: dataUrl.length,
-      label: `Fotograma de vídeo [${timeFormatted}]`,
+      label: `Detall vídeo [${timeFormatted}]`,
       isVideo: true,
       timestamp: timeFormatted
     };
 
     setMediaList((prev) => [...prev, newMedia]);
-    if (!detectedInfo) {
-      runAutoDetection(newMedia);
-    }
+  };
+
+  const toggleDefect = (defectId: string) => {
+    setSelectedDefects((prev) =>
+      prev.includes(defectId) ? prev.filter((d) => d !== defectId) : [...prev, defectId]
+    );
+  };
+
+  // Compile full user notes including defects and doubts before launch
+  const handleLaunchProject = () => {
+    const defectLabels = selectedDefects
+      .map((id) => COMMON_DEFECTS.find((d) => d.id === id)?.label)
+      .filter(Boolean);
+
+    const fullNotesParts: string[] = [];
+    if (userNotes.trim()) fullNotesParts.push(userNotes.trim());
+    if (selectedStyleMovement) fullNotesParts.push(`Estil / Corrent indicat: ${selectedStyleMovement}`);
+    if (defectLabels.length > 0) fullNotesParts.push(`Desperfectes detectats pel taller: ${defectLabels.join('; ')}`);
+    if (userDoubts.trim()) fullNotesParts.push(`Dubtes d'inspecció: ${userDoubts.trim()}`);
+
+    setUserNotes(fullNotesParts.join('\n\n'));
+    onStartAnalysis();
   };
 
   return (
-    <div className="space-y-6">
-      {/* Wizard Progress Tabs */}
-      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setCurrentStep(1)}
-            className={`flex items-center gap-2 text-xs sm:text-sm font-semibold pb-1 transition-all ${
-              currentStep === 1
-                ? 'text-slate-900 border-b-2 border-slate-900 font-bold'
-                : 'text-slate-400 hover:text-slate-600'
-            }`}
-          >
-            <span
-              className={`w-5 h-5 rounded-full flex items-center justify-center text-xs ${
-                mediaList.length > 0
-                  ? 'bg-emerald-500 text-white'
-                  : 'bg-slate-200 text-slate-700'
-              }`}
-            >
-              {mediaList.length > 0 ? <Check className="w-3 h-3" /> : '1'}
-            </span>
-            <span>{t.step1Title}</span>
-          </button>
-
-          <span className="text-slate-300">/</span>
-
-          <button
-            onClick={() => mediaList.length > 0 && setCurrentStep(2)}
-            disabled={mediaList.length === 0}
-            className={`flex items-center gap-2 text-xs sm:text-sm font-semibold pb-1 transition-all ${
-              currentStep === 2
-                ? 'text-slate-900 border-b-2 border-slate-900 font-bold'
-                : mediaList.length > 0
-                ? 'text-slate-600 hover:text-slate-900'
-                : 'text-slate-300 cursor-not-allowed'
-            }`}
-          >
-            <span className="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs">
-              2
-            </span>
-            <span>{t.step2Title}</span>
-          </button>
+    <div className="space-y-6 max-w-4xl mx-auto">
+      {/* Step Buttons (independents, sense enumeració ni barra contenidora) */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-white"></span>
+            <span>Nou projecte de taller</span>
+          </div>
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white mt-1">
+            {currentStep === 1
+              ? 'Tipus de moble, fotografies i identificació d’estils'
+              : 'Peces, desperfectes, estat i dubtes'}
+          </h2>
         </div>
 
-        {mediaList.length > 0 && currentStep === 1 && (
+        <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={() => setCurrentStep(2)}
-            className="flex items-center gap-1 text-xs font-semibold text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-xl transition-colors"
-          >
-            <span>Següent pas</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
-
-      {/* STEP 1: UPLOAD & AUTO-DETECTION */}
-      {currentStep === 1 && (
-        <div className="space-y-6">
-          {/* Minimalist White Dropzone */}
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              handleFiles(e.dataTransfer.files);
-            }}
-            className={`border-2 border-dashed rounded-2xl p-8 sm:p-10 text-center transition-all bg-white shadow-xs ${
-              dragOver
-                ? 'border-amber-500 bg-amber-50/50'
-                : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50/60'
+            type="button"
+            onClick={() => setCurrentStep(1)}
+            className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              currentStep === 1
+                ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-xs'
+                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
             }`}
           >
-            <div className="max-w-md mx-auto space-y-4">
-              <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-50 border border-amber-200/60 flex items-center justify-center text-amber-600">
-                <Upload className="w-6 h-6" />
-              </div>
+            Moble, fotos i estils
+          </button>
 
-              <div className="space-y-1">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900">
-                  {t.dropzoneTitle}
+          <button
+            type="button"
+            onClick={() => mediaList.length > 0 && setCurrentStep(2)}
+            disabled={mediaList.length === 0}
+            className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              currentStep === 2
+                ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-xs'
+                : mediaList.length > 0
+                ? 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                : 'bg-slate-100 text-slate-400 dark:bg-slate-800/40 dark:text-slate-600 border-slate-200 dark:border-slate-800 cursor-not-allowed opacity-60'
+            }`}
+          >
+            Detalls, estat i dubtes
+          </button>
+        </div>
+      </div>
+
+      {/* ===================================================================== */}
+      {/* STEP 1: PAS 0 (TIPUS DE MOBLE) + PAS 1 (FOTOS I IDENTIFICACIÓ D'ESTILS) */}
+      {/* ===================================================================== */}
+      {currentStep === 1 && (
+        <div className="space-y-6">
+          {/* INTRODUCCIÓ DE TIPUS DE MOBLE */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center text-xs border border-slate-200 dark:border-slate-700">
+                <Tag className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Tipus de moble
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-500">
-                  {t.dropzoneSubtitle}
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Selecciona la tipologia o escriu-la lliurement per calcular les mètriques d'hores de taller
                 </p>
               </div>
+            </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            {/* Quick chips */}
+            <div className="flex flex-wrap gap-2 pt-1">
+              {COMMON_FURNITURE_TYPES.map((type) => {
+                const isSelected = furnitureType.toLowerCase() === type.toLowerCase();
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => setFurnitureType(type)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                      isSelected
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold shadow-xs'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {type}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Free text input */}
+            <div className="pt-1">
+              <label className="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+                O indica un subtipus o descripció específica
+              </label>
+              <input
+                type="text"
+                value={furnitureType}
+                onChange={(e) => setFurnitureType(e.target.value)}
+                placeholder="Ex: Còmoda mallorquina de 3 calaixos, Taula tocinera amb calaix central..."
+                className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-400/20"
+              />
+            </div>
+          </div>
+
+          {/* INTRODUCCIÓ DE FOTOS I IDENTIFICACIÓ D'ESTILS */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center text-xs border border-slate-200 dark:border-slate-700">
+                <Camera className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Fotos generals i identificació d’estils
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Aporta fotografies generals de la peça. L'assistent identificarà automàticament l'estil, època i fustes
+                </p>
+              </div>
+            </div>
+
+            {/* Dropzone */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOver(false);
+                handleFiles(e.dataTransfer.files, false);
+              }}
+              className={`border-2 border-dashed rounded-3xl p-8 sm:p-10 text-center transition-all ${
+                dragOver
+                  ? 'border-amber-500 bg-amber-50/50 dark:bg-amber-950/30'
+                  : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 hover:bg-slate-50/60 dark:hover:bg-slate-800/40'
+              }`}
+            >
+              <div className="max-w-md mx-auto space-y-3.5">
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200/60 dark:border-amber-900/60 flex items-center justify-center text-amber-600 dark:text-amber-400">
+                  <Upload className="w-6 h-6" />
+                </div>
+
+                <div className="space-y-1">
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white">
+                    Arrossega les fotos generals aquí
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    O selecciona des del teu ordinador o mòbil
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex items-center gap-2 px-4 py-2 bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-600 text-white dark:text-slate-950 text-xs font-bold rounded-xl transition-all shadow-xs cursor-pointer"
+                  >
+                    <ImageIcon className="w-4 h-4" />
+                    <span>Seleccionar fotos</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => videoInputRef.current?.click()}
+                    className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-xl transition-all shadow-xs cursor-pointer"
+                  >
+                    <Film className="w-4 h-4 text-slate-500" />
+                    <span>Vídeo d'inspecció</span>
+                  </button>
+                </div>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => handleFiles(e.target.files, false)}
+                />
+
+                <input
+                  ref={videoInputRef}
+                  type="file"
+                  accept="video/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files?.[0]) {
+                      handleFiles(e.target.files, false);
+                    }
+                  }}
+                />
+
+                <p className="text-[11px] text-slate-400">
+                  Les imatges s'optimitzen automàticament sense pèrdua de detall per a una anàlisi ultraràpida.
+                </p>
+              </div>
+            </div>
+
+            {/* Optimizing notice */}
+            {isOptimizing && (
+              <div className="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded-2xl text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2.5">
+                <div className="w-4 h-4 border-2 border-amber-600 border-t-transparent rounded-full animate-spin"></div>
+                <span>Processant i optimitzant les fotografies...</span>
+              </div>
+            )}
+
+            {/* Video preview & capture if video loaded */}
+            {videoUrl && (
+              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                    <Film className="w-4 h-4 text-amber-500" />
+                    <span>Vídeo d'inspecció carregat</span>
+                  </span>
+                  <button
+                    onClick={() => setVideoUrl(null)}
+                    className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+                  <div className="relative rounded-xl overflow-hidden bg-black aspect-video">
+                    <video
+                      ref={videoPlayerRef}
+                      src={videoUrl}
+                      controls
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      Atura el vídeo en qualsevol detall interessant (unions, calaix, herratges) i prem el botó per afegir-lo com a foto del projecte:
+                    </p>
+                    <button
+                      type="button"
+                      onClick={captureVideoFrame}
+                      className="flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      <Camera className="w-4 h-4" />
+                      <span>Capturar aquest fotograma</span>
+                    </button>
+                  </div>
+                </div>
+                <canvas ref={canvasRef} className="hidden" />
+              </div>
+            )}
+
+            {/* INSTANT AUTO-DETECTION BADGE / CARD */}
+            {(isDetecting || detectedInfo) && (
+              <div className="p-5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl space-y-3 shadow-2xs transition-all">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200">
+                    <Sparkles className="w-4 h-4 text-emerald-600" />
+                    <span className="text-xs font-bold">
+                      {isDetecting ? 'Identificant estil i corrents decoratius...' : 'Estil i època identificats'}
+                    </span>
+                  </div>
+                  {detectedInfo && (
+                    <span className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
+                      {detectedInfo.confidence}% fiabilitat
+                    </span>
+                  )}
+                </div>
+
+                {isDetecting ? (
+                  <div className="flex items-center gap-2.5 text-xs text-slate-500 py-1">
+                    <div className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+                    <span>Reconeixent estil històric, fusta noble i proporcions...</span>
+                  </div>
+                ) : detectedInfo ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-baseline gap-2">
+                      <h4 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                        {detectedInfo.name}
+                      </h4>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                        {detectedInfo.periodHint}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {detectedInfo.keyFeatures?.map((f, i) => (
+                        <span
+                          key={i}
+                          className="text-[11px] px-2.5 py-0.5 rounded-lg bg-white/80 dark:bg-slate-800/80 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
+                        >
+                          ✓ {f}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            )}
+
+            {/* MANUAL STYLE MOVEMENT SELECTOR */}
+            <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                Corrent decoratiu o estil principal:
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {HISTORICAL_MOVEMENTS.map((mov) => {
+                  const isSelected = selectedStyleMovement.toLowerCase().includes(mov.name.toLowerCase()) ||
+                    selectedStyleMovement.toLowerCase().includes(mov.id.toLowerCase());
+                  return (
+                    <button
+                      key={mov.id}
+                      type="button"
+                      onClick={() => setSelectedStyleMovement(mov.name)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-slate-900 text-white font-bold dark:bg-white dark:text-slate-900 shadow-xs'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {mov.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Thumbnails of loaded photos */}
+            {mediaList.length > 0 && (
+              <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Fotos carregades ({mediaList.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="text-xs text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:underline font-semibold cursor-pointer"
+                  >
+                    + Afegir més fotografies
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+                  {mediaList.map((item, idx) => (
+                    <div
+                      key={item.id}
+                      className="relative group bg-slate-100 dark:bg-slate-800 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 aspect-square shadow-2xs"
+                    >
+                      <img
+                        src={item.url}
+                        alt={item.name}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/70 text-[9px] text-white font-mono">
+                        {idx === 0 ? 'Principal' : `#${idx + 1}`}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeMedia(item.id)}
+                        className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center text-[10px] transition-colors cursor-pointer"
+                        title="Eliminar foto"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Continue to Step 2 Button */}
+            <div className="pt-4 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setCurrentStep(2)}
+                disabled={mediaList.length === 0}
+                className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm transition-all shadow-xs cursor-pointer ${
+                  mediaList.length > 0
+                    ? 'bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-600 text-white dark:text-slate-950'
+                    : 'bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-600 cursor-not-allowed'
+                }`}
+              >
+                <span>Continuar a Peces, Desperfectes i Dubtes</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* STEP 2: PAS 2 (PECES, DESPERFECTES, ESTAT I DUBTES)                    */}
+      {/* ===================================================================== */}
+      {currentStep === 2 && (
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center text-xs border border-slate-200 dark:border-slate-700">
+                  <Layers className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Peces de detall, desperfectes i estat de conservació
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Aporta fotos de detalls de peces (calaixos, unions, herratges) i indica les patologies observades
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setCurrentStep(1)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Tornar al Pas 1</span>
+              </button>
+            </div>
+
+            {/* DETAIL PHOTOS SECTION */}
+            <div className="space-y-3 p-5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-800 dark:text-white">
+                    Fotos de detall de peces (opcional)
+                  </h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Calaixos, unions en cua d'oreneta, tiradors, pètina, cantonades o forats de corc
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium rounded-xl transition-all shadow-xs"
+                  onClick={() => detailFileInputRef.current?.click()}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs font-semibold shadow-2xs hover:bg-slate-50 cursor-pointer"
                 >
-                  <ImageIcon className="w-4 h-4" />
-                  <span>{t.btnSelectPhotos}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => videoInputRef.current?.click()}
-                  className="flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-xl transition-all shadow-xs"
-                >
-                  <Film className="w-4 h-4 text-slate-600" />
-                  <span>{t.btnSelectVideo}</span>
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>+ Afegir foto de detall</span>
                 </button>
               </div>
 
               <input
-                ref={fileInputRef}
+                ref={detailFileInputRef}
                 type="file"
                 accept="image/*"
                 multiple
                 className="hidden"
-                onChange={(e) => handleFiles(e.target.files)}
+                onChange={(e) => handleFiles(e.target.files, true)}
               />
 
-              <input
-                ref={videoInputRef}
-                type="file"
-                accept="video/*"
-                className="hidden"
-                onChange={(e) => {
-                  if (e.target.files?.[0]) {
-                    handleFiles(e.target.files);
-                  }
-                }}
-              />
-
-              <p className="text-[11px] text-slate-400 pt-1">
-                {t.dropzoneHelp} (les fotos es redimensionen automàticament sense pèrdua de detall)
-              </p>
-            </div>
-          </div>
-
-          {/* Optimizing notice */}
-          {isOptimizing && (
-            <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
-              <div className="w-3.5 h-3.5 border-2 border-amber-600 border-t-transparent rounded-full animate-spin"></div>
-              <span>Processant i optimitzant les fotografies per a una càrrega instantània...</span>
-            </div>
-          )}
-
-          {/* INSTANT AUTO-DETECTION BADGE / CARD */}
-          {(isDetecting || detectedInfo) && (
-            <div className="p-5 bg-white border border-emerald-200 rounded-2xl shadow-xs space-y-3 transition-all">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-emerald-700">
-                  <Sparkles className="w-4 h-4" />
-                  <span className="text-xs font-bold uppercase tracking-wider">
-                    {isDetecting ? t.detectingPiece : t.detectedTitle}
-                  </span>
-                </div>
-                {detectedInfo && (
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    {detectedInfo.confidence}% {t.detectedConfidence}
-                  </span>
-                )}
-              </div>
-
-              {isDetecting ? (
-                <div className="flex items-center gap-2 text-xs text-slate-500 py-2">
-                  <div className="w-4 h-4 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
-                  <span>Reconeixent estil, fusta i tipologia a partir de les fotos...</span>
-                </div>
-              ) : detectedInfo ? (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-baseline gap-2">
-                    <h4 className="text-lg font-bold text-slate-900">
-                      {detectedInfo.name}
-                    </h4>
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                      {detectedInfo.periodHint}
-                    </span>
-                    <span className="text-xs font-medium text-slate-500">
-                      ({detectedInfo.category})
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {detectedInfo.keyFeatures?.map((f, i) => (
-                      <span
-                        key={i}
-                        className="text-[11px] px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-600"
+              {mediaList.filter((m) => m.label?.toLowerCase().includes('detall')).length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {mediaList
+                    .filter((m) => m.label?.toLowerCase().includes('detall'))
+                    .map((item) => (
+                      <div
+                        key={item.id}
+                        className="relative w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 group"
                       >
-                        ✓ {f}
-                      </span>
+                        <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => removeMedia(item.id)}
+                          className="absolute top-1 right-1 w-4 h-4 rounded-full bg-black/70 text-white flex items-center justify-center text-[8px] hover:bg-rose-600"
+                        >
+                          ✕
+                        </button>
+                      </div>
                     ))}
-                  </div>
                 </div>
-              ) : null}
+              )}
             </div>
-          )}
 
-          {/* Video preview & capture if video loaded */}
-          {videoUrl && (
-            <div className="p-4 bg-white border border-slate-200 rounded-2xl space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <Film className="w-4 h-4 text-amber-500" />
-                  <span>Vídeo d'inspecció carregat</span>
-                </span>
-                <button
-                  onClick={() => setVideoUrl(null)}
-                  className="text-xs text-slate-400 hover:text-slate-600"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                <div className="relative rounded-xl overflow-hidden bg-black aspect-video">
-                  <video
-                    ref={videoPlayerRef}
-                    src={videoUrl}
-                    controls
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <p className="text-xs text-slate-500">
-                    Atura el vídeo en qualsevol detall interessant (unions, calaix, herratges) i prem el botó per afegir-lo a l'anàlisi:
-                  </p>
-                  <button
-                    type="button"
-                    onClick={captureVideoFrame}
-                    className="flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-medium transition-colors"
-                  >
-                    <Camera className="w-4 h-4" />
-                    <span>Capturar aquest fotograma</span>
-                  </button>
-                </div>
-              </div>
-              <canvas ref={canvasRef} className="hidden" />
-            </div>
-          )}
-
-          {/* Thumbnails of loaded photos */}
-          {mediaList.length > 0 && (
+            {/* DESPERFECTES I PATOLOGIES */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700 uppercase tracking-wide">
-                  Fotos preparades per avaluar ({mediaList.length})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="text-xs text-amber-600 hover:text-amber-700 font-medium"
-                >
-                  + Afegir més fotos
-                </button>
-              </div>
+              <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                Desperfectes i patologies visibles (marca totes les que apliquin):
+              </label>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                {mediaList.map((item, idx) => (
-                  <div
-                    key={item.id}
-                    className="relative group bg-slate-100 rounded-xl overflow-hidden border border-slate-200 aspect-square shadow-2xs"
-                  >
-                    <img
-                      src={item.url}
-                      alt={item.name}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/60 text-[9px] text-white font-mono">
-                      #{idx + 1}
-                    </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {COMMON_DEFECTS.map((defect) => {
+                  const isChecked = selectedDefects.includes(defect.id);
+                  const Icon = defect.icon;
+                  return (
                     <button
-                      onClick={() => removeMedia(item.id)}
-                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center text-[10px] transition-colors"
+                      key={defect.id}
+                      type="button"
+                      onClick={() => toggleDefect(defect.id)}
+                      className={`p-3 rounded-2xl border text-left flex items-start gap-3 transition-all cursor-pointer ${
+                        isChecked
+                          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs'
+                          : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                      }`}
                     >
-                      <X className="w-3 h-3" />
+                      <div
+                        className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                          isChecked
+                            ? 'bg-white/20 text-white dark:bg-slate-900/20 dark:text-slate-900 font-bold'
+                            : 'bg-slate-100 dark:bg-slate-700 text-slate-400'
+                        }`}
+                      >
+                        {isChecked ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : <Icon className="w-3 h-3" />}
+                      </div>
+                      <span className="text-xs font-medium leading-snug">{defect.label}</span>
                     </button>
-                  </div>
-                ))}
-              </div>
-
-              {/* Continue to Step 2 Button */}
-              <div className="pt-4 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setCurrentStep(2)}
-                  className="flex items-center gap-2 px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-sm"
-                >
-                  <span>Continuar a Dades de Compra</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                  );
+                })}
               </div>
             </div>
-          )}
-        </div>
-      )}
 
-      {/* STEP 2: GUIDED INVESTMENT INFORMATION */}
-      {currentStep === 2 && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 shadow-xs">
-          <div className="space-y-1 pb-4 border-b border-slate-100">
-            <h3 className="text-lg font-bold text-slate-900">
-              {t.step2Title}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-500">
-              {t.step2Subtitle}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Purchase price input */}
+            {/* ESTAT GENERAL */}
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wide">
-                {t.purchasePriceLabel}
+              <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                Estat de conservació general
               </label>
-              <div className="relative">
-                <input
-                  type="number"
-                  placeholder={t.purchasePricePlaceholder}
-                  value={purchasePrice}
-                  onChange={(e) =>
-                    setPurchasePrice(e.target.value === '' ? '' : Number(e.target.value))
-                  }
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:bg-white"
-                />
-                <span className="absolute right-3.5 top-2.5 text-sm font-bold text-slate-400">
-                  €
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400">
-                {t.purchasePriceHelp}
-              </p>
-            </div>
-
-            {/* Where did you find it? */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wide">
-                {t.locationLabel}
-              </label>
-              <select
-                value={foundLocation}
-                onChange={(e) => setFoundLocation(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:border-amber-500 focus:bg-white"
-              >
-                <option value="wallapop">{t.locationOptions.wallapop}</option>
-                <option value="fleaMarket">{t.locationOptions.fleaMarket}</option>
-                <option value="auction">{t.locationOptions.auction}</option>
-                <option value="estate">{t.locationOptions.estate}</option>
-                <option value="other">{t.locationOptions.other}</option>
-              </select>
-            </div>
-
-            {/* Condition pills */}
-            <div className="md:col-span-2 space-y-2">
-              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wide">
-                {t.conditionLabel}
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {[
-                  { id: 'excellent', text: t.conditionOptions.excellent },
-                  { id: 'good', text: t.conditionOptions.good },
-                  { id: 'fair', text: t.conditionOptions.fair },
-                  { id: 'heavy', text: t.conditionOptions.heavy }
-                ].map((opt) => (
+                  { id: 'mint', label: 'Impecable', desc: 'Sense defectes estructurals' },
+                  { id: 'good', label: 'Bo / Estable', desc: 'Desgast normal d’ús' },
+                  { id: 'worn', label: 'Desgastat', desc: 'Cal intervenció de taller' },
+                  { id: 'damaged', label: 'Danyat / Incomplet', desc: 'Restauració profunda' }
+                ].map((item) => (
                   <button
+                    key={item.id}
                     type="button"
-                    key={opt.id}
-                    onClick={() => setPerceivedCondition(opt.id)}
-                    className={`text-left p-3 rounded-xl border text-xs transition-all ${
-                      perceivedCondition === opt.id
-                        ? 'border-slate-900 bg-slate-900 text-white font-medium shadow-xs'
-                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+                    onClick={() => setPerceivedCondition(item.id)}
+                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                      perceivedCondition === item.id
+                        ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-xs'
+                        : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
                     }`}
                   >
-                    {opt.text}
+                    <div className="text-xs font-bold">{item.label}</div>
+                    <div className="text-[10px] opacity-75 mt-0.5">{item.desc}</div>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Specific questions / doubts */}
-            <div className="md:col-span-2 space-y-1.5">
-              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wide">
-                {t.notesLabel}
+            {/* DUBTES DE TALLER I OBSERVACIONS D'INSPECCIÓ */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                Dubtes d’inspecció o observacions del moble
               </label>
-              <input
-                type="text"
-                placeholder={t.notesPlaceholder}
-                value={userNotes}
-                onChange={(e) => setUserNotes(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:bg-white"
+              <textarea
+                value={userDoubts}
+                onChange={(e) => setUserDoubts(e.target.value)}
+                placeholder="Ex: Tinc dubtes sobre si la fusta del sobre és noguera massissa o xapat; m’agradaria saber si convé decapar o només netejar i nodrir a la cera..."
+                rows={3}
+                className="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
               />
             </div>
-          </div>
 
-          {/* Action Row */}
-          <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => setCurrentStep(1)}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800"
-            >
-              ← Tornar a les fotografies
-            </button>
+            {/* DADES D'ADQUISICIÓ (PREU I PROCEDÈNCIA) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                  Preu de compra / cost d’adquisició (€)
+                </label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={purchasePrice}
+                    onChange={(e) => setPurchasePrice(e.target.value === '' ? '' : Number(e.target.value))}
+                    placeholder="0"
+                    className="w-full pl-9 pr-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                  />
+                  <Euro className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                </div>
+              </div>
 
-            <button
-              type="button"
-              disabled={isAnalyzing || mediaList.length === 0}
-              onClick={onStartAnalysis}
-              className="w-full sm:w-auto px-7 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-xs transition-all flex items-center justify-center gap-2"
-            >
-              {isAnalyzing ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>{t.btnAnalyzing}</span>
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{t.btnAnalyzeViability}</span>
-                </>
-              )}
-            </button>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+                  Lloc / canal d’origen
+                </label>
+                <select
+                  value={foundLocation}
+                  onChange={(e) => setFoundLocation(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                >
+                  <option value="wallapop">Wallapop / Plataforma particular</option>
+                  <option value="mercat">Mercat dels Encants / Brocanter</option>
+                  <option value="anticuari">Antiquari / Botiga vintage</option>
+                  <option value="herencia">Herència / Moble familiar</option>
+                  <option value="buidatge">Buidatge de pis / Oportunitat</option>
+                  <option value="altres">Altres procedències</option>
+                </select>
+              </div>
+            </div>
+
+            {/* BOTÓ FINAL: CREAR PROJECTE I AVALUAR */}
+            <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                Es generarà el diagnòstic clínic, les mètriques d'hores de taller i el kit de venda per a particulars.
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLaunchProject}
+                disabled={isAnalyzing}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-3.5 bg-slate-900 dark:bg-amber-500 hover:bg-black dark:hover:bg-amber-600 text-white dark:text-slate-950 font-bold text-sm rounded-2xl shadow-lg transition-all hover:scale-102 cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Crear projecte i obrir fitxa de taller</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -14,10 +14,15 @@ import {
   Euro,
   FileCheck2,
   Calendar,
-  UserCheck
+  UserCheck,
+  Video,
+  FileText,
+  ExternalLink,
+  BookOpen
 } from 'lucide-react';
 import { RestorationPlan, MaterialRecord, RestorationStepItem } from '../../types/crm.ts';
 import { Language } from '../../i18n/translations.ts';
+import { getTutorialsForIndication } from '../../utils/workshopTutorials.ts';
 
 interface RestorationViewProps {
   plans: RestorationPlan[];
@@ -67,7 +72,7 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
               </h2>
             </div>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Protocols segons criteris ICOM-CC i Carta de Venècia (reversibilitat, mínima intervenció i autenticitat)
+              Plans pas a pas de taller amb tutorials en vídeo i guies tècniques en PDF (en català i castellà)
             </p>
           </div>
 
@@ -262,6 +267,63 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
                                 <span>•</span>
                                 <span>Materials: {step.materials.join(', ')}</span>
                               </div>
+
+                              {/* Tutorials per a la indicació de taller */}
+                              {(() => {
+                                const tutorials = step.tutorials || getTutorialsForIndication(`${step.stepName} ${step.procedureText} ${step.materials.join(' ')}`);
+                                if (!tutorials || tutorials.length === 0) return null;
+                                return (
+                                  <div className="pt-2.5 mt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                      <BookOpen className="w-3 h-3 text-amber-500" />
+                                      <span>Tutorials de suport (Vídeo i PDF):</span>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                      {tutorials.map((tut, tIdx) => (
+                                        <a
+                                          key={tIdx}
+                                          href={tut.url}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/60 flex items-start gap-2.5 transition-all group"
+                                        >
+                                          <div className={`p-1.5 rounded-md shrink-0 mt-0.5 ${
+                                            tut.type === 'video'
+                                              ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
+                                              : 'bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400'
+                                          }`}>
+                                            {tut.type === 'video' ? (
+                                              <Video className="w-3.5 h-3.5" />
+                                            ) : (
+                                              <FileText className="w-3.5 h-3.5" />
+                                            )}
+                                          </div>
+                                          <div className="flex-1 min-w-0">
+                                            <div className="flex items-center justify-between gap-1">
+                                              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 line-clamp-1 group-hover:text-amber-600 dark:group-hover:text-amber-400">
+                                                {tut.title}
+                                              </span>
+                                              <ExternalLink className="w-3 h-3 text-slate-400 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+                                            </div>
+                                            <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
+                                              <span className="font-semibold text-slate-500 dark:text-slate-400 truncate">
+                                                {tut.sourceName}
+                                              </span>
+                                              <span>•</span>
+                                              <span className="px-1 py-0.2 rounded font-mono font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
+                                                {tut.language === 'ca' ? 'CAT' : 'ES'}
+                                              </span>
+                                              {tut.durationOrPages && (
+                                                <span>{tut.durationOrPages}</span>
+                                              )}
+                                            </div>
+                                          </div>
+                                        </a>
+                                      ))}
+                                    </div>
+                                  </div>
+                                );
+                              })()}
                             </div>
                           </div>
                         </div>

@@ -209,7 +209,7 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
 
             {/* Analysis of Matching Features & Divergences */}
             <div className="space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <h4 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 Auditoria comparativa de coincidències i discrepàncies:
               </h4>
 
@@ -292,7 +292,7 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1">
-                <span className="text-[10px] font-bold uppercase text-slate-400">Elements constructius</span>
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">Elements constructius</span>
                 <ul className="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300">
                   {styleRecord.constructionElements.map((c, i) => (
                     <li key={i}>{c}</li>
@@ -301,7 +301,7 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
               </div>
 
               <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1">
-                <span className="text-[10px] font-bold uppercase text-slate-400">Elements decoratius</span>
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">Elements decoratius</span>
                 <ul className="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300">
                   {styleRecord.decorativeElements.map((d, i) => (
                     <li key={i}>{d}</li>

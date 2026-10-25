@@ -133,7 +133,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                  Fitxa d'oportunitat i anàlisi pericial
+                  Fitxa d'oportunitat i avaluació del moble
                 </h2>
                 <span className="text-xs px-2 py-0.5 rounded-full font-mono font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
                   {opportunity.provider ? opportunity.provider.toUpperCase() : opportunity.source}
@@ -239,7 +239,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                       {isAnalyzed ? (
                         <>Risc: <strong>{opportunity.riskLevel}</strong> • Preu màx. d'oferta: <strong>{maxRecommendedOffer} €</strong></>
                       ) : (
-                        <>Pendent de taxació pericial per part de Gemini o perit humà</>
+                        <>Pendent d'estimació o valoració de restauració</>
                       )}
                     </span>
                   </div>
@@ -398,7 +398,7 @@ export const OpportunityDetailModal: React.FC<OpportunityDetailModalProps> = ({
                       No s'han trobat testimonis directes vàlids.
                     </p>
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                      Seguint el criteri pericial deontològic, no s'incorporen testimonis genèrics o ficticis sense comprovació.
+                      Seguint criteris de rigor documental, no s'incorporen testimonis genèrics o ficticis sense comprovació.
                     </p>
                   </div>
                 )}

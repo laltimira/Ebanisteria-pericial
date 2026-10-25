@@ -171,6 +171,12 @@ export interface AppraisalDossier {
   technicalIntervention?: TechnicalInterventionAssessment;
   // Commercial marketing & advertising kit
   advertisingKit?: AdvertisingKit;
+  // Planned and real expenses, plus shipping logistics
+  plannedExpenses?: PlannedExpense[];
+  realExpenses?: RealExpense[];
+  shippingCalculation?: ShippingCalculation;
+  // After photos of the intervention (Abans / Després)
+  restorationAfterPhotos?: Array<{ id: string; url: string; label?: string; date?: string }>;
   // Attached input metadata
   clientMetadata?: {
     dimensions?: { height?: string; width?: string; depth?: string };
@@ -182,6 +188,34 @@ export interface AppraisalDossier {
     mediaList?: MediaFile[];
     language?: 'ca' | 'es' | 'en';
   };
+}
+
+export interface PlannedExpense {
+  id: string;
+  concept: string;
+  category: 'materials' | 'ferreteria' | 'fusta' | 'quimics_ceres' | 'transport' | 'altres';
+  amount: number;
+  notes?: string;
+}
+
+export interface RealExpense {
+  id: string;
+  date: string;
+  concept: string;
+  category: 'materials' | 'ferreteria' | 'fusta' | 'quimics_ceres' | 'transport' | 'altres';
+  amount: number;
+  notes?: string;
+}
+
+export interface ShippingCalculation {
+  widthCm: number;
+  heightCm: number;
+  depthCm: number;
+  weightKg?: number;
+  selectedOption: 'recollida' | 'comarcal' | 'nacional_palet';
+  calculatedVolumeM3: number;
+  estimatedCostEur: number;
+  notes?: string;
 }
 
 export interface PartDefect {

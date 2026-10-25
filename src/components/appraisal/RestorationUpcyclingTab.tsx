@@ -228,7 +228,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
               </span>
               <p>
                 {approach === 'conservation'
-                  ? "Orientada a preservar el 100% de la pàtina històrica i els acabats reversibles. Recomanada si el moble posseeix valor d'antiquari, fusta noble vista (noguera, caoba) o rellevància històrica, ja que alterar la superfície original destruiria el seu valor pericial."
+                  ? "Orientada a preservar el 100% de la pàtina històrica i els acabats reversibles. Recomanada si el moble posseeix valor d'antiquari, fusta noble vista (noguera, caoba) o rellevància històrica, ja que alterar la superfície original destruiria el seu valor patrimonial i històric."
                   : "Orientada a la revalorització comercial mitjançant disseny contemporani d'estudi. Molt eficaç en peces de fusta comuna (pi, faig) en brut o amb vernissos danyats: la combinació de cos en color mineral Chalk Paint i tapa de fusta nua assoleix cotitzacions un 30-50% superiors al mercat particular i d'Etsy."}
               </p>
             </div>
@@ -483,7 +483,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
             </h4>
           </div>
           <span className="text-xs text-slate-400">
-            Formulacions no agressives de taller pericial
+            Formulacions respectuoses de taller artesà
           </span>
         </div>
 
@@ -564,7 +564,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
         </div>
       </div>
 
-      {/* 8. ASSISTENT PERICIAL DE TALLER */}
+      {/* 8. ASSISTENT I CONSULTES DE TALLER */}
       {onOpenChatWithQuery && (
         <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">
@@ -574,7 +574,7 @@ export const RestorationUpcyclingTab: React.FC<RestorationUpcyclingTabProps> = (
                 Tens dubtes sobre com aplicar un acabat o retirar un corc?
               </span>
               <span className="text-slate-500 dark:text-slate-400 text-[11px]">
-                El consultor pericial d'Ebanista t'orientarà sobre dosificacions, temps d'assecat i proves discretes.
+                L'assistent de taller t'orientarà sobre dosificacions, temps d'assecat i proves discretes.
               </span>
             </div>
           </div>

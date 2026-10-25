@@ -1,6 +1,6 @@
 {
-  "name": "Ebanista Pericial - Agente Experto en Muebles Antiguos e Históricos",
-  "description": "Agente experto en peritaje, identificación, datación, análisis de evidencias (hechos vs hipótesis), autenticidad, restauración y valoración documental de muebles antiguos e históricos a partir de fotografías y vídeos.",
+  "name": "Reviu Mobles - Guia de Restauració i Transformació de Mobles",
+  "description": "Eina accessible i propera per a persones interessades en restaurar, transformar o actualitzar mobles antics i de segona mà, amb guia pas a pas, estils i estimació de costos.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

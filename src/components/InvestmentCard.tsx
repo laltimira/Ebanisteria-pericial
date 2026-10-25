@@ -599,7 +599,7 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
             {resumenEjecutivo && (
               <div className="p-3.5 bg-white dark:bg-slate-900/90 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-xs text-slate-700 dark:text-slate-300 leading-relaxed italic">
                 <span className="font-semibold text-slate-500 dark:text-slate-400 not-italic block text-[10px] uppercase mb-1">
-                  Dictamen inicial de l'expert pericial:
+                  Valoració inicial de l'especialista de taller:
                 </span>
                 "{resumenEjecutivo}"
               </div>
@@ -622,13 +622,9 @@ export const InvestmentCard: React.FC<InvestmentCardProps> = ({
               {/* Tasació subhasta i escenaris */}
               <div className="p-3.5 bg-white dark:bg-slate-900/90 rounded-xl border border-slate-200/80 dark:border-slate-700/80 space-y-2">
                 <span className="font-bold text-slate-800 dark:text-slate-200 block text-[11px] uppercase tracking-wide">
-<<<<<<< Updated upstream
-                  Contrast de rang de mercat i subhasta:
-=======
                   {valoracionEconomica?.valuationStatus === 'provisional'
                     ? 'Rang orientatiu generat per IA:'
-                    : 'Estimació econòmica:'}
->>>>>>> Stashed changes
+                    : 'Contrast de rang de mercat i subhasta:'}
                 </span>
                 <div className="text-base font-bold font-mono text-slate-900 dark:text-white">
                   {valoracionEconomica?.horquillaSubasta?.min != null

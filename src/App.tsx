@@ -93,6 +93,7 @@ export default function App() {
   const [visualStyles, setVisualStylesState] = useState<StyleVisualRecord[]>(getVisualStyles());
 
   // Evaluation Flow State
+  const [furnitureType, setFurnitureType] = useState<string>('Còmoda');
   const [mediaList, setMediaList] = useState<MediaFile[]>([]);
   const [purchasePrice, setPurchasePrice] = useState<number | ''>(65);
   const [perceivedCondition, setPerceivedCondition] = useState<string>('good');
@@ -111,7 +112,6 @@ export default function App() {
   const [showChatPanel, setShowChatPanel] = useState(false);
   const [externalChatQuery, setExternalChatQuery] = useState<string | null>(null);
   const [isSampleModalOpen, setIsSampleModalOpen] = useState(false);
-  const [isFitxaWizardOpen, setIsFitxaWizardOpen] = useState(false);
 
   // Sync settings and dark mode
   useEffect(() => {
@@ -248,6 +248,43 @@ export default function App() {
     setWatchlistState(getWatchlist());
   };
 
+  const handleAddWatchlistItem = (item: WatchlistItem) => {
+    saveWatchlistItem(item);
+    setWatchlistState(getWatchlist());
+  };
+
+  const handleEvaluateWatchlistItem = (item: WatchlistItem) => {
+    setCurrentDossier(null);
+    setIsViewingDossierPrint(false);
+    if (item.imageUrl) {
+      setMediaList([
+        {
+          id: `watch-img-${item.id}`,
+          url: item.imageUrl,
+          data: item.imageUrl,
+          mimeType: 'image/jpeg',
+          name: `${item.title}.jpg`,
+          size: 120000,
+          label: 'Vista general font'
+        }
+      ]);
+    } else {
+      setMediaList([]);
+    }
+    setPurchasePrice(item.currentPrice || item.initialPrice || 0);
+    setPerceivedCondition('good');
+    setFoundLocation((item.source || 'internet').toLowerCase());
+    setUserNotes(`Moble procedent de ${item.source || 'internet'}: ${item.url}. ${item.notes || ''}`);
+    setDetectedInfo({
+      name: item.title,
+      category: item.category || 'Moble',
+      periodHint: item.period || item.style || 'segle XX',
+      keyFeatures: [item.style, item.period, 'Seguiment de mercat'].filter(Boolean) as string[],
+      confidence: 85
+    });
+    setCurrentPath('avaluacions_nova');
+  };
+
   const handleAddOpportunityToInventory = (op: RadarOpportunity) => {
     const newItem: InventoryItem = {
       id: `inv-${Date.now()}`,
@@ -321,6 +358,7 @@ export default function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          furnitureType,
           images: mediaList.filter((m) => !m.isVideo).map((m) => ({
             data: m.data,
             mimeType: m.mimeType,
@@ -352,7 +390,15 @@ export default function App() {
         throw new Error('No s\'ha pogut generar l\'anàlisi de la peça.');
       }
 
+      // If furnitureType was entered by user, preserve it in the identification
+      if (furnitureType && data.dossier.identificacion) {
+        data.dossier.identificacion.tipologia = furnitureType;
+      }
+
       const generatedIntervention = buildDefaultTechnicalIntervention(data.dossier);
+      if (furnitureType) {
+        generatedIntervention.furnitureType = furnitureType;
+      }
       const generatedKit = generateAdvertisingKit(data.dossier, generatedIntervention.approach);
 
       const newDossier: AppraisalDossier = {
@@ -366,6 +412,15 @@ export default function App() {
         }),
         technicalIntervention: generatedIntervention,
         advertisingKit: generatedKit,
+        realExpenses: [],
+        shippingCalculation: {
+          widthCm: 100,
+          heightCm: 90,
+          depthCm: 50,
+          calculatedVolumeM3: 0.45,
+          selectedOption: 'recollida',
+          estimatedCostEur: 0
+        },
         clientMetadata: {
           purchasePrice: Number(purchasePrice) || 0,
           perceivedCondition,
@@ -538,6 +593,8 @@ export default function App() {
               ) : !currentDossier ? (
                 <GuidedWizard
                   language={language}
+                  furnitureType={furnitureType}
+                  setFurnitureType={setFurnitureType}
                   mediaList={mediaList}
                   setMediaList={setMediaList}
                   purchasePrice={purchasePrice}
@@ -555,56 +612,33 @@ export default function App() {
                 />
               ) : (
                 <div className="space-y-6">
-                  {/* Secondary Control Bar - Clean Minimalist Style matching reference */}
-                  <div className="bg-white dark:bg-slate-900 border border-slate-100/90 dark:border-slate-800 rounded-2xl sm:rounded-full px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs">
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-semibold text-slate-900 dark:text-white text-sm tracking-tight">
-                        {currentDossier.identificacion.nombre}
-                      </span>
-                      <span className="text-slate-300 dark:text-slate-600">•</span>
-                      <span className="text-slate-400 font-mono text-xs">
-                        {currentDossier.expedienteNumero}
-                      </span>
-                    </div>
+                  {/* Barra superior: només botó de dossier i eliminar peça (sense títol ni expedient) */}
+                  <div className="flex items-center justify-end gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsViewingDossierPrint(true)}
+                      className="flex items-center gap-1.5 px-3.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl transition-all font-semibold text-xs cursor-pointer shadow-2xs"
+                      title="Dossier tècnic de la peça"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Dossier</span>
+                    </button>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setIsViewingDossierPrint(true)}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-full transition-colors font-medium text-xs cursor-pointer"
-                        title="Dossier oficial pericial per imprimir o exportar"
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span>Dossier Oficial</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setIsFitxaWizardOpen(true)}
-                        className="flex items-center gap-2 px-4.5 py-1.5 bg-slate-900 hover:bg-black text-white rounded-full transition-all font-semibold text-xs cursor-pointer shadow-xs"
-                      >
-                        <Wrench className="w-3.5 h-3.5" />
-                        <span>Assistent Tècnic Guiat</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setDossierToDeleteInFitxa(currentDossier)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-full transition-colors font-medium text-xs cursor-pointer"
-                        title="Eliminar aquesta peça"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Eliminar peça</span>
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDossierToDeleteInFitxa(currentDossier)}
+                      className="flex items-center gap-1.5 px-3.5 py-1.5 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-all font-semibold text-xs cursor-pointer shadow-2xs"
+                      title="Eliminar aquesta peça"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Eliminar peça</span>
+                    </button>
                   </div>
 
                   <div className="w-full space-y-6">
                     <AppraisalView
                       dossier={currentDossier}
                       language={language}
-                      isWizardOpen={isFitxaWizardOpen}
-                      onCloseWizard={() => setIsFitxaWizardOpen(false)}
                       onDeleteDossier={(d) => setDossierToDeleteInFitxa(d)}
                       onSaveDossier={(updated) => {
                         handleSaveEvaluation(updated);
@@ -638,6 +672,8 @@ export default function App() {
           onClearAllEvaluations={handleClearAllEvaluations}
           onStartNewEvaluation={handleNewEvaluation}
           onRemoveWatchlist={handleRemoveWatchlist}
+          onAddWatchlistItem={handleAddWatchlistItem}
+          onEvaluateWatchlistItem={handleEvaluateWatchlistItem}
           onOpenSampleCases={() => setIsSampleModalOpen(true)}
           language={language}
           activeSection={currentPath === 'avaluacions_watchlist' ? 'watchlist' : 'historic'}
@@ -653,7 +689,7 @@ export default function App() {
         <RadarView
           opportunities={radarOpportunities}
           discardedOpportunities={discardedRadarOpportunities}
-          visibleWallapopCategoryIds={settings.wallapopVisibleCategoryIds}
+          visibleWallapopCategoryIds={[]}
           watchlist={watchlist}
           onEvaluateOpportunity={handleEvaluateOpportunity}
           onAddToInventory={handleAddOpportunityToInventory}
@@ -799,12 +835,6 @@ export default function App() {
           onResetData={handleResetData}
           language={language}
           onLanguageChange={setLanguage}
-          onRefreshWallapopCatalog={async () => {
-            const response = await fetch(`/api/wallapop/categories/refresh?language=${language}`, { method: 'POST' });
-            const result = await response.json();
-            if (!response.ok || !result.success) throw new Error(result.error || 'No s’ha pogut actualitzar el catàleg.');
-            return result;
-          }}
         />
       )}
 
@@ -861,7 +891,7 @@ export default function App() {
             <MessageSquare className="w-4 h-4 text-amber-400 dark:text-slate-950" />
             <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           </div>
-          <span>Xat pericial</span>
+          <span>Assistent de taller</span>
         </button>
       )}
 
@@ -881,26 +911,26 @@ export default function App() {
       {/* MODAL DE CONFIRMACIÓ PER ELIMINAR LA PEÇA DES DE LA FITXA */}
       {dossierToDeleteInFitxa && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Header */}
             <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3 bg-rose-50/40 dark:bg-rose-950/20">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
                   <Trash2 className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">
-                    Eliminar peça de l'històric
+                    Eliminar moble
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Expedient pericial d'anàlisi
+                    Guia i registre del moble
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setDossierToDeleteInFitxa(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -909,29 +939,29 @@ export default function App() {
             {/* Body */}
             <div className="p-5 space-y-4 text-xs">
               <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                Segur que vols eliminar definitivament aquesta peça de l'històric d'anàlisis?
+                Segur que vols eliminar definitivament aquest moble dels teus projectes guardats?
               </p>
 
               {/* Fitxa resum de la peça */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 space-y-2">
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 space-y-2">
                 <div className="font-bold text-sm text-slate-900 dark:text-white">
                   {dossierToDeleteInFitxa.identificacion?.nombre}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-500 dark:text-slate-400 text-[11px]">
-                  <span><strong>Expedient:</strong> {dossierToDeleteInFitxa.expedienteNumero || 'S/N'}</span>
+                  <span><strong>Ref:</strong> {dossierToDeleteInFitxa.expedienteNumero || 'S/N'}</span>
                   <span>•</span>
                   <span><strong>Estil:</strong> {dossierToDeleteInFitxa.identificacion?.estilo || 'No indicat'}</span>
                 </div>
                 {dossierToDeleteInFitxa.fechaCreacion && (
                   <div className="text-[11px] text-slate-400">
-                    Data d'avaluació: {dossierToDeleteInFitxa.fechaCreacion}
+                    Data de registre: {dossierToDeleteInFitxa.fechaCreacion}
                   </div>
                 )}
               </div>
 
-              {/* Avís deontològic */}
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-[11px] text-amber-900 dark:text-amber-300 space-y-1">
-                <strong>Atenció:</strong> S'esborrarà la valoració, les dades de contrastació i els comparables assignats a aquest expedient. Tornaràs automàticament a l'històric d'anàlisis. Aquesta acció no es pot desfer.
+              {/* Avís */}
+              <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 text-[11px] text-amber-900 dark:text-amber-300 space-y-1">
+                <strong>Atenció:</strong> S'esborrarà la guia de restauració, les fotos i les pautes de taller associades. Tornaràs automàticament a la llista de mobles. Aquesta acció no es pot desfer.
               </div>
             </div>
 
@@ -940,7 +970,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setDossierToDeleteInFitxa(null)}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition-colors"
               >
                 Cancel·lar
               </button>

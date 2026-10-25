@@ -130,47 +130,47 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
     if (path === 'avaluacions_fitxa') {
       if (evaluationSource === 'historic') {
         return activeEvaluationLabel
-          ? `Avaluacions > Històric d'anàlisis > ${activeEvaluationLabel}`
-          : `Avaluacions > Històric d'anàlisis > Fitxa pericial`;
+          ? `Els meus mobles > Històric > ${activeEvaluationLabel}`
+          : `Els meus mobles > Històric > Guia del moble`;
       }
       return activeEvaluationLabel
-        ? `Avaluacions > Nova avaluació > ${activeEvaluationLabel}`
-        : `Avaluacions > Nova avaluació`;
+        ? `Els meus mobles > Nou projecte > ${activeEvaluationLabel}`
+        : `Els meus mobles > Nou projecte`;
     }
 
     const titles: Record<NavigationPath, string> = {
-      dashboard: 'Dashboard',
-      avaluacions_nova: 'Avaluacions > Nova avaluació',
-      avaluacions_historic: 'Avaluacions > Històric d\'anàlisis',
-      avaluacions_watchlist: 'Avaluacions > Watchlist',
-      avaluacions_fitxa: 'Avaluacions > Fitxa pericial',
-      radar_oportunitats: 'Radar de mercat > Oportunitats',
-      radar_novetats: 'Radar de mercat > Novetats',
-      radar_baixades: 'Radar de mercat > Baixades de preu',
-      radar_cerques: 'Radar de mercat > Cerques guardades',
-      radar_wallapop: 'Radar de mercat > Buscador multiproveïdor',
+      dashboard: 'Inici',
+      avaluacions_nova: 'Els meus mobles > Nou moble o projecte',
+      avaluacions_historic: 'Els meus mobles > Històric de mobles',
+      avaluacions_watchlist: 'Els meus mobles > Mobles preferits',
+      avaluacions_fitxa: 'Els meus mobles > Guia del moble',
+      radar_oportunitats: 'Troballes > Oportunitats de segona mà',
+      radar_novetats: 'Troballes > Novetats recents',
+      radar_baixades: 'Troballes > Baixades de preu',
+      radar_cerques: 'Troballes > Cerques guardades',
+      radar_wallapop: 'Troballes > Buscador de segona mà',
       restauracio_plans: 'Restauració > Plans pas a pas',
-      restauracio_encurs: 'Restauració > Peces en curs',
-      restauracio_materials: 'Restauració > Base de materials',
-      restauracio_costos: 'Restauració > Anàlisi de costos',
-      inventari_totes: 'Inventari > Totes les peces',
-      inventari_comprades: 'Inventari > Comprades',
-      inventari_restauracio: 'Inventari > En restauració',
-      inventari_venda: 'Inventari > A la venda',
-      inventari_venudes: 'Inventari > Venudes',
-      venda_anuncis: 'Venda > Anuncis publicats',
-      venda_generador: 'Venda > Generador multicanal d\'anuncis',
-      venda_canals: 'Venda > Recomanador de canals',
+      restauracio_encurs: 'Restauració > Mobles en curs',
+      restauracio_materials: 'Restauració > Guia de materials',
+      restauracio_costos: 'Restauració > Pressupost i costos',
+      inventari_totes: 'El meu taller > Tots els mobles',
+      inventari_comprades: 'El meu taller > Comprats',
+      inventari_restauracio: 'El meu taller > En restauració',
+      inventari_venda: 'El meu taller > A la venda',
+      inventari_venudes: 'El meu taller > Venuts o acabats',
+      venda_anuncis: 'Venda > Anuncis de mobles',
+      venda_generador: 'Venda > Generador d\'anuncis',
+      venda_canals: 'Venda > Canals recomanats',
       venda_calculadora_enviament: 'Venda > Calculadora d\'enviament',
-      crm_contactes: 'CRM > Contactes i clients',
-      crm_kanban: 'CRM > Pipeline Kanban',
-      crm_activitat: 'CRM > Registre d\'activitat',
-      coneixement_estils: 'Coneixement > Biblioteca visual d\'estils',
-      coneixement_materials: 'Coneixement > Materials i construcció',
-      coneixement_fonts: 'Coneixement > Fonts i referències',
+      crm_contactes: 'Agenda > Contactes i compradors',
+      crm_kanban: 'Agenda > Estat de contactes',
+      crm_activitat: 'Agenda > Registre d\'activitat',
+      coneixement_estils: 'Guia d\'estils > Biblioteca d\'estils',
+      coneixement_materials: 'Guia d\'estils > Materials i construcció',
+      coneixement_fonts: 'Guia d\'estils > Fonts i referències',
       configuracio: 'Configuració'
     };
-    return titles[path] || 'Ebanista Pericial';
+    return titles[path] || 'Reviu Mobles';
   };
 
   return (
@@ -202,11 +202,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                 setSidebarOpen(false);
               }}
               className="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold shadow-xs cursor-pointer group relative hover:bg-black transition-colors"
-              title="Dashboard"
+              title="Reviu Mobles"
             >
               <Armchair className="w-5 h-5" />
               <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-semibold rounded-lg shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-                Dashboard
+                Reviu Mobles
               </div>
             </div>
             <button
@@ -231,10 +231,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
               </div>
               <div>
                 <span className="text-sm font-bold tracking-tight block text-slate-900 dark:text-white">
-                  EBANISTA PERICIAL
+                  REVIU MOBLES
                 </span>
                 <span className="text-[10px] text-slate-400 font-medium tracking-wide">
-                  Intel·ligència i CRM d'antiguitats
+                  Restaura i dona vida als teus mobles
                 </span>
               </div>
             </div>
@@ -261,14 +261,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         {isCollapsed ? (
           <div className="flex-1 overflow-y-auto p-2 space-y-1.5 scrollbar-thin text-xs">
             {[
-              { path: 'dashboard' as NavigationPath, icon: LayoutDashboard, label: 'Dashboard', active: currentPath === 'dashboard' },
-              { path: 'avaluacions_historic' as NavigationPath, icon: Compass, label: 'Avaluacions i expedients', active: currentPath.startsWith('avaluacions') },
-              { path: 'radar_oportunitats' as NavigationPath, icon: Radar, label: `Radar de mercat (${radarCount})`, active: currentPath.startsWith('radar') },
-              { path: 'inventari_totes' as NavigationPath, icon: Boxes, label: `Inventari (${inventoryCount})`, active: currentPath.startsWith('inventari') },
-              { path: 'restauracio_plans' as NavigationPath, icon: Wrench, label: 'Taller de restauració', active: currentPath.startsWith('restauracio') },
-              { path: 'venda_anuncis' as NavigationPath, icon: ShoppingBag, label: 'Venda i canals', active: currentPath.startsWith('venda') },
-              { path: 'crm_contactes' as NavigationPath, icon: Users, label: 'CRM i clients', active: currentPath.startsWith('crm') },
-              { path: 'coneixement_estils' as NavigationPath, icon: BookOpen, label: 'Biblioteca d\'estils i coneixement', active: currentPath.startsWith('coneixement') },
+              { path: 'dashboard' as NavigationPath, icon: LayoutDashboard, label: 'Inici', active: currentPath === 'dashboard' },
+              { path: 'avaluacions_historic' as NavigationPath, icon: Compass, label: 'Els meus mobles', active: currentPath.startsWith('avaluacions') },
+              { path: 'inventari_totes' as NavigationPath, icon: Boxes, label: `El meu taller (${inventoryCount})`, active: currentPath.startsWith('inventari') },
+              { path: 'crm_contactes' as NavigationPath, icon: Users, label: 'Agenda i Proveïdors', active: currentPath.startsWith('crm') },
+              { path: 'coneixement_estils' as NavigationPath, icon: BookOpen, label: 'Guia d\'estils i fustes', active: currentPath.startsWith('coneixement') },
               { path: 'configuracio' as NavigationPath, icon: Settings, label: 'Configuració', active: currentPath === 'configuracio' }
             ].map((item) => {
               const Icon = item.icon;
@@ -309,16 +306,16 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             }`}
           >
             <LayoutDashboard className="w-4 h-4" />
-            <span>Dashboard</span>
+            <span>Inici</span>
           </button>
 
-          {/* AVALUACIONS */}
+          {/* ELS MEUS MOBLES */}
           <div className="pt-2">
             <button
               onClick={() => toggleSection('avaluacions')}
-              className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+              className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
             >
-              <span>Avaluacions</span>
+              <span>Els meus mobles</span>
               {expandedSections.avaluacions ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
             </button>
 
@@ -336,7 +333,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   }`}
                 >
                   <Plus className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Nova avaluació</span>
+                  <span>Nou moble o projecte</span>
                 </button>
                 <button
                   onClick={() => {
@@ -350,7 +347,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   }`}
                 >
                   <History className="w-3.5 h-3.5" />
-                  <span>Històric d'anàlisis</span>
+                  <span>Tots els meus mobles</span>
                 </button>
                 <button
                   onClick={() => {
@@ -364,85 +361,21 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   }`}
                 >
                   <Bookmark className="w-3.5 h-3.5" />
-                  <span>Watchlist</span>
+                  <span>Mobles preferits</span>
                 </button>
               </div>
             )}
           </div>
 
-          {/* RADAR DE MERCAT */}
-          <div className="pt-2">
-            <button
-              onClick={() => toggleSection('radar')}
-              className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-            >
-              <div className="flex items-center gap-1.5">
-                <span>Radar de mercat</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              </div>
-              {expandedSections.radar ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-            </button>
 
-            {expandedSections.radar && (
-              <div className="space-y-0.5 pl-2 pt-1">
-                <button
-                  onClick={() => {
-                    onNavigate('radar_oportunitats');
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg transition-colors ${
-                    currentPath === 'radar_oportunitats'
-                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Radar className="w-3.5 h-3.5" />
-                    <span>Oportunitats</span>
-                  </div>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold">
-                    {radarCount}
-                  </span>
-                </button>
-                <button
-                  onClick={() => {
-                    onNavigate('radar_novetats');
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${
-                    currentPath === 'radar_novetats'
-                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Novetats recents</span>
-                </button>
-                <button
-                  onClick={() => {
-                    onNavigate('radar_baixades');
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${
-                    currentPath === 'radar_baixades'
-                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <TrendingDown className="w-3.5 h-3.5 text-rose-500" />
-                  <span>Baixades de preu</span>
-                </button>
-              </div>
-            )}
-          </div>
 
-          {/* INVENTARI */}
+          {/* EL MEU TALLER */}
           <div className="pt-2">
             <button
               onClick={() => toggleSection('inventari')}
-              className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+              className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
             >
-              <span>Inventari</span>
+              <span>El meu taller</span>
               {expandedSections.inventari ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
             </button>
 
@@ -497,120 +430,20 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             )}
           </div>
 
-          {/* RESTAURACIÓ */}
-          <div className="pt-2">
-            <button
-              onClick={() => toggleSection('restauracio')}
-              className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-            >
-              <span>Restauració</span>
-              {expandedSections.restauracio ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-            </button>
 
-            {expandedSections.restauracio && (
-              <div className="space-y-0.5 pl-2 pt-1">
-                <button
-                  onClick={() => {
-                    onNavigate('restauracio_plans');
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${
-                    currentPath === 'restauracio_plans'
-                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>Plans pas a pas (1-8)</span>
-                </button>
-                <button
-                  onClick={() => {
-                    onNavigate('restauracio_materials');
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${
-                    currentPath === 'restauracio_materials'
-                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <Package className="w-3.5 h-3.5" />
-                  <span>Base de materials</span>
-                </button>
-              </div>
-            )}
-          </div>
 
-          {/* VENDA */}
-          <div className="pt-2">
-            <button
-              onClick={() => toggleSection('venda')}
-              className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-            >
-              <span>Venda</span>
-              {expandedSections.venda ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-            </button>
-
-            {expandedSections.venda && (
-              <div className="space-y-0.5 pl-2 pt-1">
-                <button
-                  onClick={() => {
-                    onNavigate('venda_generador');
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${
-                    currentPath === 'venda_generador'
-                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Generador d'anuncis</span>
-                </button>
-                <button
-                  onClick={() => {
-                    onNavigate('venda_calculadora_enviament');
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${
-                    currentPath === 'venda_calculadora_enviament'
-                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <Truck className="w-3.5 h-3.5" />
-                  <span>Calculadora d'enviament</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* CRM */}
+          {/* AGENDA */}
           <div className="pt-2">
             <button
               onClick={() => toggleSection('crm')}
-              className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+              className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
             >
-              <span>CRM i clients</span>
+              <span>Agenda i Proveïdors</span>
               {expandedSections.crm ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
             </button>
 
             {expandedSections.crm && (
               <div className="space-y-0.5 pl-2 pt-1">
-                <button
-                  onClick={() => {
-                    onNavigate('crm_kanban');
-                    setSidebarOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${
-                    currentPath === 'crm_kanban'
-                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  <Users className="w-3.5 h-3.5" />
-                  <span>Pipeline Kanban</span>
-                </button>
                 <button
                   onClick={() => {
                     onNavigate('crm_contactes');
@@ -623,19 +456,33 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   }`}
                 >
                   <Users className="w-3.5 h-3.5" />
-                  <span>Fitxes de contacte</span>
+                  <span>Contactes i Proveïdors</span>
+                </button>
+                <button
+                  onClick={() => {
+                    onNavigate('crm_kanban');
+                    setSidebarOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${
+                    currentPath === 'crm_kanban'
+                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Users className="w-3.5 h-3.5" />
+                  <span>Tauler d'estats</span>
                 </button>
               </div>
             )}
           </div>
 
-          {/* CONEIXEMENT */}
+          {/* GUIA D'ESTILS I FUSTES */}
           <div className="pt-2">
             <button
               onClick={() => toggleSection('coneixement')}
-              className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+              className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
             >
-              <span>Coneixement</span>
+              <span>Guia d'estils i fustes</span>
               {expandedSections.coneixement ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
             </button>
 
@@ -712,11 +559,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           <div className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col items-center justify-center">
             <div
               className="w-8 h-8 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 flex items-center justify-center font-bold text-xs relative group cursor-pointer shadow-xs"
-              title="Ebanista Pericial Pro"
+              title="Reviu Mobles"
             >
-              EP
+              RM
               <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-semibold rounded-lg shadow-xl whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
-                Ebanista Pericial (Pro)
+                Reviu Mobles
               </div>
             </div>
           </div>
@@ -724,11 +571,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
           <div className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 flex items-center justify-center font-bold text-[10px]">
-                EP
+                RM
               </div>
               <div>
-                <div className="font-bold text-slate-800 dark:text-slate-200">Ebanista Pericial</div>
-                <div className="text-[10px] text-slate-400">Pla Professional Pro</div>
+                <div className="font-bold text-slate-800 dark:text-slate-200">Reviu Mobles</div>
+                <div className="text-[10px] text-slate-400">Taller de restauració</div>
               </div>
             </div>
           </div>
@@ -755,13 +602,13 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
 
           {/* Quick Header Tools */}
           <div className="flex items-center gap-2.5">
-            {/* CTA Nova avaluació */}
+            {/* CTA Nou projecte */}
             <button
               onClick={onNewEvaluation}
               className="flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-black text-white rounded-full text-xs font-semibold shadow-xs transition-all cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Nova </span><span className="capitalize sm:normal-case">avaluació</span>
+              <span className="hidden sm:inline">Nou </span><span className="capitalize sm:normal-case">projecte</span>
             </button>
 
             {/* Language Switcher */}

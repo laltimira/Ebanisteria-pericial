@@ -261,18 +261,29 @@ export function generateComprehensiveGuidelines(
   criticalWarnings: string[];
   recommendedProducts: string[];
 } {
+  const fTypeLower = (furnitureType || '').toLowerCase();
+  const isLarge = fTypeLower.includes('aparador') || fTypeLower.includes('bufet') || fTypeLower.includes('armari') || fTypeLower.includes('vitrina');
+  const isMedium = fTypeLower.includes('comoda') || fTypeLower.includes('taula') || fTypeLower.includes('escriptori');
+
   const hasCorc = parts.some((p) => p.defects.some((d) => d.title.toLowerCase().includes('corc') || d.title.toLowerCase().includes('xilòfag')));
   const hasStructuralIssues = parts.some((p) => p.condition === 'damaged' || p.condition === 'critical');
   const hasVeneerIssues = parts.some((p) => p.defects.some((d) => d.title.toLowerCase().includes('xapa')));
   const hasHardwareIssues = parts.some((p) => p.category === 'ferratges' && p.condition !== 'impeccable');
+
+  const cleaningHours = hasCorc ? (isLarge ? 3.5 : isMedium ? 2.5 : 2.0) : (isLarge ? 2.0 : isMedium ? 1.5 : 1.0);
+  const structuralHours = hasStructuralIssues
+    ? (isLarge ? 4.5 : isMedium ? 3.5 : 2.0)
+    : (hasVeneerIssues ? (isLarge ? 3.0 : 2.0) : (isLarge ? 2.0 : 1.0));
+  const surfaceFinishHours = isLarge ? 4.5 : isMedium ? 3.0 : 2.0;
+  const hardwareHours = hasHardwareIssues ? (isLarge ? 2.0 : 1.5) : 1.0;
 
   // Protocol Conservació Patrimonial (Carta de Venècia & ICOM-CC)
   const conservationPhases: InterventionPhase[] = [
     {
       phaseNumber: 1,
       phaseName: 'Neteja química controlada i desinsectació curativa/preventiva',
-      estimatedHours: hasCorc ? 2.5 : 1.5,
-      estimatedCost: 18,
+      estimatedHours: cleaningHours,
+      estimatedCost: hasCorc ? 28 : 16,
       steps: [
         {
           id: 'c-step-1',
@@ -313,8 +324,8 @@ export function generateComprehensiveGuidelines(
     {
       phaseNumber: 2,
       phaseName: 'Consolidació estructural, unions de fusteria i reintegració volumètrica',
-      estimatedHours: hasStructuralIssues ? 3.0 : 1.5,
-      estimatedCost: 20,
+      estimatedHours: structuralHours,
+      estimatedCost: hasStructuralIssues ? 35 : 20,
       steps: [
         {
           id: 'c-step-4',
@@ -354,8 +365,8 @@ export function generateComprehensiveGuidelines(
     {
       phaseNumber: 3,
       phaseName: 'Regeneració de pàtina, acabat històric i protecció final',
-      estimatedHours: 2.0,
-      estimatedCost: 22,
+      estimatedHours: surfaceFinishHours,
+      estimatedCost: isLarge ? 34 : 22,
       steps: [
         {
           id: 'c-step-7',
@@ -383,8 +394,8 @@ export function generateComprehensiveGuidelines(
           {
             phaseNumber: 4,
             phaseName: 'Conservació conservadora de ferratges i panyeria',
-            estimatedHours: 1.0,
-            estimatedCost: 12,
+            estimatedHours: hardwareHours,
+            estimatedCost: 14,
             steps: [
               {
                 id: 'c-step-9',
@@ -535,72 +546,82 @@ export function generateAdvertisingKit(
   approach: 'conservation' | 'upcycling' | 'hybrid' = 'conservation'
 ): AdvertisingKit {
   const name = dossier.identificacion?.nombre || 'Moble vintage restaurat';
-  const style = dossier.identificacion?.estilo || 'Clàssic artesanal';
-  const period = dossier.identificacion?.periodoEstimado || 'c. segle XX';
-  const price = dossier.analisisInversion?.precioVentaRealista || dossier.valoracionEconomica?.valorEstimadoAnticuario || 380;
+  const tipologia = dossier.identificacion?.tipologia || 'Moble';
+  const style = dossier.identificacion?.estilo || 'Artesanal clàssic';
+  const period = dossier.identificacion?.periodoEstimado || 'segle XX';
+  const fusta = dossier.materialesYTecnicas?.maderaPrincipal || 'fusta massissa noble';
+  const price = dossier.analisisInversion?.precioVentaRealista || dossier.valoracionEconomica?.valorEstimadoAnticuario || 360;
   const margin = Math.round(price * 0.12);
   const startPrice = price + margin;
 
   const isUpcycling = approach === 'upcycling';
 
+  // Titles tuned for private buyers on Wallapop, Milanuncios and Instagram
   const titleWallapop = isUpcycling
-    ? `${name} · Disseny Únic Upcycled (${style})`
-    : `${name} Original d'Època (${style}, ${period}) - Restaurat`;
+    ? `✨ ${name} Única · Fusta Massissa i Disseny Upcycled`
+    : `${name} Antiga Restaurada · Fusta de ${fusta} (${style})`;
 
   const titleEbay = isUpcycling
-    ? `Antique ${name} Upcycled Artisan Design Piece - Mid Century / Vintage Wood`
-    : `Authentic Antique ${name} - ${style} (${period}) Fully Restored Heritage`;
+    ? `Moble Vintage ${tipologia} Upcycled · Fusta Natural i Disseny Artesanal Únic`
+    : `${name} Original d'Època · Restaurada a Mà amb Cera Natural`;
 
   const titleInstagram = isUpcycling
-    ? `✨ Nova peça al taller: ${name} redissenyada amb sobre de fusta nua i acabat mineral.`
-    : `🏛️ Joia rescatada: ${name} autèntica (${style}, ${period}) restaurada segons criteris patrimonials.`;
+    ? `🌿 Nova peça al taller: ${name} redissenyada amb calidesa de fusta natural i molt d'estil.`
+    : `✨ Joia amb ànima: ${name} de fusta de ${fusta}, recuperada i llesta per lluir a casa.`;
 
+  // Warm, inspiring, consumer-friendly description (without cold appraisal jargon)
   const description = isUpcycling
-    ? `Magnífica peça única: ${name}, intervinguda al nostre taller artesanal combinant la calidesa de la fusta noble original amb un disseny contemporani de tendència.
+    ? `Hola! Posem a la venda aquesta preciosa ${name}, restaurada i intervinguda a mà al nostre taller amb molta cura.
 
-🔹 DETALLS I CARACTERÍSTIQUES:
-• Tipologia: ${dossier.identificacion?.tipologia || name}
-• Estil original: ${style} (${period})
-• Materials: Fusta massissa sanejada, sobre superior preservat amb acabat natural ("raw wood") hidròfug a la cera.
-• Cos: Esmaltat mineral a la tisa d'alta resistència amb microescatat decoratiu que ressalta les motllures originals.
-• Ferratges: Originals restaurats amb pètina noble.
+Hem preservat la calidesa i la veta de la fusta noble autèntica, combinant-la amb un disseny contemporani càlid que encaixa a la perfecció tant en una llar moderna com en un ambient rústic o nòrdic.
 
-📏 Mesures i estat:
-En perfecte estat d'ús, netejada, desinsectada i protegida per a interiors. Llest per lluir a qualsevol espai amb caràcter.
-
-📍 Es pot veure i recollir al nostre taller o s'organitza transport especialitzat amb embalatge professional.`
-    : `Peça de col·lecció i decoració noble: ${name}, datada a ${period} en estil ${style}.
-
-🔹 CATALOGACIÓ I RESTAURACIÓ PERICIAL:
-• Procedència: ${dossier.identificacion?.origenGeografico || 'Catalunya / Europa'}
-• Construcció: Fusta massissa de ${dossier.materialesYTecnicas?.maderaPrincipal || 'noguera/roure'}, unions tradicionals artesanals.
-• Intervenció: Restauració conservadora segons els criteris ICOM-CC (mínima intervenció, respecte escrupulós de la pètina històrica i productes totalment reversibles).
-• Tractament: Desinsectació preventiva per anòxia/impregnació i acabat encerat a mà amb cera microcristal·lina d'alta conservació.
+🌿 QUÈ FA ESPECIAL AQUESTA PEÇA:
+• Fusta autèntica massissa completament sanejada i protegida.
+• Sobre superior acabat en fusta nua ("raw wood") amb protecció hidròfuga natural: resistent a taques d'ús diari.
+• Calaixos i portes que tanquen amb suavitat i facilitat.
+• Ferratges i tiradors originals nets amb una pàtina daurada preciosa.
+• Netejada a fons, tractada contra el corc de forma preventiva i llesta per col·locar directament a la teva estança.
 
 📏 Mesures i estat:
-Estructura ferma, calaixos i ferratges fluids. Pètina autèntica de gran calidesa.
+En estat excel·lent, ferma i molt sòlida. No és moble de fusta premsada, és una peça per tota la vida.
 
-📍 Disponible per a recollida a taller o enviament assegurat protegit porta a porta. Expedient pericial disponible per al comprador.`;
+📍 RECOLLIDA I ENVIAMENT:
+La pots venir a veure i recollir personalment al nostre taller o bé t'ajudem a gestionar el transport a domicili amb furgoneta protegida amb mantes. Si tens qualsevol dubte o vols més fotos, escriu-nos sense compromís!`
+    : `Hola! Si busques una peça autèntica amb caràcter i història, aquesta ${name} és una autèntica delícia.
+
+Ha estat restaurada respectant al 100% la seva essència original, recuperant la lluentor sedosa de la fusta de ${fusta} amb cera natural d'abelles, sense cap producte químic plàstic modern.
+
+✨ CARACTERÍSTIQUES I DETALLS:
+• Tipologia: ${tipologia} d'estil ${style} (${period}).
+• Fusta massissa de ${fusta} amb una tonalitat càlida i una veta preciosa.
+• Restaurada amb mètodes artesanals: estructura ferma com el primer dia, sense moviments ni folgances.
+• Calaixos ajustats i lliscants amb molta suavitat.
+• Tractament preventiu fet al taller; lliure de pols i neta per dins i per fora.
+
+📏 Estat: Impecable per als seus anys, amb el caliu únic que només té el moble antic ben cuidat.
+
+📍 RECOLLIDA O TRANSPORT:
+Disponible per recollir al taller o t'organitzem l'enviament directe a casa teva amb transportista de confiança. Pregunta'ns sense compromís!`;
 
   const keywords = [
-    dossier.identificacion?.tipologia || 'Moble antic',
-    style.toLowerCase(),
-    'restaurat',
-    isUpcycling ? 'upcycling' : 'antiguitat',
+    tipologia.toLowerCase(),
+    'moble vintage',
     'fusta massissa',
-    'artesania',
-    'decoracio vintage',
+    fusta.toLowerCase(),
+    'restaurat a ma',
+    isUpcycling ? 'upcycling' : 'antiguitat',
+    'decoracio llar',
+    'disseny interiors',
     'peça unica',
-    'disseny d interiors',
-    'barcelona vintage'
+    'artesanal'
   ];
 
   const photoTips = [
-    'Foto 1: Vista general frontal enquadrada amb llum natural diürna sense flaix (porta el 75% dels clics a Wallapop).',
-    'Foto 2: Primer pla del sobre o tapa mostrant la veta nua i l\'absència de taques.',
-    'Foto 3: Detall dels ferratges i unions de fusteria (cues d\'oreneta), que demostren autenticitat.',
-    'Foto 4: Foto d\'ambient amb una làmpada o element decoratiu a sobre per ajudar el comprador a visualitzar les proporcions.',
-    'Foto 5: Foto de la part posterior i interior de calaixos per acreditar que la fusta és neta i sana.'
+    'Foto 1 (Principal): Vista general frontal amb bona llum natural, neta de fons i sense flaix (porta el 80% dels missatges a Wallapop).',
+    'Foto 2: Detall de la veta de la fusta a la tapa superior, mostrant que és neta i ben protegida.',
+    'Foto 3: Calaixos oberts per ensenyar que l\'interior és net i sa.',
+    'Foto 4: Foto d\'ambient amb una planta, un gerro o una làmpada que ajudi a imaginar-se la peça a casa.',
+    'Foto 5: Primer pla dels tiradors i ferratges originals per transmetre autenticitat i qualitat artesanal.'
   ];
 
   return {
@@ -622,18 +643,25 @@ export function buildDefaultTechnicalIntervention(
   const tipologiaStr = (preferredType || dossier.identificacion?.tipologia || dossier.identificacion?.nombre || '').toLowerCase();
 
   let matchedDef = FURNITURE_TYPES[0];
+  let scaleFactor = 1.2;
   if (tipologiaStr.includes('taul') || tipologiaStr.includes('mesa') || tipologiaStr.includes('table')) {
     matchedDef = FURNITURE_TYPES[1];
+    scaleFactor = 1.1;
   } else if (tipologiaStr.includes('cadir') || tipologiaStr.includes('butac') || tipologiaStr.includes('silla') || tipologiaStr.includes('sill')) {
     matchedDef = FURNITURE_TYPES[2];
+    scaleFactor = 0.85;
   } else if (tipologiaStr.includes('aparador') || tipologiaStr.includes('bufet') || tipologiaStr.includes('sideboard') || tipologiaStr.includes('trinx')) {
     matchedDef = FURNITURE_TYPES[3];
+    scaleFactor = 1.6;
   } else if (tipologiaStr.includes('vitrin') || tipologiaStr.includes('llibr') || tipologiaStr.includes('armari') || tipologiaStr.includes('librer')) {
     matchedDef = FURNITURE_TYPES[4];
+    scaleFactor = 1.7;
   } else if (tipologiaStr.includes('bagul') || tipologiaStr.includes('arca') || tipologiaStr.includes('baul') || tipologiaStr.includes('caja')) {
     matchedDef = FURNITURE_TYPES[5];
+    scaleFactor = 0.95;
   } else if (tipologiaStr.includes('paraig') || tipologiaStr.includes('mirall') || tipologiaStr.includes('rellot') || tipologiaStr.includes('espejo')) {
     matchedDef = FURNITURE_TYPES[6];
+    scaleFactor = 0.8;
   }
 
   // Build real piece photos
@@ -656,16 +684,42 @@ export function buildDefaultTechnicalIntervention(
     rawPhotos.push({ url: previewImg, label: 'Vista general' });
   }
 
+  // Calculate hours realistically per part according to diagnosed condition and furniture scale
   const parts: FurniturePartAssessment[] = matchedDef.defaultParts.map((dp, idx) => {
     const isWorn = idx === 0 || idx === 1;
+    const isStructural = dp.category === 'estructura' || dp.category === 'potes';
+    const isSurface = dp.category === 'sobre' || dp.category === 'acabat';
+    const isDrawers = dp.category === 'calaixos';
+
+    let estimatedPartHours = 0.8 * scaleFactor;
+    let estimatedPartCost = 8;
     const cond = isWorn ? 'wear' : 'impeccable';
+
+    if (isWorn) {
+      if (isSurface) {
+        estimatedPartHours = 2.0 * scaleFactor;
+        estimatedPartCost = 22;
+      } else if (isDrawers) {
+        estimatedPartHours = 1.8 * scaleFactor;
+        estimatedPartCost = 15;
+      } else if (isStructural) {
+        estimatedPartHours = 1.5 * scaleFactor;
+        estimatedPartCost = 18;
+      } else {
+        estimatedPartHours = 1.2 * scaleFactor;
+        estimatedPartCost = 12;
+      }
+    }
+
+    const roundedHours = Math.round(estimatedPartHours * 2) / 2;
+
     const defects = isWorn
       ? [
           {
             id: `def-${idx}-1`,
-            title: dp.suggestedDefects[0] || 'Desgast per l\'ús',
+            title: dp.suggestedDefects[0] || 'Desgast suau per l\'ús',
             severity: 'lleu' as const,
-            notes: 'Requereix tractament puntual.'
+            notes: 'Requereix neteja i hidratació de taller.'
           }
         ]
       : [];
@@ -681,9 +735,9 @@ export function buildDefaultTechnicalIntervention(
       condition: cond,
       defects,
       photos: partPhotos.map((p, pIdx) => ({ id: `p-${idx}-${pIdx}`, url: p.url, label: p.label || dp.name })),
-      interventionNeeded: isWorn ? 'Neteja química i regeneració de pàtina' : 'Inspecció preventiva',
-      estimatedHours: isWorn ? 1.5 : 0.5,
-      estimatedCost: isWorn ? 20 : 5
+      interventionNeeded: isWorn ? 'Neteja selectiva, ajust i regeneració de pàtina' : 'Inspecció i conservació preventiva',
+      estimatedHours: Math.max(0.5, roundedHours),
+      estimatedCost: Math.round(estimatedPartCost)
     };
   });
 

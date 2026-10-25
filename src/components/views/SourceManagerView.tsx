@@ -457,7 +457,7 @@ export const SourceManagerView: React.FC<SourceManagerViewProps> = ({
       [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const link = document.createElement('a');
     link.setAttribute('href', encodeURI(csvContent));
-    link.setAttribute('download', `ebanista-pericial-fonts-referencies-${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `reviu-mobles-fonts-referencies-${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -521,7 +521,7 @@ export const SourceManagerView: React.FC<SourceManagerViewProps> = ({
         publicationDate: 'No identificat',
         period: 'No identificat',
         styles: ['Ebanisteria històrica'],
-        licenseOrTerms: 'Ús pericial consultiu'
+        licenseOrTerms: 'Ús consultiu de taller'
       };
 
       setDetectedDraft(fallbackSource);
@@ -561,7 +561,7 @@ export const SourceManagerView: React.FC<SourceManagerViewProps> = ({
       status: (detectedDraft.status as any) || 'Activa',
       description: detectedDraft.description || '',
       institution: detectedDraft.institution || 'No identificat',
-      licenseOrTerms: detectedDraft.licenseOrTerms || 'Ús pericial consultiu',
+      licenseOrTerms: detectedDraft.licenseOrTerms || 'Ús consultiu de taller',
       scope: (detectedDraft.scope as 'intern' | 'web') || 'intern',
       publicationDate: detectedDraft.publicationDate || 'No identificat',
       updateDate: detectedDraft.updateDate || 'No identificat',
@@ -748,7 +748,7 @@ export const SourceManagerView: React.FC<SourceManagerViewProps> = ({
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Sistema intel·ligent de gestió documental, jerarquia pericial (Nivells A a E) i traçabilitat directa de conclusions
+            Guies tècniques, manuals de restauració, catàlegs d'estils i referències per aprendre i documentar mobles
           </p>
         </div>
 
@@ -1411,7 +1411,7 @@ export const SourceManagerView: React.FC<SourceManagerViewProps> = ({
                   Alta intel·ligent de fonts de coneixement
                 </h3>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Extracció automàtica de metadades, detecció de certesa pericial i traçabilitat directa
+                  Extracció automàtica de metadades, detecció de fiabilitat documental i traçabilitat directa
                 </p>
               </div>
               <button
@@ -2127,7 +2127,7 @@ export const SourceManagerView: React.FC<SourceManagerViewProps> = ({
                   {selectedSourceDetail.level}
                 </span>
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Fitxa pericial de la font documental
+                  Fitxa tècnica de la font documental
                 </h3>
               </div>
               <button

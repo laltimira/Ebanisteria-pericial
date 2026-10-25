@@ -139,7 +139,7 @@ L'estil ${piece.style} destaca per la noblesa de les seves línies i la calidesa
           body: `Dossier d'Adquisició: ${piece.code}
 Estil: ${piece.style} | Datació: ${piece.period} | Preu: ${price} €
 
-Aquesta ${piece.name.toLowerCase()} representa la maduresa artesanal de l'ebenisteria de l'època. L'anàlisi pericial confirma l'autenticitat dels seus conjunts i l'absència d'intervencions invasives modernes.
+Aquesta ${piece.name.toLowerCase()} representa la maduresa artesanal de l'ebenisteria de l'època. L'examen tècnic de taller confirma l'autenticitat dels seus conjunts i l'absència d'intervencions invasives modernes.
 
 Condicions de venda: Inclou informe d'intervenció, fitxa tècnica i opció de lliurament a domicili especialitzat.`
         };

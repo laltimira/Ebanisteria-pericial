@@ -80,7 +80,6 @@ export interface SecondHandComparable {
     | 'desconegut'
     | 'error_enllac';
   verificationDate?: string;
-  deduplicationKey?: string;
   similarity?: import('../utils/marketComparable.ts').ComparableSimilarity;
   admissionReason?: string;
   admissionReasonCode?: 'availability_unverified' | 'unavailable' | 'unsupported_currency' | 'scale_mismatch' | 'text_typology_mismatch' | 'text_similarity_low' | 'visual_set_inconsistent' | 'visual_typology_mismatch' | 'visual_inconclusive' | 'missing_target_profile';
@@ -109,7 +108,6 @@ export interface SecondHandComparable {
   askingPrice?: number;
   soldPrice?: number;
   realizedPrice?: number;
-  priceType?: 'anunciat' | 'vendut';
   dimensions?: string;
   materials?: string;
   style?: string;
@@ -132,12 +130,8 @@ export interface ComparableTargetProfile {
 
 export interface SecondHandSearchFilters {
   query: string;
-  condition: 'all' | 'raw' | 'upcycled';
-<<<<<<< Updated upstream
+  condition?: 'all' | 'raw' | 'upcycled';
   source: 'all' | 'wallapop' | 'ebay' | 'etsy' | 'milanuncios' | 'todocoleccion' | 'vinted';
-=======
-  source: 'all' | 'wallapop' | 'ebay' | 'etsy' | 'milanuncios' | 'vinted';
->>>>>>> Stashed changes
   minPrice?: number;
   maxPrice?: number;
   sortBy: 'newest' | 'price_asc' | 'price_desc';

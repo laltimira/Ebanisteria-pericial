@@ -52,7 +52,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
   const [query, setQuery] = useState(initialQuery);
   const [translatedSpanishQuery, setTranslatedSpanishQuery] = useState('aparador');
   const [conditionFilter, setConditionFilter] = useState<'all' | 'raw' | 'upcycled'>('all');
-  const [sourceFilter, setSourceFilter] = useState<'all' | 'wallapop' | 'ebay' | 'etsy' | 'milanuncios'>('all');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'wallapop' | 'ebay' | 'etsy' | 'todocoleccion' | 'milanuncios'>('all');
   const [onlyActiveAds, setOnlyActiveAds] = useState(false);
   const [minPrice, setMinPrice] = useState<number | ''>('');
   const [maxPrice, setMaxPrice] = useState<number | ''>('');
@@ -566,7 +566,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-[11px] font-semibold text-slate-400">Portal:</span>
               <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-50 dark:bg-slate-800">
-                {(['all', 'wallapop', 'ebay', 'etsy', 'milanuncios'] as const).map((s) => (
+                {(['all', 'wallapop', 'ebay', 'etsy', 'todocoleccion', 'milanuncios'] as const).map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -577,7 +577,7 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
                         : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
                     }`}
                   >
-                    {s === 'all' ? 'Tots' : s === 'wallapop' ? 'Wallapop' : s === 'ebay' ? 'eBay' : s === 'etsy' ? 'Etsy' : 'Milanuncios'}
+                    {s === 'all' ? 'Tots' : s === 'wallapop' ? 'Wallapop' : s === 'ebay' ? 'eBay' : s === 'etsy' ? 'Etsy' : s === 'todocoleccion' ? 'Todocoleccion' : 'Milanuncios'}
                   </button>
                 ))}
               </div>
@@ -613,16 +613,18 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
       </div>
 
       {/* RESULTAT DIRECTE SENSE FILTRES OPACS: QUADRE DE CÀLCUL TRANSPARENT */}
-      <div className="bg-gradient-to-br from-emerald-500/5 via-slate-50 to-amber-500/5 dark:from-emerald-950/20 dark:via-slate-900 dark:to-amber-950/20 border border-emerald-500/20 dark:border-emerald-500/20 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-500/10 dark:border-emerald-500/20 pb-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
           <div className="space-y-0.5">
             <div className="flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <span className="p-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                <DollarSign className="w-4 h-4 text-emerald-600" />
+              </span>
               <h4 className="font-bold text-base text-slate-900 dark:text-white">
                 Preu de referència calculat de forma transparent
               </h4>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {marketSummary.includedWitnesses > 0
                 ? 'Mitjana de preus anunciats dels testimonis disponibles i comparables. No representa preus de venda efectius.'
                 : 'Sense testimonis comparables suficients'}
@@ -630,8 +632,8 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 self-start sm:self-auto">
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               <span>{marketSummary.includedWitnesses} anuncis verificats i comparables</span>
             </span>
           </div>
@@ -639,11 +641,11 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
 
         {/* Mètriques matemàtiques clares */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400 block">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
               Preu anunciat mitjà
             </span>
-            <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+            <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1">
               {marketSummary.averagePrice > 0 ? `${marketSummary.averagePrice} €` : '—'}
             </div>
             <span className="text-[10px] text-slate-500 block mt-0.5">
@@ -653,31 +655,33 @@ export const SecondHandMarketSearch: React.FC<SecondHandMarketSearchProps> = ({
             </span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-400 block">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
               Ventall de preus anunciats
             </span>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+            <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1">
               {marketSummary.minPrice > 0 ? `${marketSummary.minPrice} – ${marketSummary.maxPrice} €` : '—'}
             </div>
             <span className="text-[10px] text-slate-500 block mt-0.5">Mínim i màxim reals d'anunci</span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-amber-600 dark:text-amber-400 block">
-              🟡 Base en brut ({marketSummary.rawCount})
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              <span>Base en brut ({marketSummary.rawCount})</span>
             </span>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+            <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1">
               {marketSummary.rawAveragePrice > 0 ? `${marketSummary.rawAveragePrice} €` : '—'}
             </div>
             <span className="text-[10px] text-slate-500 block mt-0.5">Adquisició per restaurar</span>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-emerald-600 dark:text-emerald-400 block">
-              🟢 Upcycled ({marketSummary.upcycledCount})
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800">
+            <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span>Transformats ({marketSummary.upcycledCount})</span>
             </span>
-            <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
+            <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1">
               {marketSummary.upcycledAveragePrice > 0 ? `${marketSummary.upcycledAveragePrice} €` : '—'}
             </div>
             <span className="text-[10px] text-slate-500 block mt-0.5">Venda moble transformat</span>

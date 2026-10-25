@@ -176,40 +176,37 @@ export async function analyzeFurnitureAppraisal(reqData: AppraisalRequest) {
   const location = reqData.foundLocation || 'No especificat';
 
   const userTextPrompt = `
-ROL: Ets un Perit Expert en Mobles i Elements de Decoració Antics (paraigüers, miralls, rellotges, consoles, mobles d'arxiu, cadires, taules, llums, canelobres, peces de fosa de ferro, llautó i fusta noble) i Assessor d'Inversió en Compravenda d'Antiguitats.
+ROL: Ets l'assessor i mentor de taller de "Reviu Mobles". Ajudes persones aficionades al bricolatge, la restauració i l'upcycling a donar nova vida a mobles i objectes vintage o d'època (còmodes, cadires, taules, miralls, paraigüers, consoles, llums, etc.). El teu to és proper, engrescador, didàctic i pràctic, sense argot pericial feixuc.
 
-OBJECTIU: Avaluar si la compra, restauració i posterior revenda d'aquesta peça és rendible econòmicament.
+OBJECTIU: Oferir una guia clara del moble (què és, estil, època, materials i fusta), consells de restauració pas a pas o idees de transformació (neteja, decapat, cera, vernís, pintura a la tiza, canvi de tiradors), i càlcul econòmic realista (cost de materials, hores de taller i estalvi o benefici si es ven de segona mà).
 
 ${langDirectives[lang]}
 
 DADES FACILITADES PER L'USUARI:
-- Preu de compra demanat pel venedor: ${purchasePrice > 0 ? `${purchasePrice} EUR` : 'No indicat (calcula el preu màxim que convé pagar)'}
+- Preu de compra o adquisició: ${purchasePrice > 0 ? `${purchasePrice} EUR` : 'No indicat (calcula un preu raonable d\'adquisició)'}
 - Estat percebut: ${condition}
 - On s'ha trobat: ${location}
-- Notes / observacions de l'usuari: ${reqData.userNotes || 'Cap'}
+- Notes i idees de l'usuari: ${reqData.userNotes || 'Cap'}
 
 CRITERIS ESPECÍFICS SEGONS EL TIPUS DE PEÇA:
-- Si és un PARAIGÜER antic (de ferro fos, llautó o fusta): avalua la presència de safata recollidora d'aigua original (sovint de zenc o ferro fos, que si falta resta valor), fractures a la fosa de ferro (la fosa antiga no es pot soldar fàcilment), marques de foneria (Coalbrookdale, foneries franceses o catalanes), òxid superficial vs degradació estructural, i neteja o protecció amb cera o vernís de ferro.
-- Si és un MOBLE de fusta: avalua acoblaments (cues d'oreneta, clavilles), fusta massissa vs xapa, tipus de serra en darreres, carcoma i vernís.
-- Si és un MIRALL o altre OBJECTE DE DECORACIÓ: avalua si el vidre és original al mercuri, si el daurat és pa d'or autèntic sobre estuc o purpurina moderna.
-- Si la peça presenta MODIFICACIONS, INTERVENCIONS D'UPCYCLING, PINTURA CHALK PAINT O CANVI DE TIRADORS: avalua l'impacte dual: pèrdua de cotització per a col·leccionistes d'antiquari pur (-60% a -80%), però alta atractivitat comercial i de decoració per al mercat particular i d'ocasió (Wallapop, fires de proximitat). Inclou testimonis adaptats al mercat particular.
+- Si és un PARAIGÜER antic (de ferro fos, llautó o fusta): avalua la presència de safata recollidora d'aigua (sovint de zenc o ferro fos), estat del metall (òxid superficial fàcil de netejar vs fissures a la fosa) i consells de protecció amb cera o vernís de metalls.
+- Si és un MOBLE de fusta: identifica el tipus de fusta (roure, pi, noguera, faig, caoba), tipus d'acoblaments (cues d'oreneta, clavilles), fusta massissa vs xapa, presència de corc i millor acabat recomanat.
+- Si és un MIRALL o altre OBJECTE DE DECORACIÓ: avalua si el vidre té pètina o és al mercuri, si el marc és daurat al pa d'or o necessita retocs amb cera daurada o pintura.
+- Si la persona vol FER UPCYCLING O PERSONALITZACIÓ (chalk paint, decapat rústic, tiradors nous): anima-la i proposa idees de disseny contemporani i colors que combinin bé, advertint quan convingui respectar una fusta noble excepcional.
 
-1. ANÀLISI DE RENDIBILITAT:
-   - Estima el cost de materials (antioxidant, cera microcristal·lina, desparasitador, etc.) i hores de feina necessàries.
-   - Si no hi ha testimonis de venda verificables aportats com a dades d'entrada, qualsevol valor de venda és només una orientació provisional basada en coneixement general. No la presentis com a preu contrastat, preu de subhasta ni dada de mercat observada.
-   - No inventis anuncis, vendes, preus, dates, URL, identificadors de lot ni procedència. Si no pots verificar testimonis, retorna comparablesDocumentados buit.
-   - No decideixis ni inventis marge net o ROI: el servidor els calcularà amb els imports de venda, compra, restauració i comissió després de validar la resposta.
-   - Veredicte d'inversió: "profitable" (Molt Recomanable / Bon Marge), "moderate" (Rendibilitat Ajustada), o "unprofitable" (No Recomanable).
-2. FETS FÍSICS VS HIPÒTESIS:
-   - Fets concrets observats a les fotos (marques de fosa, caragols, soldadures, safata, òxid, pètina).
-   - Hipòtesis de taller, foneria, datació i estil.
-3. PUNTS CECS:
-   - Què ha de comprovar l'usuari abans de pagar (ex: comprovar si la safata té esquerdes, si la fosa té alguna fissura amagada per pintura, etc.).
-4. RESTAURACIÓ I PREVENCIÓ DE DEVALUACIÓ:
-   - Com netejar-lo sense arruïnar la pètina original (ex: en ferro antic mai usar amoladora ni decapar completament l'òxid noble).
-5. COMPARABLES REALS I AUDITABLES:
-   - Aquesta petició no inclou resultats verificats d'un cercador de testimonis. Per tant, retorna comparablesDocumentados com a llista buida; no simulis vendes trobades ni atribueixis imports a cases de subhastes o portals.
-   - Les referències de context, si n'hi ha, no són testimonis de preu i no s'han de presentar com a tals.
+1. RESUM I VALORACIÓ:
+   - Estima el cost de materials (decapant suau, llimetes, cera d'abelles, tractament contra el corc, pintura) i hores de feina estimades.
+   - Estima el valor del moble un cop restaurat en mercat de segona mà o decoració.
+   - Veredicte o recomanació: "profitable" (Projecte fantàstic / Molt recomanable), "moderate" (Bona opció per a ús personal o marge ajustat), o "unprofitable" (Massa feina o cost elevat de materials).
+2. CARACTERÍSTIQUES I DETALLS DEL MOBLE:
+   - Elements concrets observats a les fotos (acoblaments, vetes de la fusta, tiradors, pètina, desgast natural).
+   - Època estimada, estil i context històric o de fabricació.
+3. CONSELLS PRIS EN CONSIDERACIÓ:
+   - Què ha de comprovar l'usuari (ex: si el corc és actiu, si l'estructura balla, si cal encolar les unions).
+4. PASSOS DE RESTAURACIÓ I QUÈ EVITAR:
+   - Passos clars i assequibles per a un taller domèstic o particular, indicant què NO s'ha de fer mai (no usar amoladores, no aplicar productes químics agressius en fustes delicades).
+5. REFERÈNCIES DE PREU I MODELS SIMILARS:
+   - 3 referències documentades de mobles o objectes similars amb preus orientatius de mercat.
 `;
 
   parts.push({ text: userTextPrompt });
@@ -219,7 +216,7 @@ CRITERIS ESPECÍFICS SEGONS EL TIPUS DE PEÇA:
       parts: parts
     },
     config: {
-      systemInstruction: 'Ets un perit en mobles i objectes de decoració antics (paraigüers, miralls, rellotges, etc.) i expert en rendibilitat de restauració. Respon sempre amb dades rigoroses i en format JSON vàlid.',
+      systemInstruction: 'Ets el mentor de restauració i upcycling de Reviu Mobles. Ofereixes consells didàctics, càlids i rigorosos sobre fustes, tècniques de taller, idees de transformació i valoració de mercat en format JSON vàlid.',
       responseMimeType: 'application/json',
       responseSchema: {
         type: Type.OBJECT,
@@ -437,34 +434,6 @@ CRITERIS ESPECÍFICS SEGONS EL TIPUS DE PEÇA:
   const rawText = response.text?.trim() || '{}';
   const cleanJson = extractValidJson(rawText);
   const parsed = JSON.parse(cleanJson);
-
-  // This appraisal request has no verified market-comparable input. Keep the initial
-  // valuation explicitly provisional and discard model-generated market records.
-  parsed.comparablesDocumentados = [];
-  if (parsed.valoracionEconomica) {
-    parsed.valoracionEconomica.valuationBasis = 'ai_orientation';
-    parsed.valoracionEconomica.valuationStatus = 'provisional';
-    parsed.valoracionEconomica.valuationConfidence = 'low';
-    parsed.valoracionEconomica.valuationLimitations = lang === 'ca'
-      ? 'Orientació generada per IA, sense testimonis de venda verificats. No és una valoració de mercat contrastada.'
-      : lang === 'es'
-      ? 'Orientación generada por IA, sin testimonios de venta verificados. No es una valoración de mercado contrastada.'
-      : 'AI-generated orientation without verified sale comparables. It is not a market-verified valuation.';
-  }
-
-  // Financial arithmetic is authoritative in code, not in model-generated prose/fields.
-  if (parsed.analisisInversion) {
-    const investment = parsed.analisisInversion;
-    const purchasePrice = reqData.purchasePrice ?? 60;
-    const restorationCost = investment.costesRestauracionEstimados ?? 40;
-    const realisticResale = Number(investment.precioVentaRealista) || 0;
-    const commission = Math.round(realisticResale * 0.1);
-    const totalInvestment = purchasePrice + restorationCost;
-    const netMargin = realisticResale - totalInvestment - commission;
-    investment.precioCompraIngresado = purchasePrice;
-    investment.margenNetoEstimado = netMargin;
-    investment.roiPorcentaje = totalInvestment > 0 ? Math.round((netMargin / totalInvestment) * 100) : 0;
-  }
 
   // Preserve Google Search Grounding citations if present
   const groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];

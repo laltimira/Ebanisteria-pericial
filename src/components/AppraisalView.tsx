@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   CheckCircle2,
   HelpCircle,
   AlertTriangle,
   Wrench,
   DollarSign,
+  Calculator,
   ScrollText,
   FileText,
   Sparkles,
@@ -27,36 +28,52 @@ import {
   ArrowUpRight,
   Calendar,
   Check,
-  Pencil
+  Pencil,
+  Video,
+  ExternalLink,
+  Truck,
+  Box,
+  Receipt,
+  Tag,
+  Info,
+  Bug,
+  Hammer,
+  Sliders,
+  Upload,
+  Image as ImageIcon
 } from 'lucide-react';
-import { AppraisalDossier, TechnicalInterventionAssessment, FurniturePartAssessment } from '../types/peritaje.ts';
+import {
+  AppraisalDossier,
+  TechnicalInterventionAssessment,
+  FurniturePartAssessment,
+  PlannedExpense,
+  RealExpense,
+  ShippingCalculation
+} from '../types/peritaje.ts';
 import {
   ClaimTraceability,
   StyleVisualRecord
 } from '../types/crm.ts';
-import { InvestmentCard } from './InvestmentCard.tsx';
 import { EvidenceExplainerModal } from './views/EvidenceExplainerModal.tsx';
 import { StyleComparisonModal } from './views/StyleComparisonModal.tsx';
 import { ClaimTraceabilityModal } from './views/ClaimTraceabilityModal.tsx';
-<<<<<<< Updated upstream
-import { SecondHandMarketSearch } from './comparables/SecondHandMarketSearch.tsx';
-import { TechnicalAssessmentWizardModal } from './technical/TechnicalAssessmentWizardModal.tsx';
 import { PartEditModal } from './technical/PartEditModal.tsx';
+import { getTutorialsForIndication } from '../utils/workshopTutorials.ts';
 import {
   buildDefaultTechnicalIntervention,
   generateAdvertisingKit
 } from '../utils/technicalAssessmentGenerator.ts';
-import { VISUAL_STYLES_LIBRARY } from '../server/knowledgeBase.ts';
-=======
+import { optimizeImageForAnalysis } from '../utils/imageOptimizer.ts';
 import { VISUAL_STYLES_LIBRARY, HISTORICAL_STYLES } from '../server/knowledgeBase.ts';
->>>>>>> Stashed changes
 import { Language, TRANSLATIONS } from '../i18n/translations.ts';
+import { getSettings } from '../db/storage.ts';
 
 export type AppraisalTab =
-  | 'tecnica_intervencio'
+  | 'identificacio_estils'
+  | 'peces_desperfectes'
+  | 'diagnostics_restauracio'
   | 'viabilitat_economica'
-  | 'publicitat_venda'
-  | 'catalogacio_historica';
+  | 'publicitat_venda';
 
 interface AppraisalViewProps {
   dossier: AppraisalDossier;
@@ -79,13 +96,11 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
   onOpenChatWithQuery,
   onNavigateToStyle,
   onDeleteDossier,
-  initialTab = 'tecnica_intervencio',
-  isWizardOpen,
-  onCloseWizard
+  initialTab = 'identificacio_estils'
 }) => {
   const t = TRANSLATIONS[language];
 
-  // Active Tab State
+  // Active Tab State (Aligned to 5 clear steps)
   const [activeTab, setActiveTab] = useState<AppraisalTab>(initialTab);
 
   // Technical Assessment data
@@ -98,25 +113,101 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
     return dossier.advertisingKit || generateAdvertisingKit(dossier, technicalAssessment.approach || 'conservation');
   });
 
+  // Planned Expenses state (càlcul estimatori amb possibilitat d'edició)
+  const [plannedExpenses, setPlannedExpenses] = useState<PlannedExpense[]>(() => {
+    if (dossier.plannedExpenses && dossier.plannedExpenses.length > 0) {
+      return dossier.plannedExpenses;
+    }
+    const initialTotal = technicalAssessment.diagnosis.totalEstimatedCost || 45;
+    return [
+      {
+        id: 'plan-1',
+        concept: 'Productes de consolidació i fustes de reposició',
+        category: 'materials',
+        amount: Math.round(initialTotal * 0.55) || 25
+      },
+      {
+        id: 'plan-2',
+        concept: 'Vernissos, coles orgàniques i ceres d’acabat',
+        category: 'quimics_ceres',
+        amount: Math.round(initialTotal * 0.45) || 20
+      }
+    ];
+  });
+
+  // Planned expense editing state
+  const [editingPlannedId, setEditingPlannedId] = useState<string | null>(null);
+  const [editingPlannedConcept, setEditingPlannedConcept] = useState('');
+  const [editingPlannedCategory, setEditingPlannedCategory] = useState<PlannedExpense['category']>('materials');
+  const [editingPlannedAmount, setEditingPlannedAmount] = useState<number | ''>('');
+  const [showAddPlannedForm, setShowAddPlannedForm] = useState(false);
+  const [newPlannedConcept, setNewPlannedConcept] = useState('');
+  const [newPlannedCategory, setNewPlannedCategory] = useState<PlannedExpense['category']>('materials');
+  const [newPlannedAmount, setNewPlannedAmount] = useState<number | ''>('');
+
+  // Real Expenses state
+  const [realExpenses, setRealExpenses] = useState<RealExpense[]>(() => {
+    return dossier.realExpenses || [];
+  });
+
+  // Shipping calculation state
+  const [shippingCalc, setShippingCalc] = useState<ShippingCalculation>(() => {
+    return (
+      dossier.shippingCalculation || {
+        widthCm: 110,
+        heightCm: 95,
+        depthCm: 52,
+        calculatedVolumeM3: 0.54,
+        selectedOption: 'recollida',
+        estimatedCostEur: 0
+      }
+    );
+  });
+
+  // Shipping covered by buyer toggle
+  const [shippingPaidByBuyer, setShippingPaidByBuyer] = useState(true);
+
+  // Hourly workshop rate (from profile or custom)
+  const defaultHourlyRate = getSettings().profile?.defaultHourlyRateEur || 32;
+  const [hourlyRate, setHourlyRate] = useState<number>(defaultHourlyRate);
+
+  // New real expense form state
+  const [newExpenseConcept, setNewExpenseConcept] = useState('');
+  const [newExpenseCategory, setNewExpenseCategory] = useState<RealExpense['category']>('materials');
+  const [newExpenseAmount, setNewExpenseAmount] = useState<number | ''>('');
+  const [newExpenseDate, setNewExpenseDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [showAddExpenseForm, setShowAddExpenseForm] = useState(false);
+
   // Workshop checklist of completed step IDs
   const [completedStepIds, setCompletedStepIds] = useState<Set<string>>(() => {
     return new Set(technicalAssessment.completedStepIds || []);
   });
+
+  // Restoration After-Photos state (Abans / Després)
+  const [restorationAfterPhotos, setRestorationAfterPhotos] = useState<
+    Array<{ id: string; url: string; label?: string; date?: string }>
+  >(() => {
+    return dossier.restorationAfterPhotos || [];
+  });
+  const [isUploadingAfterPhoto, setIsUploadingAfterPhoto] = useState(false);
+  const [newAfterPhotoLabel, setNewAfterPhotoLabel] = useState('');
+  const [afterComparisonMode, setAfterComparisonMode] = useState<'split' | 'slider'>('split');
+  const [sliderPosition, setSliderPosition] = useState(50);
 
   // Modals state
   const [isExplainerOpen, setIsExplainerOpen] = useState(false);
   const [isComparisonModalOpen, setIsComparisonModalOpen] = useState(false);
   const [selectedStyleForModal, setSelectedStyleForModal] = useState<StyleVisualRecord | null>(null);
   const [selectedClaimForTraceability, setSelectedClaimForTraceability] = useState<ClaimTraceability | null>(null);
-  const [internalWizardOpen, setInternalWizardOpen] = useState(false);
-  const isWizardModalOpen = isWizardOpen !== undefined ? isWizardOpen : internalWizardOpen;
-
-  const handleCloseWizard = () => {
-    setInternalWizardOpen(false);
-    onCloseWizard?.();
-  };
   const [zoomedPhoto, setZoomedPhoto] = useState<{ url: string; label?: string } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  // Part Modal & Deletion State
+  const [isPartModalOpen, setIsPartModalOpen] = useState(false);
+  const [partModalMode, setPartModalMode] = useState<'add' | 'edit'>('add');
+  const [editingPartIndex, setEditingPartIndex] = useState<number | null>(null);
+  const [partToEdit, setPartToEdit] = useState<FurniturePartAssessment | null>(null);
+  const [partToDelete, setPartToDelete] = useState<{ part: FurniturePartAssessment; index: number } | null>(null);
 
   // Sync scroll to top on dossier change
   useEffect(() => {
@@ -131,50 +222,19 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
     setTechnicalAssessment(updated);
     setCompletedStepIds(new Set(updated.completedStepIds || []));
     setAdvertisingKit(dossier.advertisingKit || generateAdvertisingKit(dossier, updated.approach || 'conservation'));
+    setRealExpenses(dossier.realExpenses || []);
+    if (dossier.plannedExpenses && dossier.plannedExpenses.length > 0) {
+      setPlannedExpenses(dossier.plannedExpenses);
+    }
+    if (dossier.shippingCalculation) {
+      setShippingCalc(dossier.shippingCalculation);
+    }
+    if (dossier.restorationAfterPhotos) {
+      setRestorationAfterPhotos(dossier.restorationAfterPhotos);
+    }
   }, [dossier]);
 
-  // Handle saving new technical intervention from wizard
-  const handleSaveAssessmentFromWizard = (newAssessment: TechnicalInterventionAssessment, newPieceName?: string) => {
-    setTechnicalAssessment(newAssessment);
-    const updatedKit = generateAdvertisingKit(dossier, newAssessment.approach);
-    setAdvertisingKit(updatedKit);
-
-    if (onSaveDossier) {
-      const updatedDossier: AppraisalDossier = {
-        ...dossier,
-        identificacion: {
-          ...dossier.identificacion,
-          nombre: newPieceName || dossier.identificacion.nombre,
-          tipologia: newAssessment.furnitureType || dossier.identificacion.tipologia
-        },
-        technicalIntervention: newAssessment,
-        advertisingKit: updatedKit
-      };
-      onSaveDossier(updatedDossier);
-    }
-  };
-
-  // Part Modal & Deletion State
-  const [isPartModalOpen, setIsPartModalOpen] = useState(false);
-  const [partModalMode, setPartModalMode] = useState<'add' | 'edit'>('add');
-  const [editingPartIndex, setEditingPartIndex] = useState<number | null>(null);
-  const [partToEdit, setPartToEdit] = useState<FurniturePartAssessment | null>(null);
-  const [partToDelete, setPartToDelete] = useState<{ part: FurniturePartAssessment; index: number } | null>(null);
-
-  const handleOpenAddPartModal = () => {
-    setPartToEdit(null);
-    setPartModalMode('add');
-    setEditingPartIndex(null);
-    setIsPartModalOpen(true);
-  };
-
-  const handleOpenEditPartModal = (part: FurniturePartAssessment, index: number) => {
-    setPartToEdit(part);
-    setPartModalMode('edit');
-    setEditingPartIndex(index);
-    setIsPartModalOpen(true);
-  };
-
+  // Update parts and persist
   const updatePartsAndSave = (newParts: FurniturePartAssessment[]) => {
     const totalHours = Math.round(newParts.reduce((acc, p) => acc + (Number(p.estimatedHours) || 0), 0) * 10) / 10;
     const totalCost = Math.round(newParts.reduce((acc, p) => acc + (Number(p.estimatedCost) || 0), 0));
@@ -198,6 +258,20 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
       };
       onSaveDossier(updatedDossier);
     }
+  };
+
+  const handleOpenAddPartModal = () => {
+    setPartToEdit(null);
+    setPartModalMode('add');
+    setEditingPartIndex(null);
+    setIsPartModalOpen(true);
+  };
+
+  const handleOpenEditPartModal = (part: FurniturePartAssessment, index: number) => {
+    setPartToEdit(part);
+    setPartModalMode('edit');
+    setEditingPartIndex(index);
+    setIsPartModalOpen(true);
   };
 
   const handleSavePartFromModal = (part: FurniturePartAssessment) => {
@@ -242,31 +316,306 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
   };
 
   const handleSwitchApproach = (approach: 'conservation' | 'upcycling') => {
-    const updated = {
+    const targetPhases =
+      approach === 'upcycling'
+        ? technicalAssessment.guidelines.upcyclingPhases
+        : technicalAssessment.guidelines.conservationPhases;
+
+    const recalculatedHours =
+      Math.round(targetPhases.reduce((acc, ph) => acc + (Number(ph.estimatedHours) || 0), 0) * 10) / 10;
+    const recalculatedMaterialsCost =
+      Math.round(targetPhases.reduce((acc, ph) => acc + (Number(ph.estimatedCost) || 0), 0));
+
+    const updated: TechnicalInterventionAssessment = {
       ...technicalAssessment,
-      approach
+      approach,
+      diagnosis: {
+        ...technicalAssessment.diagnosis,
+        totalEstimatedHours: recalculatedHours,
+        totalEstimatedCost: recalculatedMaterialsCost
+      }
     };
     setTechnicalAssessment(updated);
+
     const updatedKit = generateAdvertisingKit(dossier, approach);
     setAdvertisingKit(updatedKit);
+
+    // Sync planned expenses with the recalculated materials cost if default items exist
+    const updatedPlanned = plannedExpenses.map((p) => {
+      if (p.id === 'plan-1') {
+        return {
+          ...p,
+          amount: Math.max(10, Math.round(recalculatedMaterialsCost * 0.55))
+        };
+      }
+      if (p.id === 'plan-2') {
+        return {
+          ...p,
+          amount: Math.max(10, Math.round(recalculatedMaterialsCost * 0.45))
+        };
+      }
+      return p;
+    });
+    setPlannedExpenses(updatedPlanned);
 
     if (onSaveDossier) {
       onSaveDossier({
         ...dossier,
         technicalIntervention: updated,
+        advertisingKit: updatedKit,
+        plannedExpenses: updatedPlanned
+      });
+    }
+  };
+
+  const handleUploadAfterPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setIsUploadingAfterPhoto(true);
+    try {
+      const newItems: Array<{ id: string; url: string; label?: string; date?: string }> = [];
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const optimized = await optimizeImageForAnalysis(file);
+        newItems.push({
+          id: `after-${Date.now()}-${i}`,
+          url: optimized.dataUrl,
+          label: newAfterPhotoLabel.trim() || `Resultat final #${restorationAfterPhotos.length + i + 1}`,
+          date: new Date().toLocaleDateString('ca-ES')
+        });
+      }
+      const updatedPhotos = [...restorationAfterPhotos, ...newItems];
+      setRestorationAfterPhotos(updatedPhotos);
+      setNewAfterPhotoLabel('');
+
+      if (onSaveDossier) {
+        onSaveDossier({
+          ...dossier,
+          restorationAfterPhotos: updatedPhotos
+        });
+      }
+    } catch (err) {
+      console.error('Error uploading after photo:', err);
+    } finally {
+      setIsUploadingAfterPhoto(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleDeleteAfterPhoto = (id: string) => {
+    const updated = restorationAfterPhotos.filter((p) => p.id !== id);
+    setRestorationAfterPhotos(updated);
+    if (onSaveDossier) {
+      onSaveDossier({
+        ...dossier,
+        restorationAfterPhotos: updated
+      });
+    }
+  };
+
+  // Real Expenses Handlers
+  const handleAddRealExpense = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newExpenseConcept.trim() || newExpenseAmount === '' || Number(newExpenseAmount) <= 0) return;
+
+    const newExpense: RealExpense = {
+      id: `exp-${Date.now()}`,
+      concept: newExpenseConcept.trim(),
+      category: newExpenseCategory,
+      amount: Number(newExpenseAmount),
+      date: newExpenseDate
+    };
+
+    const updated = [newExpense, ...realExpenses];
+    setRealExpenses(updated);
+    setNewExpenseConcept('');
+    setNewExpenseAmount('');
+    setShowAddExpenseForm(false);
+
+    if (onSaveDossier) {
+      onSaveDossier({
+        ...dossier,
+        realExpenses: updated
+      });
+    }
+  };
+
+  const handleDeleteRealExpense = (id: string) => {
+    const updated = realExpenses.filter((e) => e.id !== id);
+    setRealExpenses(updated);
+    if (onSaveDossier) {
+      onSaveDossier({
+        ...dossier,
+        realExpenses: updated
+      });
+    }
+  };
+
+  // Planned Expenses Handlers (estimatory calculation with inline editability)
+  const handleAddPlannedExpense = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPlannedConcept.trim() || newPlannedAmount === '' || Number(newPlannedAmount) <= 0) return;
+
+    const newItem: PlannedExpense = {
+      id: `plan-${Date.now()}`,
+      concept: newPlannedConcept.trim(),
+      category: newPlannedCategory,
+      amount: Number(newPlannedAmount)
+    };
+
+    const updated = [...plannedExpenses, newItem];
+    setPlannedExpenses(updated);
+    setNewPlannedConcept('');
+    setNewPlannedAmount('');
+    setShowAddPlannedForm(false);
+
+    const newPlannedTotal = updated.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const updatedAssessment: TechnicalInterventionAssessment = {
+      ...technicalAssessment,
+      diagnosis: {
+        ...technicalAssessment.diagnosis,
+        totalEstimatedCost: newPlannedTotal
+      }
+    };
+    setTechnicalAssessment(updatedAssessment);
+
+    if (onSaveDossier) {
+      onSaveDossier({
+        ...dossier,
+        plannedExpenses: updated,
+        technicalIntervention: updatedAssessment
+      });
+    }
+  };
+
+  const handleStartEditPlannedExpense = (item: PlannedExpense) => {
+    setEditingPlannedId(item.id);
+    setEditingPlannedConcept(item.concept);
+    setEditingPlannedCategory(item.category);
+    setEditingPlannedAmount(item.amount);
+  };
+
+  const handleSaveEditPlannedExpense = (id: string) => {
+    if (!editingPlannedConcept.trim() || editingPlannedAmount === '' || Number(editingPlannedAmount) <= 0) {
+      setEditingPlannedId(null);
+      return;
+    }
+
+    const updated = plannedExpenses.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            concept: editingPlannedConcept.trim(),
+            category: editingPlannedCategory,
+            amount: Number(editingPlannedAmount)
+          }
+        : item
+    );
+
+    setPlannedExpenses(updated);
+    setEditingPlannedId(null);
+
+    const newPlannedTotal = updated.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const updatedAssessment: TechnicalInterventionAssessment = {
+      ...technicalAssessment,
+      diagnosis: {
+        ...technicalAssessment.diagnosis,
+        totalEstimatedCost: newPlannedTotal
+      }
+    };
+    setTechnicalAssessment(updatedAssessment);
+
+    if (onSaveDossier) {
+      onSaveDossier({
+        ...dossier,
+        plannedExpenses: updated,
+        technicalIntervention: updatedAssessment
+      });
+    }
+  };
+
+  const handleDeletePlannedExpense = (id: string) => {
+    const updated = plannedExpenses.filter((item) => item.id !== id);
+    setPlannedExpenses(updated);
+
+    const newPlannedTotal = updated.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const updatedAssessment: TechnicalInterventionAssessment = {
+      ...technicalAssessment,
+      diagnosis: {
+        ...technicalAssessment.diagnosis,
+        totalEstimatedCost: newPlannedTotal
+      }
+    };
+    setTechnicalAssessment(updatedAssessment);
+
+    if (onSaveDossier) {
+      onSaveDossier({
+        ...dossier,
+        plannedExpenses: updated,
+        technicalIntervention: updatedAssessment
+      });
+    }
+  };
+
+  const handleApplySuggestedPrice = (newPrice: number) => {
+    const updatedKit = {
+      ...advertisingKit,
+      suggestedPrice: newPrice
+    };
+    setAdvertisingKit(updatedKit);
+    if (onSaveDossier) {
+      onSaveDossier({
+        ...dossier,
         advertisingKit: updatedKit
       });
     }
   };
 
-  const handleCopyText = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2500);
+  // Shipping Calculations Handlers
+  const handleUpdateShipping = (key: keyof ShippingCalculation, val: any) => {
+    const updated = { ...shippingCalc, [key]: val };
+    const w = key === 'widthCm' ? Number(val) : shippingCalc.widthCm;
+    const h = key === 'heightCm' ? Number(val) : shippingCalc.heightCm;
+    const d = key === 'depthCm' ? Number(val) : shippingCalc.depthCm;
+    const opt = key === 'selectedOption' ? val : shippingCalc.selectedOption;
+
+    const volumeM3 = Math.round(((w * h * d) / 1000000) * 100) / 100;
+    let cost = 0;
+    if (opt === 'comarcal') cost = 35;
+    else if (opt === 'nacional_palet') cost = 110;
+
+    const finalShipping: ShippingCalculation = {
+      ...updated,
+      widthCm: w,
+      heightCm: h,
+      depthCm: d,
+      calculatedVolumeM3: volumeM3,
+      selectedOption: opt,
+      estimatedCostEur: cost
+    };
+
+    setShippingCalc(finalShipping);
+    if (onSaveDossier) {
+      onSaveDossier({
+        ...dossier,
+        shippingCalculation: finalShipping
+      });
+    }
   };
 
-  // Real photos of the evaluated piece
-  const pieceImages = React.useMemo(() => {
+  const handleCopyText = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 2200);
+    } catch (err) {
+      console.warn('Clipboard write failed:', err);
+    }
+  };
+
+  // Images of the piece
+  const pieceImages = useMemo(() => {
     const list: Array<{ url: string; label?: string }> = [];
 
     if (dossier.clientMetadata?.mediaList && dossier.clientMetadata.mediaList.length > 0) {
@@ -310,7 +659,6 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
     materialesYTecnicas,
     estadoYRestauracion,
     valoracionEconomica,
-    comparablesDocumentados,
     resumenEjecutivo
   } = dossier;
 
@@ -324,14 +672,6 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
     }
   ];
 
-  const traceabilityClaims: ClaimTraceability[] = dossier.claimsTraceability || [];
-
-  const handleOpenStyleModal = (styleId?: string) => {
-    const found = VISUAL_STYLES_LIBRARY.find((s) => s.id === styleId) || VISUAL_STYLES_LIBRARY[0];
-    setSelectedStyleForModal(found);
-    setIsComparisonModalOpen(true);
-  };
-
   const activePhases =
     technicalAssessment.approach === 'upcycling'
       ? technicalAssessment.guidelines.upcyclingPhases
@@ -342,13 +682,33 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
     (s, p) => s + p.steps.filter((st) => completedStepIds.has(st.id)).length,
     0
   );
-  const progressPercent = totalStepsCount > 0 ? Math.round((completedStepsCount / totalStepsCount) * 100) : 0;
 
   const totalDefectsCount = technicalAssessment.parts.reduce((s, p) => s + p.defects.length, 0);
 
+  // Financial calculations for Tab 4
+  const purchaseCost = Number(dossier.clientMetadata?.purchasePrice) || Number(analisisInversion?.costesRestauracionEstimados) || 65;
+  const estimatedHours = technicalAssessment.diagnosis.totalEstimatedHours || 8.5;
+  const laborCost = Math.round(estimatedHours * hourlyRate);
+  const plannedMaterialsCost = plannedExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  const realExpensesTotal = realExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  const shippingExpense = shippingPaidByBuyer ? 0 : (shippingCalc.estimatedCostEur || 0);
+
+  // Active expenses: if real expenses are registered, they reflect real project spend; otherwise estimated plan is used
+  const activeMaterialsAndExpensesCost = realExpensesTotal > 0 ? realExpensesTotal : plannedMaterialsCost;
+  const totalCostOfProject = purchaseCost + laborCost + activeMaterialsAndExpensesCost + shippingExpense;
+  const suggestedSalePrice = advertisingKit.suggestedPrice || valoracionEconomica?.valorEstimadoAnticuario || 480;
+  const netMarginEur = suggestedSalePrice - totalCostOfProject;
+  const roiPercent = totalCostOfProject > 0 ? Math.round((netMarginEur / totalCostOfProject) * 100) : 0;
+
+  const handleOpenStyleModal = (styleId?: string) => {
+    const found = VISUAL_STYLES_LIBRARY.find((s) => s.id === styleId) || VISUAL_STYLES_LIBRARY[0];
+    setSelectedStyleForModal(found);
+    setIsComparisonModalOpen(true);
+  };
+
   return (
     <div className="space-y-7 max-w-7xl mx-auto">
-      {/* Modals */}
+      {/* Evidence and Comparison Modals */}
       <EvidenceExplainerModal
         isOpen={isExplainerOpen}
         onClose={() => setIsExplainerOpen(false)}
@@ -362,28 +722,20 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
           onClose={() => setIsComparisonModalOpen(false)}
           styleRecord={selectedStyleForModal}
           userDossier={dossier}
-          userMedia={dossier.clientMetadata?.mediaList}
           language={language}
         />
       )}
 
       {selectedClaimForTraceability && (
         <ClaimTraceabilityModal
-          isOpen={!!selectedClaimForTraceability}
+          isOpen={Boolean(selectedClaimForTraceability)}
           onClose={() => setSelectedClaimForTraceability(null)}
           claim={selectedClaimForTraceability}
           language={language}
         />
       )}
 
-      <TechnicalAssessmentWizardModal
-        isOpen={isWizardModalOpen}
-        onClose={handleCloseWizard}
-        initialDossier={dossier}
-        onSaveAssessment={handleSaveAssessmentFromWizard}
-      />
-
-      {/* Modal per afegir o modificar una peça individual del moble */}
+      {/* Part Edit / Add Modal */}
       <PartEditModal
         isOpen={isPartModalOpen}
         onClose={() => setIsPartModalOpen(false)}
@@ -392,12 +744,12 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
         onSavePart={handleSavePartFromModal}
       />
 
-      {/* Modal de confirmació per eliminar una peça del moble */}
+      {/* Confirm Part Delete Modal */}
       {partToDelete && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full shadow-2xl p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3 text-rose-600">
+              <div className="p-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
@@ -411,21 +763,21 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Segur que vols eliminar la peça <strong className="text-slate-900 dark:text-white font-semibold">"{partToDelete.part.name}"</strong>? Aquesta acció recalcularà automàticament les hores de taller i el cost total de la intervenció.
+              Segur que vols eliminar la peça <strong className="text-slate-900 dark:text-white font-semibold">"{partToDelete.part.name}"</strong>? Es recalcularan les hores de taller i el cost de la intervenció.
             </p>
 
             <div className="pt-2 flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={() => setPartToDelete(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 Cancel·lar
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDeletePart}
-                className="inline-flex items-center gap-1.5 px-4.5 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer shadow-xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-4.5 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer shadow-xs"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Eliminar peça</span>
@@ -435,106 +787,8 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
         </div>
       )}
 
-<<<<<<< Updated upstream
+      {/* Photo Zoom Modal */}
       {zoomedPhoto && (
-=======
-      {/* 1. CANDIDATE STYLES & COMPARISON CONNECTION */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="space-y-1.5 border-b border-slate-100 dark:border-slate-800 pb-3">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-amber-500" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Corrents estilístics detectats a la peça
-            </h3>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Identificació morfomètrica comparada amb la Base de Coneixement de l'Ebanisteria
-          </p>
-        </div>
-
-        {/* Style Comparison Button under the title */}
-        <div>
-          <button
-            onClick={() => handleOpenStyleModal(detectedCandidateStyles[0]?.styleId)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
-          >
-            <Eye className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600" />
-            <span>Comparar la meva peça amb exemples</span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {detectedCandidateStyles.map((cs, idx) => (
-            <div
-              key={idx}
-              className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-3 flex flex-col justify-between"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-xs font-bold text-slate-900 dark:text-white">
-                    {cs.name}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
-                    {cs.percentage}%
-                  </span>
-                </div>
-
-                <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-amber-500 h-full rounded-full transition-all"
-                    style={{ width: `${cs.percentage}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 pt-1">
-                <button
-                  onClick={() => handleOpenStyleModal(cs.styleId)}
-                  className="flex-1 py-1.5 px-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-300 rounded-lg text-[11px] font-semibold text-slate-700 dark:text-slate-300 transition-colors flex items-center justify-center gap-1"
-                >
-                  <Eye className="w-3 h-3 text-slate-400" />
-                  <span>Veure exemples</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    if (onNavigateToStyle) {
-                      onNavigateToStyle(cs.styleId || 'modernisme-catala');
-                    } else {
-                      handleOpenStyleModal(cs.styleId);
-                    }
-                  }}
-                  className="flex-1 py-1.5 px-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 hover:bg-amber-100 text-amber-900 dark:text-amber-300 rounded-lg text-[11px] font-semibold transition-colors flex items-center justify-center gap-1"
-                >
-                  <BookOpen className="w-3 h-3 text-amber-600" />
-                  <span>Comparar amb guia d'estil</span>
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 2. VEREDICTE D'INVERSIÓ (INCLOU EL DIAGNÒSTIC D'OPORTUNITAT DE COMPRA) */}
-      {analisisInversion && (
-        <div className="space-y-4">
-          <InvestmentCard
-            analysis={analisisInversion}
-            language={language}
-            resumenEjecutivo={resumenEjecutivo}
-            valoracionEconomica={valoracionEconomica}
-            groundingCitations={dossier.groundingCitations || []}
-            hechosFisicos={hechosFisicos}
-            hipotesisFundamentadas={hipotesisFundamentadas}
-            puntosCiegos={puntosCiegosYRequerimientos}
-            onOpenChatWithQuery={onOpenChatWithQuery}
-          />
-        </div>
-      )}
-
-      {/* 3. PAUTES DE RESTAURACIÓ I PROTOCOL D'INTERVENCIÓ (BLOC APART SOTA VEREDICTE D'INVERSIÓ) */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
->>>>>>> Stashed changes
         <div
           onClick={() => setZoomedPhoto(null)}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs cursor-zoom-out"
@@ -560,310 +814,332 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
         </div>
       )}
 
-      {/* TOP HEADER: Clean minimalist format matching reference image */}
+      {/* HEADER: Modern Minimalist Style */}
       <div className="pt-1 space-y-1">
-        <div className="text-xs text-slate-400 font-medium tracking-wide">
-          {identificacion.tipologia} · {identificacion.periodoEstimado} · {dossier.expedienteNumero}
+        <div className="text-xs text-slate-400 font-medium tracking-wide flex items-center gap-2">
+          <span>{technicalAssessment.furnitureType || identificacion.tipologia || 'Moble'}</span>
+          <span>•</span>
+          <span>{identificacion.periodoEstimado || 'Època estimada'}</span>
+          <span>•</span>
+          <span className="font-mono">{dossier.expedienteNumero}</span>
         </div>
         <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 dark:text-white tracking-tight">
           {identificacion.nombre}
         </h1>
       </div>
 
-      {/* MINIMALIST PILL TABS SWITCHER: Ultra-clean, zero noise */}
-      <div className="bg-white/90 dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-800 p-1.5 rounded-2xl sm:rounded-full inline-flex flex-wrap gap-1 shadow-2xs">
+      {/* Botons individuals per a cadascun dels passos (sense barra contenidora ni enumeració) */}
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={() => setActiveTab('tecnica_intervencio')}
-          className={`px-4 sm:px-5 py-2 rounded-xl sm:rounded-full text-xs font-semibold transition-all cursor-pointer ${
-            activeTab === 'tecnica_intervencio'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800'
+          onClick={() => setActiveTab('identificacio_estils')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+            activeTab === 'identificacio_estils'
+              ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-xs'
+              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
           }`}
         >
-          Avaluació tècnica i intervenció
+          Moble, fotos i estils
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('peces_desperfectes')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+            activeTab === 'peces_desperfectes'
+              ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-xs'
+              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          }`}
+        >
+          Peces, desperfectes i dubtes
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('diagnostics_restauracio')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+            activeTab === 'diagnostics_restauracio'
+              ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-xs'
+              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+          }`}
+        >
+          Diagnòstic i pautes de taller
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('viabilitat_economica')}
-          className={`px-4 sm:px-5 py-2 rounded-xl sm:rounded-full text-xs font-semibold transition-all cursor-pointer ${
+          className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
             activeTab === 'viabilitat_economica'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800'
+              ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-xs'
+              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
           }`}
         >
-          Viabilitat econòmica i mercat
+          Viabilitat i despeses
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('publicitat_venda')}
-          className={`px-4 sm:px-5 py-2 rounded-xl sm:rounded-full text-xs font-semibold transition-all cursor-pointer ${
+          className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
             activeTab === 'publicitat_venda'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800'
+              ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-xs'
+              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
           }`}
         >
-          Publicitat i venda
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('catalogacio_historica')}
-          className={`px-4 sm:px-5 py-2 rounded-xl sm:rounded-full text-xs font-semibold transition-all cursor-pointer ${
-            activeTab === 'catalogacio_historica'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          Catalogació històrica i fonts
+          Anunci i venda
         </button>
       </div>
 
       {/* ========================================================================= */}
-      {/* PESTANYA 1: AVALUACIÓ TÈCNICA I INTERVENCIÓ (RESTAURACIÓ / UPCYCLING)       */}
+      {/* PESTANYA 1 (PAS 0 & 1): MOBLE, FOTOS PRINCIPALS I IDENTIFICACIÓ D'ESTILS   */}
       {/* ========================================================================= */}
-      {activeTab === 'tecnica_intervencio' && (
-        <div className="space-y-7">
-          {/* ACTIVITIES-STYLE METRICS: Inspired directly by the user reference image */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                Mètriques d'intervenció i taller
-              </h3>
-              <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-full text-xs font-medium">
-                <button
-                  type="button"
-                  onClick={() => handleSwitchApproach('conservation')}
-                  className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
-                    technicalAssessment.approach === 'conservation'
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  🌿 Conservació
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchApproach('upcycling')}
-                  className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
-                    technicalAssessment.approach === 'upcycling'
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  ✨ Upcycling
-                </button>
+      {activeTab === 'identificacio_estils' && (
+        <div className="space-y-6">
+          {/* Main Photo Viewer */}
+          {pieceImages.length > 0 && (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2">
+                  <Camera className="w-4 h-4 text-amber-500" />
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Fotografies generals del moble
+                  </h3>
+                </div>
+                {pieceImages.length > 1 && (
+                  <span className="text-xs font-mono text-slate-400">
+                    {safePhotoIdx + 1} de {pieceImages.length}
+                  </span>
+                )}
+              </div>
+
+              <div className="relative bg-[#F9FAFC] dark:bg-slate-950/40 rounded-2xl overflow-hidden flex items-center justify-center p-3 sm:p-6 min-h-[300px] max-h-[460px] group">
+                <img
+                  src={pieceImages[safePhotoIdx].url}
+                  alt={pieceImages[safePhotoIdx].label || identificacion.nombre}
+                  onClick={() => setZoomedPhoto(pieceImages[safePhotoIdx])}
+                  className="max-h-[400px] w-auto max-w-full object-contain mx-auto rounded-xl select-none cursor-zoom-in transition-transform duration-200 hover:scale-101"
+                />
+
+                {pieceImages.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCurrentPhotoIdx((prev) => (prev > 0 ? prev - 1 : pieceImages.length - 1))
+                      }
+                      className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-xs transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setCurrentPhotoIdx((prev) => (prev < pieceImages.length - 1 ? prev + 1 : 0))
+                      }
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-xs transition-colors cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {/* Thumbnails row */}
+              <div className="flex items-center gap-2.5 overflow-x-auto pb-1 pt-1">
+                {pieceImages.map((img, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setCurrentPhotoIdx(i)}
+                    className={`relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
+                      i === safePhotoIdx
+                        ? 'border-amber-500 scale-105 shadow-xs'
+                        : 'border-transparent opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
               </div>
             </div>
+          )}
 
-            {/* 4 Cards Grid - Matches screenshot exact layout */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
-              {/* Box 1 */}
-              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
-                <div className="flex items-start justify-between">
-                  <span className="text-3xl sm:text-4xl font-light text-slate-900 dark:text-white tracking-tight">
-                    {technicalAssessment.diagnosis.totalEstimatedHours}
-                  </span>
-                  <ArrowUpRight className="w-4 h-4 text-slate-300 dark:text-slate-600" />
-                </div>
-                <div className="text-xs text-slate-400 font-medium mt-2">
-                  Hores de taller estimades
-                </div>
-              </div>
-
-              {/* Box 2 */}
-              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
-                <div className="flex items-start justify-between">
-                  <span className="text-3xl sm:text-4xl font-light text-slate-900 dark:text-white tracking-tight">
-                    {technicalAssessment.diagnosis.totalEstimatedCost}€
-                  </span>
-                  <ArrowUpRight className="w-4 h-4 text-slate-300 dark:text-slate-600" />
-                </div>
-                <div className="text-xs text-slate-400 font-medium mt-2">
-                  Cost de materials i coles
-                </div>
-              </div>
-
-              {/* Box 3 */}
-              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
-                <div className="flex items-start justify-between">
-                  <span className="text-3xl sm:text-4xl font-light text-slate-900 dark:text-white tracking-tight">
-                    {technicalAssessment.parts.length}
-                  </span>
-                  <ArrowUpRight className="w-4 h-4 text-slate-300 dark:text-slate-600" />
-                </div>
-                <div className="text-xs text-slate-400 font-medium mt-2">
-                  Peces catalogades al moble
-                </div>
-              </div>
-
-              {/* Box 4 */}
-              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
-                <div className="flex items-start justify-between">
-                  <span className="text-3xl sm:text-4xl font-light text-slate-900 dark:text-white tracking-tight">
-                    {totalDefectsCount}
-                  </span>
-                  <ArrowUpRight className="w-4 h-4 text-slate-300 dark:text-slate-600" />
-                </div>
-                <div className="text-xs text-slate-400 font-medium mt-2">
-                  Patologies o danys detectats
-                </div>
-              </div>
-            </div>
-
-            {/* Approach Subtitle */}
-            <p className="text-xs text-slate-500 dark:text-slate-400 pt-1 leading-relaxed">
-              {technicalAssessment.approach === 'conservation' ? (
-                <>
-                  <strong className="text-slate-800 dark:text-slate-200">Protocol Patrimonial (ICOM-CC):</strong> Mínima intervenció, respecte de la pàtina original secular, coles animals reversibles i cera microcristal·lina.
-                </>
-              ) : (
-                <>
-                  <strong className="text-slate-800 dark:text-slate-200">Protocol Upcycling de Valor Afegit:</strong> Tapa en fusta nua natural hidròfuga contrastada amb esmalt mineral contemporani a la tisa (Chalk Paint) per a ràpida comercialització.
-                </>
-              )}
-            </p>
-          </div>
-
-          {/* TASKS-STYLE LIST: Peces del moble i fotos de cada part */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          {/* Style and Movement Identification */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                  Peces del moble i fotografies de detall
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Identificació d’estil i corrents decoratius
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Estat individual, patologies observades i tractament de taller
+                  Anàlisi morfomètrica comparada amb la base de coneixement d'ebanisteria històrica
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleOpenStyleModal(detectedCandidateStyles[0]?.styleId)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-semibold cursor-pointer shadow-xs"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Comparar amb biblioteca d’estils</span>
+              </button>
+            </div>
+
+            {/* Candidate Styles Match Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {detectedCandidateStyles.map((cs, idx) => (
+                <div
+                  key={idx}
+                  className="p-4 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                      {cs.name}
+                    </span>
+                    <span className="text-xs font-mono font-bold text-amber-600 dark:text-amber-400">
+                      {cs.percentage}%
+                    </span>
+                  </div>
+
+                  <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className="bg-amber-500 h-full rounded-full transition-all duration-500"
+                      style={{ width: `${cs.percentage}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Fustes i Materials Detectats */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
+                  Fusta massissa principal
+                </span>
+                <div className="text-sm font-bold text-slate-900 dark:text-white">
+                  {materialesYTecnicas?.maderaPrincipal || 'Noguera espanyola massissa'}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Veta noble i pàtina natural conservada
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 block">
+                  Fustes secundàries i interiors
+                </span>
+                <div className="text-sm font-bold text-slate-900 dark:text-white">
+                  {materialesYTecnicas?.maderasSecundarias || 'Pi de Flandes (interiors de calaixos)'}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Tècnica tradicional de construcció d'època
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* PESTANYA 2 (PAS 2): PECES, DESPERFECTES, ESTAT I DUBTES D'INSPECCIÓ        */}
+      {/* ========================================================================= */}
+      {activeTab === 'peces_desperfectes' && (
+        <div className="space-y-6">
+          {/* PARTS CATALOG & INTERACTIVE BREAKDOWN */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Peces catalogades del moble ({technicalAssessment.parts.length})
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Fes clic a qualsevol component per editar el seu estat o registrar fotos de detall
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={handleOpenAddPartModal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-semibold transition-all cursor-pointer shadow-xs"
-                title="Afegir una peça al moble"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-semibold cursor-pointer shadow-xs"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Afegir peça</span>
+                <span>+ Afegir peça</span>
               </button>
             </div>
 
-            {/* List of parts in clean horizontal rows */}
-            <div className="divide-y divide-slate-100 dark:divide-slate-800">
-              {technicalAssessment.parts.map((part, pIdx) => {
-                const conditionText =
+            {/* Parts Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {technicalAssessment.parts.map((part, idx) => {
+                const conditionDot =
                   part.condition === 'impeccable'
-                    ? 'Estat correcte'
+                    ? 'bg-emerald-500'
                     : part.condition === 'wear'
-                    ? 'Desgast d\'ús'
-                    : part.condition === 'damaged'
-                    ? 'Danys estructurals'
-                    : part.condition === 'critical'
-                    ? 'Crític'
-                    : 'Manca peça';
+                    ? 'bg-amber-500'
+                    : 'bg-rose-500';
 
                 return (
                   <div
-                    key={part.id || pIdx}
-                    className="py-4.5 first:pt-0 last:pb-0 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    key={part.id || idx}
+                    className="p-4 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-3 flex flex-col justify-between"
                   >
-                    <div className="flex items-start gap-3.5">
-                      {/* Photo Thumbnail or Placeholder */}
-                      {part.photos.length > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => setZoomedPhoto(part.photos[0])}
-                          className="w-13 h-13 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0 relative group cursor-zoom-in"
-                          title="Veure fotografia"
-                        >
-                          <img
-                            src={part.photos[0].url}
-                            alt={part.name}
-                            className="w-full h-full object-cover"
-                          />
-                          <div className="absolute inset-0 bg-slate-900/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white">
-                            <Maximize2 className="w-3.5 h-3.5" />
-                          </div>
-                        </button>
-                      ) : (
-                        <div className="w-13 h-13 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 flex items-center justify-center text-slate-400 shrink-0 font-mono text-xs font-semibold">
-                          {pIdx + 1}
-                        </div>
-                      )}
-
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                            {part.name}
-                          </h4>
-                          <span className="text-[11px] font-medium text-slate-400">
-                            · {conditionText}
+                    <div className="space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">
+                          {part.name}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5">
+                          <span className={`w-1.5 h-1.5 rounded-full ${conditionDot}`} />
+                          <span>
+                            {part.condition === 'impeccable'
+                              ? 'Impecable'
+                              : part.condition === 'wear'
+                              ? 'Desgast'
+                              : 'Requereix taller'}
                           </span>
-                        </div>
-
-                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                          {part.interventionNeeded}
-                        </p>
-
-                        {/* Defect Chips */}
-                        {part.defects.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {part.defects.map((def, dIdx) => (
-                              <span
-                                key={def.id || dIdx}
-                                className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-medium"
-                              >
-                                {def.title}
-                              </span>
-                            ))}
-                          </div>
-                        )}
+                        </span>
                       </div>
-                    </div>
 
-                    {/* Right side metrics, photos and actions */}
-                    <div className="flex items-center justify-between md:justify-end gap-3 sm:gap-4 shrink-0 pl-16 md:pl-0">
-                      {part.photos.length > 1 && (
-                        <div className="flex items-center gap-1.5">
-                          {part.photos.slice(1, 3).map((ph, phIdx) => (
-                            <button
-                              key={ph.id || phIdx}
-                              type="button"
-                              onClick={() => setZoomedPhoto(ph)}
-                              className="w-8 h-8 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-slate-400 cursor-zoom-in"
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2">
+                        {part.interventionNeeded || 'Conservar pàtina i aplicar cera protectora.'}
+                      </p>
+
+                      {/* Defects tags */}
+                      {part.defects && part.defects.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {part.defects.map((d, dIdx) => (
+                            <span
+                              key={d.id || dIdx}
+                              className="text-[10px] px-2 py-0.5 rounded-md bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-300"
                             >
-                              <img src={ph.url} alt="" className="w-full h-full object-cover" />
-                            </button>
+                              • {d.title}
+                            </span>
                           ))}
                         </div>
                       )}
+                    </div>
 
-                      <div className="text-right">
-                        <div className="text-xs font-mono font-semibold text-slate-900 dark:text-white">
-                          ~{part.estimatedHours} h
-                        </div>
-                        <div className="text-[11px] text-slate-400 font-mono">
-                          ~{part.estimatedCost} €
-                        </div>
-                      </div>
+                    <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-xs">
+                      <span className="font-mono text-slate-400 text-[11px]">
+                        ~{part.estimatedHours}h taller
+                      </span>
 
-                      {/* Botons de modificació i eliminació de la peça a la fila */}
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => handleOpenEditPartModal(part, pIdx)}
-                          className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
-                          title="Modificar peça"
+                          onClick={() => handleOpenEditPartModal(part, idx)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                          title="Editar peça"
                         >
                           <Pencil className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">Modificar</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => setPartToDelete({ part, index: pIdx })}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 dark:text-slate-500 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded-xl transition-colors cursor-pointer"
+                          onClick={() => setPartToDelete({ part, index: idx })}
+                          className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
                           title="Eliminar peça"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -876,83 +1152,255 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
             </div>
           </div>
 
-          {/* STEP-BY-STEP WORKSHOP PROTOCOL: Clean, elegant */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+          {/* DETECTED DEFECTS & DUBTES D'INSPECCIÓ */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Desperfectes generals */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-xs space-y-3">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-500" />
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                  Desperfectes i patologies identificades
+                </h4>
+              </div>
+
+              <div className="space-y-2 pt-1">
+                {(estadoYRestauracion?.diagnosticoPatologias || [
+                  'Atac passat de xilòfags (corc) a les potes inferiors (inactiu)',
+                  'Unions de cua d’oreneta lleugerament desajustades al calaix superior',
+                  'Despreniment puntual de xapa de noguera al cantó dret'
+                ]).map((pat, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2.5"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1.5 shrink-0" />
+                    <span>{pat}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Dubtes tècnics / Punts a comprovar */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-xs space-y-3">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-slate-400" />
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                  Dubtes d’inspecció i verificació al taller
+                </h4>
+              </div>
+
+              <div className="space-y-2 pt-1">
+                {(puntosCiegosYRequerimientos?.map((p) => `${p.zonaOElemento}: ${p.motivo}`) || [
+                  'Verificar tipus de cola original abans de desencolar (cola orgànica reversible vs sintètica)',
+                  'Comprovar si el pany del calaix central conserva el mecanisme original de clau'
+                ]).map((doubt, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 flex items-start gap-2.5"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
+                    <span>{doubt}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* PESTANYA 3 (PAS 3): DIAGNÒSTIC I PAUTES DE RESTAURACIÓ AMB MÈTRIQUES       */}
+      {/* ========================================================================= */}
+      {activeTab === 'diagnostics_restauracio' && (
+        <div className="space-y-6">
+          {/* MÈTRIQUES D'INTERVENCIÓ I TALLER: Realment relacionades amb el moble */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                  Pautes de taller per fases
+                  Mètriques d'intervenció i hores de taller
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Procediments minuciosos, eines i productes professionals
+                  Càlcul proporcional a l'escala del moble ({technicalAssessment.furnitureType || 'Moble'}) i severitat dels desperfectes
                 </p>
               </div>
 
-              {/* Minimal Progress indicator */}
-              <div className="flex items-center gap-3 self-start sm:self-auto">
-                <span className="text-xs font-mono text-slate-500">
-                  {completedStepsCount} de {totalStepsCount} passos completats ({progressPercent}%)
-                </span>
-                <div className="w-24 bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-slate-900 dark:bg-white h-full rounded-full transition-all duration-300"
-                    style={{ width: `${progressPercent}%` }}
-                  />
+              {/* Approach selector */}
+              <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-full text-xs font-medium self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => handleSwitchApproach('conservation')}
+                  className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
+                    technicalAssessment.approach === 'conservation'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
+                      : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  🌿 Conservació històrica
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchApproach('upcycling')}
+                  className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
+                    technicalAssessment.approach === 'upcycling'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
+                      : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  ✨ Upcycling contemporani
+                </button>
+              </div>
+            </div>
+
+            {/* 4 Cards Grid with coherent hours */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
+              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
+                <div className="flex items-start justify-between">
+                  <span className="text-3xl sm:text-4xl font-light text-slate-900 dark:text-white tracking-tight">
+                    {technicalAssessment.diagnosis.totalEstimatedHours}h
+                  </span>
+                  <Clock className="w-4 h-4 text-amber-500" />
+                </div>
+                <div className="text-xs text-slate-400 font-medium mt-2">
+                  Hores de taller totals
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
+                <div className="flex items-start justify-between">
+                  <span className="text-3xl sm:text-4xl font-light text-slate-900 dark:text-white tracking-tight">
+                    {technicalAssessment.diagnosis.totalEstimatedCost}€
+                  </span>
+                  <DollarSign className="w-4 h-4 text-slate-400" />
+                </div>
+                <div className="text-xs text-slate-400 font-medium mt-2">
+                  Cost de materials previst
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
+                <div className="flex items-start justify-between">
+                  <span className="text-3xl sm:text-4xl font-light text-slate-900 dark:text-white tracking-tight">
+                    {completedStepsCount}/{totalStepsCount}
+                  </span>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                </div>
+                <div className="text-xs text-slate-400 font-medium mt-2">
+                  Passos completats
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
+                <div className="flex items-start justify-between">
+                  <span className="text-xl sm:text-2xl font-bold capitalize text-slate-900 dark:text-white tracking-tight">
+                    {technicalAssessment.diagnosis.interventionFeasibility.replace('_', ' ')}
+                  </span>
+                  <ShieldCheck className="w-4 h-4 text-indigo-500" />
+                </div>
+                <div className="text-xs text-slate-400 font-medium mt-2">
+                  Viabilitat d'intervenció
                 </div>
               </div>
             </div>
 
-            {/* Phases List */}
-            <div className="space-y-4">
+            {/* Explicació transparent de la lògica de càlcul d'hores i cost */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2 text-xs">
+              <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+                <Info className="w-4 h-4 text-amber-500 shrink-0" />
+                <span>Com es calculen les hores i el cost de cada intervenció?</span>
+              </div>
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                Les hores estimades ({technicalAssessment.diagnosis.totalEstimatedHours}h) es calculen sumant de forma dinàmica cadascuna de les fases del protocol actiu:{' '}
+                <strong className="text-slate-900 dark:text-white">
+                  {technicalAssessment.approach === 'upcycling' ? 'Upcycling contemporani' : 'Conservació històrica'}
+                </strong>.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
+                <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1">
+                  <div className="font-sans font-bold text-slate-800 dark:text-slate-200">🌿 Fases de Conservació:</div>
+                  <div className="text-slate-600 dark:text-slate-400">
+                    {technicalAssessment.guidelines.conservationPhases.map((p) => `• F${p.phaseNumber}: ${p.estimatedHours}h (${p.phaseName.split(',')[0]})`).join('\n')}
+                  </div>
+                  <div className="text-amber-600 dark:text-amber-400 font-bold pt-0.5">
+                    Total: {Math.round(technicalAssessment.guidelines.conservationPhases.reduce((s, p) => s + p.estimatedHours, 0) * 10) / 10}h
+                  </div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1">
+                  <div className="font-sans font-bold text-slate-800 dark:text-slate-200">✨ Fases d'Upcycling:</div>
+                  <div className="text-slate-600 dark:text-slate-400">
+                    {technicalAssessment.guidelines.upcyclingPhases.map((p) => `• F${p.phaseNumber}: ${p.estimatedHours}h (${p.phaseName.split(',')[0]})`).join('\n')}
+                  </div>
+                  <div className="text-indigo-600 dark:text-indigo-400 font-bold pt-0.5">
+                    Total: {Math.round(technicalAssessment.guidelines.upcyclingPhases.reduce((s, p) => s + p.estimatedHours, 0) * 10) / 10}h
+                  </div>
+                </div>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+                En canviar l'enfocament a la part superior, el sistema actualitza automàticament les hores totals, el cost previst de materials ({technicalAssessment.diagnosis.totalEstimatedCost}€) i la mà d'obra de taller ({Math.round((technicalAssessment.diagnosis.totalEstimatedHours || 0) * hourlyRate)}€ a {hourlyRate}€/h).
+              </p>
+            </div>
+          </div>
+
+          {/* PAUTES DE RESTAURACIÓ PAS A PAS */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
+            <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Pautes de restauració pas a pas ({activePhases.length} fases)
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Marca els passos a mesura que avancis al banc de treball
+              </p>
+            </div>
+
+            <div className="space-y-6">
               {activePhases.map((phase) => (
                 <div
                   key={phase.phaseNumber}
-                  className="rounded-3xl p-5 sm:p-6 space-y-3.5 bg-[#F4F6F9] dark:bg-slate-800/40 border-0"
+                  className="p-5 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-4"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-mono text-[11px] font-bold flex items-center justify-center">
+                      <span className="w-6 h-6 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold text-xs flex items-center justify-center">
                         {phase.phaseNumber}
                       </span>
-                      <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white">
                         {phase.phaseName}
                       </h4>
                     </div>
-
                     <span className="text-xs font-mono text-slate-400">
-                      ~{phase.estimatedHours} h · ~{phase.estimatedCost} €
+                      ~{phase.estimatedHours}h
                     </span>
                   </div>
 
-                  <div className="space-y-2.5 pt-1">
+                  <div className="space-y-3">
                     {phase.steps.map((step) => {
                       const isCompleted = completedStepIds.has(step.id);
                       return (
                         <div
                           key={step.id}
-                          className={`p-4 rounded-2xl transition-all border-0 ${
+                          className={`p-3.5 rounded-xl border transition-all ${
                             isCompleted
-                              ? 'bg-slate-200/50 dark:bg-slate-800/60 opacity-60'
-                              : 'bg-white dark:bg-slate-900 shadow-2xs'
-                          } space-y-2.5`}
+                              ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/40'
+                              : 'bg-white dark:bg-slate-800/80 border-slate-200/60 dark:border-slate-700'
+                          }`}
                         >
                           <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-start gap-3 flex-1">
+                            <div className="flex items-start gap-3">
                               <button
                                 type="button"
                                 onClick={() => handleToggleStepCompleted(step.id)}
-                                className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 mt-0.5 transition-colors cursor-pointer border-0 ${
+                                className={`w-5 h-5 rounded-lg flex items-center justify-center shrink-0 mt-0.5 transition-colors cursor-pointer ${
                                   isCompleted
-                                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
-                                    : 'bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-transparent'
+                                    ? 'bg-emerald-500 text-white'
+                                    : 'border border-slate-300 dark:border-slate-600 hover:border-slate-400'
                                 }`}
-                                aria-label={step.title}
                               >
-                                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                                {isCompleted && <Check className="w-3.5 h-3.5 stroke-[3]" />}
                               </button>
                               <div className="space-y-1">
                                 <h5 className={`text-xs font-bold ${
-                                  isCompleted ? 'text-slate-500 line-through' : 'text-slate-900 dark:text-white'
+                                  isCompleted ? 'text-slate-400 line-through' : 'text-slate-900 dark:text-white'
                                 }`}>
                                   {step.title}
                                 </h5>
@@ -967,14 +1415,32 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                             </span>
                           </div>
 
-                          <div className="pl-8 flex flex-wrap gap-x-6 gap-y-1 text-[11px] text-slate-400 pt-1">
-                            <div>
-                              <strong className="text-slate-600 dark:text-slate-300 font-medium">Eines:</strong> {step.tools}
-                            </div>
-                            <div>
-                              <strong className="text-slate-600 dark:text-slate-300 font-medium">Productes:</strong> {step.productsRecommended.join(', ')}
-                            </div>
+                          <div className="pl-8 flex flex-wrap gap-x-6 gap-y-1 text-[11px] text-slate-400 pt-1.5">
+                            <div><strong>Eines:</strong> {step.tools}</div>
+                            <div><strong>Productes:</strong> {step.productsRecommended.join(', ')}</div>
                           </div>
+
+                          {/* Tutorials recomanats */}
+                          {(() => {
+                            const tuts = getTutorialsForIndication(`${step.title} ${step.detailedProcedure}`);
+                            if (!tuts || tuts.length === 0) return null;
+                            return (
+                              <div className="pl-8 pt-2 mt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
+                                {tuts.map((t, idx) => (
+                                  <a
+                                    key={idx}
+                                    href={t.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1.5 text-[10px] text-amber-600 dark:text-amber-400 hover:underline font-semibold"
+                                  >
+                                    <Video className="w-3 h-3" />
+                                    <span>{t.title}</span>
+                                  </a>
+                                ))}
+                              </div>
+                            );
+                          })()}
                         </div>
                       );
                     })}
@@ -982,290 +1448,959 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      )}
 
-            {/* Clean Deontological Warnings */}
-            <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 space-y-2 text-xs">
-              <div className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                <AlertTriangle className="w-3.5 h-3.5 text-slate-500" />
-                <span>Advertències deontològiques (ICOM-CC / Carta de Venècia)</span>
+      {/* ========================================================================= */}
+      {/* PESTANYA 4 (PAS 4): VIABILITAT ECONÒMICA, DESPESES REALS I ENVIAMENT       */}
+      {/* ========================================================================= */}
+      {activeTab === 'viabilitat_economica' && (
+        <div className="space-y-6">
+          {/* 1. CÀLCUL TRANSPARENT DEL PREU DE VENDA SUGGERIT */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center border border-slate-200 dark:border-slate-700">
+                  <Calculator className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Càlcul detallat del preu de venda suggerit
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Fórmula transparent de costos acumulats de taller i marge comercial artesanal
+                  </p>
+                </div>
               </div>
-              <ul className="space-y-1 text-slate-500 dark:text-slate-400 list-disc list-inside leading-relaxed text-[11px]">
-                {technicalAssessment.criticalWarnings.map((w, idx) => (
-                  <li key={idx}>{w}</li>
-                ))}
-              </ul>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Preu suggerit actual:</span>
+                <span className="text-base font-bold font-mono text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                  {suggestedSalePrice} €
+                </span>
+              </div>
+            </div>
+
+            {/* Fórmula explicativa gràfica */}
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Fórmula matemàtica aplicada
+              </div>
+              <div className="text-xs sm:text-sm font-mono font-semibold text-slate-800 dark:text-slate-200 flex flex-wrap items-center gap-1.5 leading-relaxed">
+                <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Preu compra ({purchaseCost} €)</span>
+                <span className="text-slate-400">+</span>
+                <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Mà d'obra ({laborCost} €)</span>
+                <span className="text-slate-400">+</span>
+                <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Despeses ({activeMaterialsAndExpensesCost} €)</span>
+                <span className="text-slate-400">+</span>
+                <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Enviament ({shippingExpense} €)</span>
+                <span className="text-slate-400">+</span>
+                <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Marge net ({netMarginEur} €)</span>
+                <span className="text-slate-400">=</span>
+                <span className="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-bold">{suggestedSalePrice} €</span>
+              </div>
+            </div>
+
+            {/* Desglossament per blocs */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">1. Preu de compra</span>
+                <span className="text-lg font-bold text-slate-900 dark:text-white">{purchaseCost} €</span>
+                <div className="text-[10px] text-slate-400">Adquisició inicial</div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">2. Mà d'obra</span>
+                  <span className="text-[10px] text-slate-500 font-mono">@{hourlyRate}€/h</span>
+                </div>
+                <span className="text-lg font-bold text-slate-900 dark:text-white">{laborCost} €</span>
+                <div className="text-[10px] text-slate-400">{estimatedHours}h de taller</div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">3. Despeses</span>
+                <span className="text-lg font-bold text-slate-900 dark:text-white">{activeMaterialsAndExpensesCost} €</span>
+                <div className="text-[10px] text-slate-400">
+                  {realExpensesTotal > 0 ? `${realExpenses.length} reals registrades` : `${plannedExpenses.length} previstes`}
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">4. Enviament</span>
+                <span className="text-lg font-bold text-slate-900 dark:text-white">{shippingExpense} €</span>
+                <div className="text-[10px] text-slate-400">
+                  {shippingPaidByBuyer ? 'Paga comprador' : 'Assumit pel taller'}
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 space-y-1">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300 block">Subtotal cost</span>
+                <span className="text-lg font-bold text-slate-900 dark:text-white">{totalCostOfProject} €</span>
+                <div className="text-[10px] text-slate-500">Cost directe total</div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 space-y-1 shadow-xs">
+                <span className="text-xs font-medium text-slate-300 dark:text-slate-600 block">5. Marge comercial</span>
+                <span className="text-xl font-bold block">{netMarginEur} €</span>
+                <div className="text-[10px] text-emerald-400 dark:text-emerald-700 font-semibold">
+                  {roiPercent}% sobre costos
+                </div>
+              </div>
+            </div>
+
+            {/* Ajust ràpid de tarifa horària i marge comercial */}
+            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
+              <div className="flex items-center gap-3">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Ajustar tarifa horària per a aquest moble:
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    min="10"
+                    max="200"
+                    step="1"
+                    value={hourlyRate}
+                    onChange={(e) => setHourlyRate(Math.max(1, Number(e.target.value)))}
+                    className="w-16 px-2.5 py-1 text-right font-mono font-bold text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                  />
+                  <span className="font-medium text-slate-500">€/h</span>
+                </div>
+                {hourlyRate !== defaultHourlyRate && (
+                  <button
+                    type="button"
+                    onClick={() => setHourlyRate(defaultHourlyRate)}
+                    className="text-[11px] text-slate-500 hover:text-slate-900 dark:hover:text-white underline cursor-pointer"
+                  >
+                    Restablir a valor de configuració ({defaultHourlyRate} €/h)
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Aplicar marge suggerit:
+                </span>
+                {[
+                  { label: '15% mínim', pct: 0.15 },
+                  { label: '25% estàndard', pct: 0.25 },
+                  { label: '35% recomanat', pct: 0.35 },
+                  { label: '50% alta artesania', pct: 0.5 }
+                ].map((m) => {
+                  const targetPrice = Math.round(totalCostOfProject * (1 + m.pct));
+                  const isCurrent = Math.abs(suggestedSalePrice - targetPrice) <= 5;
+                  return (
+                    <button
+                      key={m.label}
+                      type="button"
+                      onClick={() => handleApplySuggestedPrice(targetPrice)}
+                      className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
+                        isCurrent
+                          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xs'
+                          : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {m.label} ({targetPrice} €)
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 2. GESTIÓ DE DESPESES: PREVISTES (CÀLCUL ESTIMATORI EDITABLE) I REALS */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            {/* 2A. DESPESES PREVISTES EN EL CÀLCUL ESTIMATORI (EDITABLES) */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center border border-slate-200 dark:border-slate-700">
+                    <Pencil className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      Despeses previstes (càlcul estimatori)
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Materials, fustes i tractaments pressupostats inicialment
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="font-mono font-bold text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700">
+                    Total previst: {plannedMaterialsCost} €
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddPlannedForm(!showAddPlannedForm)}
+                    className="p-1.5 rounded-lg bg-slate-900 hover:bg-black text-white text-xs font-semibold cursor-pointer shadow-2xs"
+                    title="Afegir partida prevista"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Formulari per afegir despesa prevista */}
+              {showAddPlannedForm && (
+                <form onSubmit={handleAddPlannedExpense} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                        Concepte estimat
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newPlannedConcept}
+                        onChange={(e) => setNewPlannedConcept(e.target.value)}
+                        placeholder="Ex: Xapa de noguera per restaurar sobre"
+                        className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                        Import estimat (€)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0.5"
+                        required
+                        value={newPlannedAmount}
+                        onChange={(e) => setNewPlannedAmount(e.target.value === '' ? '' : Number(e.target.value))}
+                        placeholder="0.00"
+                        className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddPlannedForm(false)}
+                      className="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                    >
+                      Cancel·lar
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-3.5 py-1 rounded-lg bg-slate-900 hover:bg-black text-white text-xs font-bold cursor-pointer"
+                    >
+                      Afegir partida
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Llistat de partides previstes amb edició inline */}
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {plannedExpenses.map((plan) => {
+                  const isEditing = editingPlannedId === plan.id;
+                  if (isEditing) {
+                    return (
+                      <div key={plan.id} className="py-2.5 space-y-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input
+                            type="text"
+                            value={editingPlannedConcept}
+                            onChange={(e) => setEditingPlannedConcept(e.target.value)}
+                            className="sm:col-span-2 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-medium"
+                          />
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={editingPlannedAmount}
+                            onChange={(e) => setEditingPlannedAmount(e.target.value === '' ? '' : Number(e.target.value))}
+                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-bold font-mono text-right"
+                          />
+                        </div>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingPlannedId(null)}
+                            className="px-2.5 py-0.5 rounded-md text-[11px] font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                          >
+                            Cancel·lar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSaveEditPlannedExpense(plan.id)}
+                            className="px-3 py-0.5 rounded-md bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-[11px] font-bold cursor-pointer"
+                          >
+                            Desar
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div key={plan.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-slate-800 dark:text-slate-200">
+                          {plan.concept}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-500 font-medium">
+                          {plan.category}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="font-mono font-bold text-slate-900 dark:text-white">
+                          {plan.amount.toFixed(2)} €
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleStartEditPlannedExpense(plan)}
+                          className="p-1 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                          title="Editar partida prevista"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePlannedExpense(plan.id)}
+                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                          title="Eliminar partida prevista"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 2B. REGISTRE DE DESPESES REALS INCORREGUDES */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center border border-slate-200 dark:border-slate-700">
+                    <Receipt className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      Registre de despeses reals incorregudes
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Tiquets i factures de fusteria, productes i ferreteria ja pagats
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="font-mono font-bold text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700">
+                    Total real: {realExpensesTotal.toFixed(2)} €
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddExpenseForm(!showAddExpenseForm)}
+                    className="p-1.5 rounded-lg bg-slate-900 hover:bg-black text-white text-xs font-semibold cursor-pointer shadow-2xs"
+                    title="Registrar nova despesa real"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Add real expense inline form */}
+              {showAddExpenseForm && (
+                <form onSubmit={handleAddRealExpense} className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                        Concepte
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newExpenseConcept}
+                        onChange={(e) => setNewExpenseConcept(e.target.value)}
+                        placeholder="Ex: Cola de conill, antixilòfags, tiradors llautó..."
+                        className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                        Categoria
+                      </label>
+                      <select
+                        value={newExpenseCategory}
+                        onChange={(e) => setNewExpenseCategory(e.target.value as any)}
+                        className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium"
+                      >
+                        <option value="materials">Materials / Coles</option>
+                        <option value="ferreteria">Ferreteria / Claus</option>
+                        <option value="fusta">Fusta massissa / Xapa</option>
+                        <option value="quimics_ceres">Químics / Ceres / Tint</option>
+                        <option value="transport">Transport / Furgoneta</option>
+                        <option value="altres">Altres despeses</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                        Import (€)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0.5"
+                        required
+                        value={newExpenseAmount}
+                        onChange={(e) => setNewExpenseAmount(e.target.value === '' ? '' : Number(e.target.value))}
+                        placeholder="0.00"
+                        className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold font-mono"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddExpenseForm(false)}
+                      className="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"
+                    >
+                      Cancel·lar
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-3.5 py-1 rounded-lg bg-slate-900 hover:bg-black text-white text-xs font-bold cursor-pointer"
+                    >
+                      Guardar despesa
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Llistat de despeses reals */}
+              {realExpenses.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+                  Encara no hi ha despeses reals registrades. Afegeix les compres a mesura que compris materials al taller.
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {realExpenses.map((exp) => (
+                    <div key={exp.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-2.5">
+                        <span className="text-[10px] font-mono text-slate-400">{exp.date}</span>
+                        <span className="font-semibold text-slate-900 dark:text-white">{exp.concept}</span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] text-slate-600 dark:text-slate-400 font-medium">
+                          {exp.category}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className="font-bold text-slate-900 dark:text-white font-mono">
+                          {exp.amount.toFixed(2)} €
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRealExpense(exp.id)}
+                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                          title="Eliminar despesa"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 2C. BALANÇ COMPARATIU PREVIST VS REAL */}
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
+            <div className="flex items-center gap-3">
+              <span className="text-slate-400 font-medium">Balanç de despeses del projecte:</span>
+              <span className="font-mono text-slate-700 dark:text-slate-300 font-semibold">
+                Previst: <strong className="text-slate-900 dark:text-white">{plannedMaterialsCost} €</strong>
+              </span>
+              <span className="text-slate-300 dark:text-slate-700">•</span>
+              <span className="font-mono text-slate-700 dark:text-slate-300 font-semibold">
+                Real: <strong className="text-slate-900 dark:text-white">{realExpensesTotal.toFixed(2)} €</strong>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400">Desviació:</span>
+              <span className={`px-2.5 py-0.5 rounded-lg font-mono font-bold text-xs ${
+                realExpensesTotal <= plannedMaterialsCost
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                  : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+              }`}>
+                {realExpensesTotal <= plannedMaterialsCost
+                  ? `- ${(plannedMaterialsCost - realExpensesTotal).toFixed(2)} € (dins del pressupost)`
+                  : `+ ${(realExpensesTotal - plannedMaterialsCost).toFixed(2)} € (sobrepressupost)`}
+              </span>
+            </div>
+          </div>
+
+          {/* 3. CALCULADORA D'ENVIAMENT I LOGÍSTICA */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center border border-slate-200 dark:border-slate-700">
+                <Truck className="w-3.5 h-3.5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Calculadora d'enviament i logística de taller
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Estima el volum cúbic, pes i tarifes de transport local o nacional paletitzat
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {/* Dimensions */}
+              <div className="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
+                <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  Mides del moble (cm)
+                </h4>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="text-[10px] text-slate-400 block mb-0.5">Ample</label>
+                    <input
+                      type="number"
+                      value={shippingCalc.widthCm}
+                      onChange={(e) => handleUpdateShipping('widthCm', e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-400 block mb-0.5">Alt</label>
+                    <input
+                      type="number"
+                      value={shippingCalc.heightCm}
+                      onChange={(e) => handleUpdateShipping('heightCm', e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] text-slate-400 block mb-0.5">Fons</label>
+                    <input
+                      type="number"
+                      value={shippingCalc.depthCm}
+                      onChange={(e) => handleUpdateShipping('depthCm', e.target.value)}
+                      className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700 text-xs flex items-center justify-between">
+                  <span className="text-slate-400">Volum calculat:</span>
+                  <span className="font-bold text-slate-900 dark:text-white font-mono">
+                    {shippingCalc.calculatedVolumeM3} m³
+                  </span>
+                </div>
+              </div>
+
+              {/* Shipping Option */}
+              <div className="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 md:col-span-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Modalitat de lliurament
+                  </h4>
+
+                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={shippingPaidByBuyer}
+                      onChange={(e) => setShippingPaidByBuyer(e.target.checked)}
+                      className="rounded text-slate-900 focus:ring-slate-900/20"
+                    />
+                    <span className="text-slate-600 dark:text-slate-300 font-medium">
+                      Enviament a càrrec del comprador
+                    </span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {[
+                    { id: 'recollida', label: 'Recollida taller', desc: 'Sense cost', cost: 0 },
+                    { id: 'comarcal', label: 'Furgoneta local', desc: 'A peu de carrer', cost: 35 },
+                    { id: 'nacional_palet', label: 'Palet nacional', desc: 'Assegurança inclosa', cost: 110 }
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleUpdateShipping('selectedOption', opt.id)}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        shippingCalc.selectedOption === opt.id
+                          ? 'bg-white dark:bg-slate-900 border-slate-900 dark:border-white shadow-xs'
+                          : 'bg-white/60 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white">{opt.label}</span>
+                        <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
+                          {opt.cost}€
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-slate-400 mt-1">{opt.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-<<<<<<< Updated upstream
       {/* ========================================================================= */}
-      {/* PESTANYA 2: VIABILITAT ECONÒMICA I TESTIMONIS DE MERCAT                     */}
-      {/* ========================================================================= */}
-      {activeTab === 'viabilitat_economica' && (
-        <div className="space-y-6">
-          {/* Investment & Viability Analysis Card */}
-          {analisisInversion && (
-            <InvestmentCard
-              analysis={analisisInversion}
-              language={language}
-              resumenEjecutivo={resumenEjecutivo}
-              valoracionEconomica={valoracionEconomica}
-              hechosFisicos={hechosFisicos}
-              hipotesisFundamentadas={hipotesisFundamentadas}
-              puntosCiegos={puntosCiegosYRequerimientos}
-              onOpenChatWithQuery={onOpenChatWithQuery}
-            />
-          )}
-=======
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-        <strong>Orientació econòmica generada per IA</strong>
-        <p className="mt-1 text-xs leading-relaxed">
-          És una estimació orientativa basada en la informació disponible de la peça. Aquesta avaluació no ha contrastat testimonis de venda verificats; no s’ha d’interpretar com un preu de mercat comprovat.
-        </p>
-      </div>
->>>>>>> Stashed changes
-
-          {/* Testimonis i Comparables de mercat de 2a mà (5 portals) */}
-          <SecondHandMarketSearch
-            initialQuery={identificacion.tipologia || identificacion.nombre || 'Aparador'}
-            pieceType={identificacion.tipologia || identificacion.nombre || 'Aparador'}
-            dossierId={dossier.expedienteNumero}
-            detectedCondition={dossier.identificacion?.estilo}
-            targetProfile={{
-              name: identificacion.nombre,
-              typology: identificacion.tipologia,
-              materials: [dossier.materialesYTecnicas?.maderaPrincipal, dossier.materialesYTecnicas?.maderasSecundarias].filter(Boolean).join(', '),
-              style: identificacion.estilo,
-              period: identificacion.periodoEstimado,
-              dimensions: dossier.hechosFisicos.filter((fact) => /\d+\s*(?:cm|mm|m)\b/i.test(fact.descripcion)).map((fact) => fact.descripcion).join('; '),
-              condition: dossier.estadoYRestauracion?.diagnosticoPatologias?.join(', '),
-              restoration: dossier.estadoYRestauracion?.intervencionesPrevias?.join(', ')
-            }}
-          />
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* PESTANYA 3: PUBLICITAT, VENDA I MÀRQUETING (KIT D'ANUNCIS)                 */}
+      {/* PESTANYA 5 (PAS 5): PUBLICITAT I VENDA A PARTICULARS (SENSE TO PERICIAL)   */}
       {/* ========================================================================= */}
       {activeTab === 'publicitat_venda' && (
         <div className="space-y-6">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
+          {/* BLOC ABANS / DESPRÉS I FOTOGRAFIES DEL RESULTAT FINAL */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                  Kit de publicitat i anuncis multicanal
+                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Camera className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+                  <span>Fotografies del resultat final i comparador «Abans / Després»</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Textos persuasius llestos per copiar a Wallapop, Milanuncios i eBay
+                  Puja les fotos del moble intervingut per contrastar visualment la transformació i utilitzar-les als anuncis
                 </p>
               </div>
 
-              <span className="text-xs font-mono font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3.5 py-1.5 rounded-full">
-                Preu de sortida: {advertisingKit.suggestedPrice} €
-              </span>
+              {restorationAfterPhotos.length > 0 && (
+                <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => setAfterComparisonMode('split')}
+                    className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                      afterComparisonMode === 'split'
+                        ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
+                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    Costat a costat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAfterComparisonMode('slider')}
+                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                      afterComparisonMode === 'slider'
+                        ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
+                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    <Sliders className="w-3 h-3" />
+                    <span>Lliscat interactiu</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* COMPARADOR VISUAL (Si hi ha almenys 1 foto del resultat) */}
+            {restorationAfterPhotos.length > 0 && pieceImages.length > 0 ? (
+              <div className="space-y-4">
+                {afterComparisonMode === 'split' ? (
+                  /* VISTA COSTAT A COSTAT */
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* ABANS */}
+                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50 dark:bg-slate-800/40 flex flex-col">
+                      <div className="p-3 bg-slate-100/70 dark:bg-slate-800/70 border-b border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <span className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                          <span>Abans de la intervenció</span>
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-mono">Estat inicial</span>
+                      </div>
+                      <div className="h-64 sm:h-80 w-full overflow-hidden bg-slate-900/10 dark:bg-slate-950 flex items-center justify-center">
+                        <img
+                          src={pieceImages[safePhotoIdx]?.url || pieceImages[0]?.url}
+                          alt="Abans de la restauració"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="p-3 text-[11px] text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
+                        Pàtina oxidada, desperfectes d'ús i necessitat d'ajustament estructural.
+                      </div>
+                    </div>
+
+                    {/* DESPRÉS */}
+                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50 dark:bg-slate-800/40 flex flex-col">
+                      <div className="p-3 bg-slate-100/70 dark:bg-slate-800/70 border-b border-slate-200/60 dark:border-slate-800 flex items-center justify-between text-xs">
+                        <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                          <span>Després de la intervenció</span>
+                        </span>
+                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800 font-mono">
+                          Completat al taller
+                        </span>
+                      </div>
+                      <div className="h-64 sm:h-80 w-full overflow-hidden bg-slate-900/10 dark:bg-slate-950 flex items-center justify-center relative">
+                        <img
+                          src={restorationAfterPhotos[0].url}
+                          alt="Després de la intervenció"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="p-3 text-[11px] text-slate-700 dark:text-slate-300 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 font-medium">
+                        {restorationAfterPhotos[0].label || 'Acabat artesanal regenerat, polit i protegit a punt per a venda.'}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* VISTA LLISCAT INTERACTIU (SLIDER) */
+                  <div className="space-y-3">
+                    <div className="relative h-72 sm:h-96 w-full rounded-2xl overflow-hidden select-none border border-slate-200 dark:border-slate-800 bg-slate-900 shadow-inner">
+                      {/* Imatge de DESPRÉS (fons complet) */}
+                      <img
+                        src={restorationAfterPhotos[0].url}
+                        alt="Després"
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                      <div className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-xs text-white text-[11px] font-bold z-10">
+                        Després ✨
+                      </div>
+
+                      {/* Imatge d'ABANS (retallada dinàmicament pel slider) */}
+                      <div
+                        className="absolute inset-0 h-full overflow-hidden border-r-2 border-white shadow-2xl"
+                        style={{ width: `${sliderPosition}%` }}
+                      >
+                        <img
+                          src={pieceImages[safePhotoIdx]?.url || pieceImages[0]?.url}
+                          alt="Abans"
+                          className="absolute inset-0 w-full h-full object-cover max-w-none"
+                          style={{
+                            width: '100%',
+                            minWidth: '100%',
+                            height: '100%'
+                          }}
+                        />
+                        <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-xs text-white text-[11px] font-bold z-10">
+                          Abans 🔍
+                        </div>
+                      </div>
+
+                      {/* Línia separadora i mànec de control */}
+                      <div
+                        className="absolute top-0 bottom-0 -ml-3.5 z-20 flex items-center pointer-events-none"
+                        style={{ left: `${sliderPosition}%` }}
+                      >
+                        <div className="w-7 h-7 rounded-full bg-white text-slate-900 shadow-xl border border-slate-300 flex items-center justify-center text-[10px] font-bold">
+                          ⮜⮞
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Barra de control del lliscat */}
+                    <div className="flex items-center gap-3 px-2">
+                      <span className="text-xs font-bold text-slate-500">Abans</span>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={sliderPosition}
+                        onChange={(e) => setSliderPosition(Number(e.target.value))}
+                        className="flex-1 h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-ew-resize accent-slate-900 dark:accent-white"
+                      />
+                      <span className="text-xs font-bold text-slate-900 dark:text-white">Després</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            {/* ZONA DE PUJADA DE FOTOGRAFIES DEL RESULTAT */}
+            <div className="p-5 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <Upload className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Pujar fotografies del moble acabat ({restorationAfterPhotos.length} afegides)</span>
+                </span>
+                {isUploadingAfterPhoto && (
+                  <span className="text-xs text-amber-600 dark:text-amber-400 font-semibold animate-pulse">
+                    OptimitAttributes...
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3">
+                <input
+                  type="text"
+                  value={newAfterPhotoLabel}
+                  onChange={(e) => setNewAfterPhotoLabel(e.target.value)}
+                  placeholder="Etiqueta opcional (ex: Vista frontal amb llum natural, veta del sobre, calaixos oberts...)"
+                  className="flex-1 px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                />
+
+                <label className="flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-black text-white text-xs font-semibold rounded-xl cursor-pointer shadow-xs transition-colors shrink-0">
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>Seleccionar fotos</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    disabled={isUploadingAfterPhoto}
+                    onChange={handleUploadAfterPhoto}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {/* Llistat de fotografies del resultat */}
+              {restorationAfterPhotos.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2">
+                  {restorationAfterPhotos.map((photo, pIdx) => (
+                    <div
+                      key={photo.id || pIdx}
+                      className="group relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xs"
+                    >
+                      <div className="h-28 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        <img
+                          src={photo.url}
+                          alt={photo.label || 'Resultat final'}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                        />
+                      </div>
+                      <div className="p-2 space-y-1">
+                        <p className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 truncate">
+                          {photo.label || `Foto #${pIdx + 1}`}
+                        </p>
+                        <div className="flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                          <span>{photo.date || 'Avui'}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAfterPhoto(photo.id)}
+                            className="p-1 rounded text-slate-400 hover:text-rose-600 cursor-pointer"
+                            title="Eliminar fotografia"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Textos de venda orientats directament a particulars
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Abandonem el to pericial i judicial per connectar amb qui vol una peça única i càlida per a la seva llar
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-slate-500">Preu suggerit:</span>
+                <span className="text-sm font-bold font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800">
+                  {advertisingKit.suggestedPrice} €
+                </span>
+              </div>
             </div>
 
             {/* Platform Titles */}
             <div className="space-y-3">
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
-                Títols optimitzats per plataforma:
+                Títols persuasius per a plataformes:
               </label>
 
               <div className="space-y-2">
-                <div className="p-4 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/50 border border-slate-150/80 dark:border-slate-800 flex items-center justify-between gap-3">
-                  <div className="text-xs">
-                    <span className="font-bold text-slate-400 block mb-0.5 text-[10px] uppercase tracking-wider">
-                      Wallapop i Milanuncios
+                <div className="p-4 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div className="text-xs space-y-1">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 text-xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                      <span>Wallapop / Milanuncios / Vinted</span>
                     </span>
-                    <span className="text-slate-900 dark:text-white font-medium">
+                    <span className="text-slate-900 dark:text-white font-medium text-sm block">
                       {advertisingKit.titleWallapop}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleCopyText(advertisingKit.titleWallapop, 'title-wallapop')}
-                    className="p-2 rounded-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-200 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
+                    className="p-2.5 rounded-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-200 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
                     title="Copiar títol"
                   >
-                    {copiedKey === 'title-wallapop' ? <CheckCheck className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedKey === 'title-wallapop' ? <CheckCheck className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                   </button>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/50 border border-slate-150/80 dark:border-slate-800 flex items-center justify-between gap-3">
-                  <div className="text-xs">
-                    <span className="font-bold text-slate-400 block mb-0.5 text-[10px] uppercase tracking-wider">
-                      eBay Internacional
+                <div className="p-4 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div className="text-xs space-y-1">
+                    <span className="font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 text-xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                      <span>Instagram / Xarxes socials del taller</span>
                     </span>
-                    <span className="text-slate-900 dark:text-white font-medium">
-                      {advertisingKit.titleEbay}
+                    <span className="text-slate-900 dark:text-white font-medium text-sm block">
+                      {advertisingKit.titleInstagram || advertisingKit.titleEbay}
                     </span>
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleCopyText(advertisingKit.titleEbay, 'title-ebay')}
-                    className="p-2 rounded-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-200 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
+                    onClick={() => handleCopyText(advertisingKit.titleInstagram || advertisingKit.titleEbay, 'title-insta')}
+                    className="p-2.5 rounded-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-200 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
                     title="Copiar títol"
                   >
-                    {copiedKey === 'title-ebay' ? <CheckCheck className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiedKey === 'title-insta' ? <CheckCheck className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* Sales Description with One-Click Copy */}
+            {/* Private Buyer Description */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Descripció comercial completa:
+                  Descripció acollidora per a particulars:
                 </label>
                 <button
                   type="button"
                   onClick={() => handleCopyText(advertisingKit.description, 'description')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-medium transition-all cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-semibold transition-all cursor-pointer shadow-xs"
                 >
                   {copiedKey === 'description' ? (
                     <>
                       <CheckCheck className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Copiat!</span>
+                      <span>Copiat al porta-retalls!</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5" />
-                      <span>Copiar descripció</span>
+                      <span>Copiar anunci complet</span>
                     </>
                   )}
                 </button>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/50 border border-slate-150/80 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed font-sans">
+              <div className="p-5 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed font-sans">
                 {advertisingKit.description}
               </div>
             </div>
 
-            {/* Keywords */}
-            <div className="pt-2">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-2">
-                Etiquetes recomanades:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {advertisingKit.keywords.map((kw, i) => (
-                  <span
-                    key={i}
-                    className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300 font-medium"
-                  >
-                    #{kw}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* PESTANYA 4: CATALOGACIÓ HISTÒRICA I EVIDÈNCIES (TRAÇABILITAT)              */}
-      {/* ========================================================================= */}
-      {activeTab === 'catalogacio_historica' && (
-        <div className="space-y-6">
-          {/* Slider de fotografies generals de la peça */}
-          {pieceImages.length > 0 && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-3xl p-6 shadow-xs space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Fotografies generals de la peça
-                </h3>
-                {pieceImages.length > 1 && (
-                  <span className="text-xs font-mono text-slate-400">
-                    {safePhotoIdx + 1} / {pieceImages.length}
-                  </span>
-                )}
-              </div>
-
-              <div className="relative bg-[#F9FAFC] dark:bg-slate-950/40 rounded-2xl overflow-hidden flex items-center justify-center p-3 sm:p-6 min-h-[260px] max-h-[440px]">
-                <img
-                  src={pieceImages[safePhotoIdx].url}
-                  alt={pieceImages[safePhotoIdx].label || identificacion.nombre}
-                  className="max-h-[380px] w-auto max-w-full object-contain mx-auto rounded-xl select-none"
-                />
-
-                {pieceImages.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCurrentPhotoIdx((prev) =>
-                          prev > 0 ? prev - 1 : pieceImages.length - 1
-                        )
-                      }
-                      className="absolute left-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-slate-900/60 hover:bg-slate-900 text-white backdrop-blur-xs transition-colors cursor-pointer"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCurrentPhotoIdx((prev) =>
-                          prev < pieceImages.length - 1 ? prev + 1 : 0
-                        )
-                      }
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-full bg-slate-900/60 hover:bg-slate-900 text-white backdrop-blur-xs transition-colors cursor-pointer"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Candidate styles */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 rounded-3xl p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                  Corrents estilístics detectats
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Identificació morfomètrica comparada amb la base de coneixement de l'ebanisteria
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleOpenStyleModal(detectedCandidateStyles[0]?.styleId)}
-                className="px-4 py-2 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-medium cursor-pointer shadow-xs"
-              >
-                Comparar amb exemples
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {detectedCandidateStyles.map((cs, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/40 border border-slate-150/70 dark:border-slate-800 space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">
-                      {cs.name}
-                    </span>
-                    <span className="text-xs font-mono font-bold text-slate-900 dark:text-white">
-                      {cs.percentage}%
-                    </span>
-                  </div>
-
-                  <div className="w-full bg-slate-200 dark:bg-slate-700 h-1 rounded-full overflow-hidden">
-                    <div
-                      className="bg-slate-900 dark:bg-white h-full rounded-full transition-all"
-                      style={{ width: `${cs.percentage}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+            {/* Value Points for Private Buyers */}
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-2">
+              <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-slate-900 dark:bg-white"></span>
+                <span>Arguments que connecten amb els compradors particulars:</span>
+              </h4>
+              <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-1 list-disc list-inside">
+                <li>Fusta massissa autèntica per a tota la vida (sense aglomerats sintètics ni mobles d'un sol ús).</li>
+                <li>Calaixos nets i ajustats que llisquen suaument sense encallar-se.</li>
+                <li>Acabat artesà a la cera d'abelles natural, aromàtic, no tòxic i segur per a la llar.</li>
+                <li>Facilitat de recollida o transport coordinat en furgoneta fins a peu de carrer o domicili.</li>
+              </ul>
             </div>
           </div>
         </div>
