@@ -4,7 +4,8 @@ import {
   TechnicalInterventionDiagnosis,
   InterventionPhase,
   AdvertisingKit,
-  AppraisalDossier
+  AppraisalDossier,
+  UpcyclingTrendOption
 } from '../types/peritaje.ts';
 
 export interface FurnitureTypeDefinition {
@@ -89,6 +90,33 @@ export const FURNITURE_TYPES: FurnitureTypeDefinition[] = [
     ]
   },
   {
+    id: 'tauleta_auxiliar',
+    name: 'Tauleta Auxiliar / De Centre / Vetllador',
+    iconName: 'LayoutGrid',
+    defaultParts: [
+      {
+        name: 'Tauler superior / Sobre',
+        category: 'sobre',
+        suggestedDefects: ['Taques superficials d\'aigua o gots', 'Desgast suau del vernís', 'Fissura lleu a la fusta massissa']
+      },
+      {
+        name: 'Potes (rectes, tornejades o cabriolé)',
+        category: 'potes',
+        suggestedDefects: ['Inestabilitat o petit desnivell', 'Fissura superficial per ús']
+      },
+      {
+        name: 'Xassís estructural i travessers d\'unió',
+        category: 'estructura',
+        suggestedDefects: ['Folgança a les caixes i metxes', 'Cua vella cristal·litzada']
+      },
+      {
+        name: 'Pàtina i acabat de la fusta',
+        category: 'acabat',
+        suggestedDefects: ['Oxidació de la goma laca', 'Fusta resseca que demana cera']
+      }
+    ]
+  },
+  {
     id: 'cadira',
     name: 'Cadira / Butaca / Balancí',
     iconName: 'Armchair',
@@ -117,6 +145,33 @@ export const FURNITURE_TYPES: FurnitureTypeDefinition[] = [
         name: 'Vernís original o pàtina d\'ús',
         category: 'acabat',
         suggestedDefects: ['Vernís desgastat al recolzabraços', 'Pols incrustada als buidats tallats']
+      }
+    ]
+  },
+  {
+    id: 'tamboret',
+    name: 'Tamboret / Banqueta / Escambell',
+    iconName: 'Armchair',
+    defaultParts: [
+      {
+        name: 'Seient o base superior massissa',
+        category: 'sobre',
+        suggestedDefects: ['Desgast superficial per fricció d\'ús', 'Petita clivella a la testa de la fusta massissa', 'Taques superficials d\'aigua o cera']
+      },
+      {
+        name: 'Potes (tornejades, rectes o còniques)',
+        category: 'potes',
+        suggestedDefects: ['Desnivell de recolzament (coixesa lleu)', 'Atac antic de corc a la base', 'Fissura per sobrecàrrega']
+      },
+      {
+        name: 'Travessers de reforç i reposapeus',
+        category: 'estructura',
+        suggestedDefects: ['Folgança a l\'espiga amb la pota', 'Cola d\'origen cristal·litzada', 'Desgast de calçat al travesser frontal']
+      },
+      {
+        name: 'Acabat de protecció i pàtina',
+        category: 'acabat',
+        suggestedDefects: ['Cera resseca', 'Pèrdua de lluentor sedosa històrica']
       }
     ]
   },
@@ -247,8 +302,223 @@ export const FURNITURE_TYPES: FurnitureTypeDefinition[] = [
         suggestedDefects: ['Pèrdua de la pàtina protectora històrica', 'Oxidació no noble']
       }
     ]
+  },
+  {
+    id: 'escriptori_persiana',
+    name: 'Escriptori de persiana / Roll-Top Desk / Secreter',
+    iconName: 'Archive',
+    defaultParts: [
+      {
+        name: 'Persiana corbada de llistons articulats (Tambour)',
+        category: 'estructura',
+        suggestedDefects: ['Tela de suport de lli/cotó resseca o despresa', 'Llistons de fusta desalineats', 'Punt de bloqueig en lliscar per la corba']
+      },
+      {
+        name: 'Guies ranurades corbades de la persiana',
+        category: 'estructura',
+        suggestedDefects: ['Acumulació de cera vella i brutícia a la ranura', 'Falta de lubricació seca (fricció excessiva)', 'Fusta amb desgast suau a la corba']
+      },
+      {
+        name: 'Tauler d\'escriptori lliscant / Sobre de treball',
+        category: 'sobre',
+        suggestedDefects: ['Desgast superficial per fregament', 'Taques antigues de tinta o aigua', 'Xapa de fusta noble deshidratada']
+      },
+      {
+        name: 'Niu interior de calaixets, arxivadors i secrets',
+        category: 'calaixos',
+        suggestedDefects: ['Calaixets petits encallats', 'Tiradors de fusta tornejada amb folgança', 'Pols acumulada als separadors']
+      },
+      {
+        name: 'Calaixos inferiors i mòdul de calaixera lateral',
+        category: 'calaixos',
+        suggestedDefects: ['Desgast a les guies de fusta', 'Cua d\'oreneta amb folgança', 'Fons de calaix lleugerament descendit']
+      },
+      {
+        name: 'Pany de persiana central i bocaclaus de llautó',
+        category: 'ferratges',
+        suggestedDefects: ['Pestell corb de tancament desajustat', 'Clau d\'època doblada o absent', 'Oxidació superficial del llautó']
+      },
+      {
+        name: 'Acabat de fusta noble i vernís de goma laca',
+        category: 'acabat',
+        suggestedDefects: ['Goma laca matisada pel pas del temps', 'Pàtina resseca que requereix hidratació amb cera verge']
+      }
+    ]
   }
 ];
+
+export function generateUpcyclingTrendOptions(
+  furnitureType: string,
+  pieceName: string,
+  mainWood: string = 'fusta noble'
+): UpcyclingTrendOption[] {
+  const fTypeLower = (furnitureType || '').toLowerCase();
+  const isDesk =
+    fTypeLower.includes('escriptori') ||
+    fTypeLower.includes('roll-top') ||
+    fTypeLower.includes('buro') ||
+    fTypeLower.includes('persiana');
+  const isSideboard =
+    fTypeLower.includes('aparador') ||
+    fTypeLower.includes('bufet') ||
+    fTypeLower.includes('comoda') ||
+    fTypeLower.includes('vitrina');
+
+  return [
+    {
+      id: 'trend-japandi',
+      title: 'Japandi & Fusta Nua (Raw Wood)',
+      subtitle: 'Minimalisme càlid nòrdic-japonès amb sobre en fusta nua i tons neutres',
+      paletteName: 'Roure Cru, Blanc Lli & Arena',
+      paletteColors: ['#E8DCC4', '#F4F1EA', '#8C8275'],
+      finishStyle: 'Oli-cera hidròfug Osmo Polyx mat i pintura mineral a la tisa ultra-mat',
+      trendPopularity: 'Tendència líder 2025/2026 (+35% visites a xarxes)',
+      targetAudience: 'Comprador jove d\'apartament urbà que busca calidesa orgànica i serenor',
+      hardwareRecommendation: 'Tiradors integrats de fusta nua o perfils minimalistes de metall mat',
+      description: `Combina la textura massissa i natural de la fusta de ${mainWood} polida a gra fi amb esmalt mineral càlid en blanc lli trencat. Sobre protegit contra taques d'aigua i cafè mantenint el tacte sedós i no plàstic.`,
+      estimatedHours: isDesk ? 7.5 : isSideboard ? 6.5 : 4.0,
+      estimatedCost: 32,
+      phases: [
+        {
+          phaseNumber: 1,
+          phaseName: 'Decapat i escatat selectiu a fusta nua (Raw Wood Focus)',
+          estimatedHours: isDesk ? 2.5 : 2.0,
+          estimatedCost: 15,
+          steps: [
+            {
+              id: 'u-jap-1',
+              title: `Escatat progressiu de la fusta de ${mainWood} fins a gra 320`,
+              detailedProcedure: `Retirar vernissos oxidats anteriors de les zones principals i del sobre de treball. Escatat suau fins a fusta nua deixant la veta visible i càlida.`,
+              tools: 'Llevadora orbital, paper de vidre gra 120-240-320, aspirador',
+              productsRecommended: ['White spirit suau', 'Drap de cotó'],
+              estimatedMinutes: 60
+            },
+            {
+              id: 'u-jap-2',
+              title: 'Segellat hidròfug mat amb oli-cera Osmo Polyx',
+              detailedProcedure: 'Aplicació de dues capes fines d\'oli-cera mat. Retirar excés als 20 minuts per mantenir la textura de fusta oberta hidròfuga.',
+              tools: 'Paletina plana o drap de cotó sense borrissol',
+              productsRecommended: ['Osmo Polyx-Oil 3062 mat incolor'],
+              estimatedMinutes: 45
+            }
+          ]
+        },
+        {
+          phaseNumber: 2,
+          phaseName: 'Esmaltat mineral neutre en Blanc Lli o Guix Càlid',
+          estimatedHours: isDesk ? 3.0 : 2.5,
+          estimatedCost: 17,
+          steps: [
+            {
+              id: 'u-jap-3',
+              title: 'Imprimació mineral i dues capes de Chalk Paint lli trencat',
+              detailedProcedure: 'Aplicació de pintura a la tisa en contrast amb la fusta nua. Segellat final amb cera blanca suau.',
+              tools: 'Corró de microfibra, pinzell d\'esbós',
+              productsRecommended: ['Chalk Paint to Blanc Lli', 'Cera transparent de carnauba'],
+              estimatedMinutes: 75
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'trend-dark-chic',
+      title: 'Dark Chic & Carbó Mineral',
+      subtitle: 'Profunditat contemporània amb negre mat setinat i llautons daurats',
+      paletteName: 'Gris Carbó, Grafit & Llautó Daurat',
+      paletteColors: ['#23272A', '#3C4043', '#D4AF37'],
+      finishStyle: 'Esmalt mineral grafit fosc amb perfils decapitats i ferratges d\'or vell',
+      trendPopularity: 'Molt alta demanda en decoració boutique i despatxos (+20% preu mitjà)',
+      targetAudience: 'Professionals del disseny, estudis creatius i amants del contrast sofisticat',
+      hardwareRecommendation: 'Tiradors i bocaclaus originals polits a "brushed brass" daurat mat',
+      description: `Esmaltat sofisticat en to carbó mineral profund que ressalta les motllures i formes del moble. El contrast amb els ferratges daurats i l'interior dels calaixos en fusta natural crea una peça icònica d'alta gamma.`,
+      estimatedHours: isDesk ? 8.5 : isSideboard ? 7.0 : 4.5,
+      estimatedCost: 38,
+      phases: [
+        {
+          phaseNumber: 1,
+          phaseName: 'Preparació de superfície i aplicació de to carbó mineral',
+          estimatedHours: isDesk ? 3.0 : 2.5,
+          estimatedCost: 18,
+          steps: [
+            {
+              id: 'u-dark-1',
+              title: 'Esmaltat mat en to Grafit / Carbó profund',
+              detailedProcedure: 'Aplicació de dues mans d\'esmalt a l\'aigua d\'alta resistència en to negre carbó setinat amb protecció anti-empremtes.',
+              tools: 'Corró vellut per a laca, pinzell angular',
+              productsRecommended: ['Esmalt laca mat grafit d\'alta resistència', 'Imprimació bloquejadora'],
+              estimatedMinutes: 80
+            }
+          ]
+        },
+        {
+          phaseNumber: 2,
+          phaseName: 'Poliment daurat de ferratges i contrast interior',
+          estimatedHours: isDesk ? 2.5 : 2.0,
+          estimatedCost: 20,
+          steps: [
+            {
+              id: 'u-dark-2',
+              title: 'Tractament de llautons a daurat raspallat ("Brushed Brass")',
+              detailedProcedure: 'Poliment selectiu dels tiradors i bocaclaus històrics sense retirar el relleu per obtenir una lluentor daurada mat de boutique.',
+              tools: 'Llana 0000, pasta Autosol, raspall de truja fina',
+              productsRecommended: ['Crema de polir metalls Autosol', 'Protector antioxidant de metalls'],
+              estimatedMinutes: 60
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'trend-botanical',
+      title: 'Botànic Mediterrani & Verd Sàlvia',
+      subtitle: 'Frescor orgànica en verd sàlvia/oliva amb fibra natural o teixit de lli',
+      paletteName: 'Verd Sàlvia, Terracotta & Lli Natural',
+      paletteColors: ['#7A8D76', '#C87D55', '#EFE9DE'],
+      finishStyle: 'Pintura mineral mate d\'inspiració botànica combinada amb fibres vegetals',
+      trendPopularity: 'Creixement ràpid (+30% cerques a Pinterest i Wallapop)',
+      targetAudience: 'Famílies i amants de la decoració càlida mediterrània, rústica o boho-chic',
+      hardwareRecommendation: 'Poms de ceràmica artesana o tiradors de cuir natural cru',
+      description: `El to verd sàlvia aporta serenor i llum natural, combinant perfectament amb la veta de fusta autèntica i interiors folrats amb tela de lli o paper botànic. Una peça fresca, acollidora i molt fàcil d'integrar.`,
+      estimatedHours: isDesk ? 8.0 : isSideboard ? 6.5 : 4.0,
+      estimatedCost: 35,
+      phases: [
+        {
+          phaseNumber: 1,
+          phaseName: 'Esmaltat mineral orgànic en Verd Sàlvia / Eucaliptus',
+          estimatedHours: isDesk ? 3.0 : 2.5,
+          estimatedCost: 18,
+          steps: [
+            {
+              id: 'u-bot-1',
+              title: 'Aplicació de pintura mineral to Verd Sàlvia',
+              detailedProcedure: 'Dues capes de pintura a la tisa ecològica en to verd sàlvia suau amb acabat mat apelfat.',
+              tools: 'Pinzell rodó d\'ebenista, corró d\'escuma densa',
+              productsRecommended: ['Chalk paint to Verd Sàlvia mediterrani', 'Cera de segellat'],
+              estimatedMinutes: 75
+            }
+          ]
+        },
+        {
+          phaseNumber: 2,
+          phaseName: 'Detalls interiors amb tela de lli o cannage i cera aromàtica',
+          estimatedHours: isDesk ? 2.5 : 2.0,
+          estimatedCost: 17,
+          steps: [
+            {
+              id: 'u-bot-2',
+              title: 'Folrat d\'interiors de calaixos amb tela de lli o paper botànic',
+              detailedProcedure: 'Col·locació de feltre o tela de lli cru als calaixos per un acabat artesanal perfumat amb cera d\'abelles.',
+              tools: 'Cúter de precisió, regle, pinzell de cua vinílica',
+              productsRecommended: ['Tela de lli natural rentat', 'Cera d\'abelles verge perfumada'],
+              estimatedMinutes: 60
+            }
+          ]
+        }
+      ]
+    }
+  ];
+}
 
 export function generateComprehensiveGuidelines(
   furnitureName: string,
@@ -258,24 +528,52 @@ export function generateComprehensiveGuidelines(
 ): {
   conservationPhases: InterventionPhase[];
   upcyclingPhases: InterventionPhase[];
+  upcyclingTrendOptions: UpcyclingTrendOption[];
   criticalWarnings: string[];
   recommendedProducts: string[];
 } {
   const fTypeLower = (furnitureType || '').toLowerCase();
   const isLarge = fTypeLower.includes('aparador') || fTypeLower.includes('bufet') || fTypeLower.includes('armari') || fTypeLower.includes('vitrina');
-  const isMedium = fTypeLower.includes('comoda') || fTypeLower.includes('taula') || fTypeLower.includes('escriptori');
+  const isMedium = fTypeLower.includes('comoda') || (fTypeLower.includes('taula') && !fTypeLower.includes('auxiliar') && !fTypeLower.includes('centre')) || fTypeLower.includes('escriptori');
+  const isSmallPiece =
+    fTypeLower.includes('auxiliar') ||
+    fTypeLower.includes('centre') ||
+    fTypeLower.includes('centro') ||
+    fTypeLower.includes('tauleta') ||
+    fTypeLower.includes('mesita') ||
+    fTypeLower.includes('vetllador') ||
+    fTypeLower.includes('velador') ||
+    fTypeLower.includes('cadira') ||
+    fTypeLower.includes('tamboret') ||
+    fTypeLower.includes('pedestal');
 
   const hasCorc = parts.some((p) => p.defects.some((d) => d.title.toLowerCase().includes('corc') || d.title.toLowerCase().includes('xilòfag')));
   const hasStructuralIssues = parts.some((p) => p.condition === 'damaged' || p.condition === 'critical');
   const hasVeneerIssues = parts.some((p) => p.defects.some((d) => d.title.toLowerCase().includes('xapa')));
-  const hasHardwareIssues = parts.some((p) => p.category === 'ferratges' && p.condition !== 'impeccable');
+  const hasHardware = parts.some(
+    (p) =>
+      p.category === 'ferratges' ||
+      p.name.toLowerCase().includes('ferratge') ||
+      p.name.toLowerCase().includes('tirador') ||
+      p.name.toLowerCase().includes('frontissa') ||
+      p.name.toLowerCase().includes('mecanisme')
+  );
+  const hasHardwareIssues = hasHardware && parts.some((p) => p.category === 'ferratges' && p.condition !== 'impeccable');
+  const hasLocks = parts.some(
+    (p) =>
+      p.name.toLowerCase().includes('pany') ||
+      p.name.toLowerCase().includes('clau') ||
+      p.defects.some((d) => d.title.toLowerCase().includes('pany'))
+  );
 
-  const cleaningHours = hasCorc ? (isLarge ? 3.5 : isMedium ? 2.5 : 2.0) : (isLarge ? 2.0 : isMedium ? 1.5 : 1.0);
+  const cleaningHours = hasCorc
+    ? (isLarge ? 3.5 : isMedium ? 2.5 : isSmallPiece ? 1.0 : 1.5)
+    : (isLarge ? 2.0 : isMedium ? 1.5 : isSmallPiece ? 0.75 : 1.0);
   const structuralHours = hasStructuralIssues
-    ? (isLarge ? 4.5 : isMedium ? 3.5 : 2.0)
-    : (hasVeneerIssues ? (isLarge ? 3.0 : 2.0) : (isLarge ? 2.0 : 1.0));
-  const surfaceFinishHours = isLarge ? 4.5 : isMedium ? 3.0 : 2.0;
-  const hardwareHours = hasHardwareIssues ? (isLarge ? 2.0 : 1.5) : 1.0;
+    ? (isLarge ? 4.5 : isMedium ? 3.5 : isSmallPiece ? 1.5 : 2.0)
+    : (hasVeneerIssues ? (isLarge ? 3.0 : isSmallPiece ? 1.0 : 2.0) : (isLarge ? 2.0 : isSmallPiece ? 0.75 : 1.0));
+  const surfaceFinishHours = isLarge ? 4.5 : isMedium ? 3.0 : isSmallPiece ? 1.5 : 2.0;
+  const hardwareHours = hasHardware ? (hasHardwareIssues ? (isLarge ? 2.0 : 1.5) : 1.0) : 0;
 
   // Protocol Conservació Patrimonial (Carta de Venècia & ICOM-CC)
   const conservationPhases: InterventionPhase[] = [
@@ -389,21 +687,22 @@ export function generateComprehensiveGuidelines(
         }
       ]
     },
-    ...(hasHardwareIssues
+    ...(hasHardware
       ? [
           {
             phaseNumber: 4,
-            phaseName: 'Conservació conservadora de ferratges i panyeria',
+            phaseName: hasLocks ? 'Conservació conservadora de ferratges i panyeria' : 'Conservació conservadora de ferratges i ferramentes',
             estimatedHours: hardwareHours,
             estimatedCost: 14,
             steps: [
               {
                 id: 'c-step-9',
                 title: 'Neteja superficial no agressiva de llautons o forja',
-                detailedProcedure:
-                  'Neteja de brutícia superficial amb oli mineral de vaselina i llana d\'acer 0000. Mai polir a màquina ni utilitzar banys d\'àcid que retirin el relleu fosc dels buits. Lubricació interna dels mecanismes de pany amb grafit en pols sec.',
+                detailedProcedure: hasLocks
+                  ? 'Neteja de brutícia superficial amb oli mineral de vaselina i llana d\'acer 0000. Mai polir a màquina ni utilitzar banys d\'àcid que retirin el relleu fosc dels buits. Lubricació interna dels mecanismes de pany amb grafit en pols sec.'
+                  : 'Neteja de brutícia superficial amb oli mineral de vaselina i llana d\'acer 0000 sense alterar la pàtina original dels metalls.',
                 tools: 'Llana d\'acer 0000, hisops, raspall de llautó fi',
-                productsRecommended: ['Grafit micronitzat sec per a panys', 'Oli de vaselina farmacèutic'],
+                productsRecommended: hasLocks ? ['Grafit micronitzat sec per a panys', 'Oli de vaselina farmacèutic'] : ['Oli de vaselina farmacèutic'],
                 estimatedMinutes: 40,
                 safetyWarnings: 'No usar productes àcids com vinagre o abrillantadors químics que cremin el bronze.'
               }
@@ -413,105 +712,453 @@ export function generateComprehensiveGuidelines(
       : [])
   ];
 
-  // Protocol Upcycling Creatiu & Valor Afegit Comercial
-  const upcyclingPhases: InterventionPhase[] = [
-    {
-      phaseNumber: 1,
-      phaseName: 'Preparació de disseny, desmuntatge i decapat selectiu de contrast',
-      estimatedHours: 2.0,
-      estimatedCost: 24,
-      steps: [
-        {
-          id: 'u-step-1',
-          title: 'Desmuntatge de ferratges i aïllament de la tapa superior',
-          detailedProcedure:
-            'Desmuntatge complet de tiradors, panys i frontisses per a tractament diferenciat. Si la tapa o sobre és de fusta massissa o xapa noble, protegir-la amb cinta d\'emmascarar d\'alta precisió per reservar-la en fusta nua natural.',
-          tools: 'Tornavís d\'ebenista, cinta d\'emmascarar japonesa Washi tape, safates d\'emmagatzematge',
-          productsRecommended: ['Cinta d\'emmascarar d\'alta precisió per a línies perfectes'],
-          estimatedMinutes: 30
-        },
-        {
-          id: 'u-step-2',
-          title: 'Decapat i escatat selectiu del cos o estructura',
-          detailedProcedure:
-            'Aplicació de gel decapant ecològic d\'acció ràpida sobre les superfícies que es pintaran. Retirada amb espàtula d\'angle suau i escatat fi amb gra 180-240 per generar ancoratge mecànic.',
-          tools: 'Rasqueta corba de fuster, paper de vidre de gra 180 i 240, corró d\'escuma densa',
-          productsRecommended: ['Gel decapant biodegradable base aigua', 'Esponja abrasiva de gra mitjà'],
-          estimatedMinutes: 60,
-          safetyWarnings: 'Treballar amb màscara antipols P2.'
-        }
-      ]
-    },
-    {
-      phaseNumber: 2,
-      phaseName: 'Imprimació bloquejadora de tanins i esmaltat mineral contemporani',
-      estimatedHours: 2.5,
-      estimatedCost: 32,
-      steps: [
-        {
-          id: 'u-step-3',
-          title: 'Aplicació d\'imprimació segelladora bloquejadora de tanins',
-          detailedProcedure:
-            'Aplicació d\'una capa generosa d\'imprimació mineral a l\'aigua que impedeixi que els tanins de la fusta original (roure, castanyer o resines de pi) sangrin i groguegin el color final. Assecat: 4 hores.',
-          tools: 'Paletina de truja sintètica fina de 40 mm, corró de microfibra de 10 cm',
-          productsRecommended: ['Imprimació bloquejadora Zinsser B-I-N o Shellac Primer base alcohol'],
-          estimatedMinutes: 45
-        },
-        {
-          id: 'u-step-4',
-          title: 'Esmaltat a la tiza (Chalk Paint) en dues capes creuades de tendència',
-          detailedProcedure:
-            'Aplicació de dues mans de pintura mineral d\'alta pigmentació en to contemporani molt demanat (Blanc Lli trencat, Verd Eucaliptus o Blau Nit profund). Deixar assecar 3 hores entre capes i fer un microescatat amb llana 0000 als relleus per un efecte envellit subtil de disseny.',
-          tools: 'Pinzell rodó estilitzat d\'esbós, paper de vidre gra 400',
-          productsRecommended: ['Pintura a la tisa Annie Sloan / Autentico Chalk Paint', 'Color Blanc Lli o Verd Sàlvia'],
-          estimatedMinutes: 75
-        }
-      ]
-    },
-    {
-      phaseNumber: 3,
-      phaseName: 'Tractament de fusta nua a la tapa superior i segellat d\'alta resistència',
-      estimatedHours: 2.0,
-      estimatedCost: 26,
-      steps: [
-        {
-          id: 'u-step-5',
-          title: 'Acabat de fusta nua (Raw Wood Finish) amb oli-cera mat',
-          detailedProcedure:
-            'Escatat progressiu de la tapa de fusta massissa fins a gra 320 deixant la veta nua i suau al tacte. Aplicació de dues mans d\'oli cera Osmo mat hidròfug resistent a taques de cafè i vi.',
-          tools: 'Llevadora orbital, llana 0000, drap d\'escampat',
-          productsRecommended: ['Osmo Polyx-Oil Hardwax mat transparent', 'Oli de teca amb filtre UV'],
-          estimatedMinutes: 60
-        },
-        {
-          id: 'u-step-6',
-          title: 'Protecció del cos pintat amb cera clara i tocs de cera fosca a les motllures',
-          detailedProcedure:
-            'Segellat de la pintura mineral amb cera transparent aplicant tocs minúsculs de cera d\'antiquari fosca als racons de les motllures per aportar profunditat escènica tridimensional.',
-          tools: 'Pinzell de cera de pèl de porc, drap de poliment ràpid',
-          productsRecommended: ['Cera clara d\'acabat mat', 'Cera fosca d\'antiquari to noguera'],
-          estimatedMinutes: 45
-        }
-      ]
-    },
-    {
-      phaseNumber: 4,
-      phaseName: 'Modernització de ferratges i estilisme final de venda',
-      estimatedHours: 1.0,
-      estimatedCost: 15,
-      steps: [
-        {
-          id: 'u-step-7',
-          title: 'Poliment de llautons al contrast or vell o canvi per tiradors nous',
-          detailedProcedure:
-            'Neteja dels tiradors originals fins a obtenir un daurat mat elegant ("brushed brass") o substitució per nanses contemporànies de cuir/metall daurat si els originals estaven irreparables. Reinstal·lació mil·limètrica.',
-          tools: 'Clau de tub, tornavís de precisió, raspall de poliment',
-          productsRecommended: ['Crema de poliment de metalls Autosol / Sidol', 'Tiradors de cuir natural opcionals'],
-          estimatedMinutes: 45
-        }
-      ]
-    }
-  ];
+  // Identification of piece archetype for specialized guidelines
+  const isDesk =
+    fTypeLower.includes('escriptori') ||
+    fTypeLower.includes('escritorio') ||
+    fTypeLower.includes('roll-top') ||
+    fTypeLower.includes('roll top') ||
+    fTypeLower.includes('persiana') ||
+    fTypeLower.includes('buro') ||
+    fTypeLower.includes('buró') ||
+    fTypeLower.includes('secreter');
+  const isChair = fTypeLower.includes('cadir') || fTypeLower.includes('butac') || fTypeLower.includes('silla') || fTypeLower.includes('sill') || fTypeLower.includes('balanc');
+  const isChest = fTypeLower.includes('bagul') || fTypeLower.includes('arca') || fTypeLower.includes('baul');
+  const isSideboard = fTypeLower.includes('aparador') || fTypeLower.includes('bufet') || fTypeLower.includes('buffet') || fTypeLower.includes('trinx');
+
+  // Protocol Upcycling Creatiu & Valor Afegit Comercial (personalitzat per tipologia)
+  let upcyclingPhases: InterventionPhase[] = [];
+
+  if (isDesk) {
+    upcyclingPhases = [
+      {
+        phaseNumber: 1,
+        phaseName: 'Desmuntatge acurat de la persiana (Tambour), guies corbes i preparació',
+        estimatedHours: 2.5,
+        estimatedCost: 28,
+        steps: [
+          {
+            id: 'u-desk-1',
+            title: 'Extracció protegida de la persiana corbada de llistons articulats',
+            detailedProcedure:
+              'Retirar el topall posterior del calaix superior i fer lliscar la persiana tambour fora de les guies corbes. Revisar la tela de suport posterior: si està desfeta, retirar la tela vella amb vapor suau sense malmetre els llistons de noguera/roure.',
+            tools: 'Tornavís d\'ebenista, ganiveta suau, cinta d\'emmascarar japonesa Washi tape',
+            productsRecommended: ['Alcohol etílic 96º per retirar residus de cua vella', 'Safata numerada per a calaixets interiors'],
+            estimatedMinutes: 60
+          },
+          {
+            id: 'u-desk-2',
+            title: 'Neteja de les guies ranurades corbades i lubricació seca',
+            detailedProcedure:
+              'Netejar la ranura corba amb rasqueta de fusta i broqueta embolicada amb cotó i dissolvent suau. Lubricar exclusivament amb sabó sec o parafina sòlida (MAI olis ni ceres líquides que atraparien pols i encallarien la persiana).',
+            tools: 'Espàtula de fusta calibrada, broquetes de fusta, drap de microfibra',
+            productsRecommended: ['Parafina sòlida pura de fusteria', 'Sabó sec de Marsella'],
+            estimatedMinutes: 45
+          },
+          {
+            id: 'u-desk-3',
+            title: 'Aïllament del sobre de treball i reserva de fusta noble',
+            detailedProcedure:
+              'Encintar amb cinta Washi d\'alta definició el sobre lliscant de treball i la persiana tambour de fusta massissa que es mantindran en fusta natural nua.',
+            tools: 'Cinta d\'emmascarar Washi tape, cutter de precisió',
+            productsRecommended: ['Washi tape d\'alta precisió per a vores nítides'],
+            estimatedMinutes: 45
+          }
+        ]
+      },
+      {
+        phaseNumber: 2,
+        phaseName: 'Esmaltat contemporani mineral del xassís i calaixeres inferiors',
+        estimatedHours: 3.0,
+        estimatedCost: 35,
+        steps: [
+          {
+            id: 'u-desk-4',
+            title: 'Imprimació bloquejadora de tanins sobre el cos exterior',
+            detailedProcedure:
+              'Aplicar una capa d\'imprimació mineral Shellac Primer sobre les zones que s\'esmaraltaran (costats, potes i frontals de calaixos inferiors) per evitar que els tanins de la fusta noble groguegin la pintura.',
+            tools: 'Paletina de pèl sintètic fi de 40 mm, corró d\'escuma d\'alta densitat',
+            productsRecommended: ['Zinsser B-I-N o imprimació a l\'alcohol bloquejadora de tanins'],
+            estimatedMinutes: 60
+          },
+          {
+            id: 'u-desk-5',
+            title: 'Esmaltat mineral mat en to contemporani molt demanat (Blau Nit, Antracita o Terracota)',
+            detailedProcedure:
+              'Aplicar dues capes creuades de pintura mineral d\'alta resistència en un to de tendència per a espais de treball a la llar. Fer un microescatat suau entre capes amb llana d\'acer 0000.',
+            tools: 'Pinzell rodó estilitzat d\'esbós, llana d\'acer 0000',
+            productsRecommended: ['Pintura mineral Fusion Mineral Paint / Annie Sloan to Blau Nit Profund'],
+            estimatedMinutes: 90
+          }
+        ]
+      },
+      {
+        phaseNumber: 3,
+        phaseName: 'Tractament de fusta nua (Raw Wood) al sobre i reencolat de la persiana',
+        estimatedHours: 2.5,
+        estimatedCost: 26,
+        steps: [
+          {
+            id: 'u-desk-6',
+            title: 'Reencolat de tela nova de cotó de gramatge històric a la persiana tambour',
+            detailedProcedure:
+              'Posicionar els llistons de fusta perfectament alineats de bocaterrosa sobre plantilla plana. Encolar tela de cotó 100% amb cola calenta reversible de conill i premsar amb llistó de fusta i pesos calibrats durant 6 hores.',
+            tools: 'Plantilla d\'alineament, pote elèctric de cua al bany maria, pesos de plom',
+            productsRecommended: ['Tela de cotó cru 100% de 220 g/m²', 'Cua de conill en perles'],
+            estimatedMinutes: 75
+          },
+          {
+            id: 'u-desk-7',
+            title: 'Acabat del sobre de treball i persiana amb oli-cera d\'alta resistència Osmo',
+            detailedProcedure:
+              'Escatar el sobre fins a gra 320 deixant la veta de noguera nua i càlida. Aplicar dues capes d\'oli-cera hidròfug Osmo Polyx-Oil 3062 mat, assegurant resistència contra taques de cafè, aigua i ús intens d\'ordinador.',
+            tools: 'Llevadora orbital, llana 0000, espàtula d\'aplicació d\'oli',
+            productsRecommended: ['Oli-cera Osmo Polyx-Oil mat 3062'],
+            estimatedMinutes: 75
+          }
+        ]
+      },
+      {
+        phaseNumber: 4,
+        phaseName: 'Modernització de l\'interior: feltre, ferratges i muntatge final',
+        estimatedHours: 1.5,
+        estimatedCost: 22,
+        steps: [
+          {
+            id: 'u-desk-8',
+            title: 'Folrat de feltre protector als calaixets del niu interior',
+            detailedProcedure:
+              'Tallar i instal·lar làmines de feltre de llana verd ampolla o gris carbó a l\'interior dels calaixets i arxivadors del niu secret per protegir objectes de valor, plomes i rellotges.',
+            tools: 'Regle metàl·lic, ganiveta rotatòria de precisió',
+            productsRecommended: ['Feltre de llana d\'alta densitat d\'1 mm'],
+            estimatedMinutes: 45
+          },
+          {
+            id: 'u-desk-9',
+            title: 'Reinstal·lació mil·limètrica de la persiana, tiradors de llautó daurat raspallat i test funcional',
+            detailedProcedure:
+              'Introduir la persiana restaurada a les guies parafinades, verificar lliscament continu i suau sense estrebades, reinstal·lar tiradors i ajustar el mecanisme central de pany.',
+            tools: 'Tornavís d\'ebenista, drap de poliment',
+            productsRecommended: ['Cera microcristal·lina per a acabat final'],
+            estimatedMinutes: 45
+          }
+        ]
+      }
+    ];
+  } else if (isChair) {
+    upcyclingPhases = [
+      {
+        phaseNumber: 1,
+        phaseName: 'Desmuntatge de tapisseria vella i reforç estructural',
+        estimatedHours: 1.5,
+        estimatedCost: 15,
+        steps: [
+          {
+            id: 'u-chair-1',
+            title: 'Retirada de tapisseria i cingles degradats',
+            detailedProcedure:
+              'Desclavar la tapisseria vella, cingles de jute ressecs i claus d\'origen. Aspirar el bastidor i sanejar el marc de fusta.',
+            tools: 'Desclavador de tapisser, tenalles de bec rodó, aspirador',
+            productsRecommended: ['Bossa de residus'],
+            estimatedMinutes: 45
+          },
+          {
+            id: 'u-chair-2',
+            title: 'Reencolat d\'encaixos de caixa i metxa amb serjants',
+            detailedProcedure:
+              'Infiltrar cua calenta a les unions folgades del seient i fixar amb serjants paral·lels Bessey per garantir una estabilitat estructural perfecta.',
+            tools: 'Serjants paral·lels, falques de suro',
+            productsRecommended: ['Cua de conill o cua de peix d\'alta tracció'],
+            estimatedMinutes: 45
+          }
+        ]
+      },
+      {
+        phaseNumber: 2,
+        phaseName: 'Tractament de fusta nua o contrast contemporani al xassís',
+        estimatedHours: 1.5,
+        estimatedCost: 18,
+        steps: [
+          {
+            id: 'u-chair-3',
+            title: 'Microescatat a fusta nua (Naked Wood) o laca negra setinada',
+            detailedProcedure:
+              'Escriure el xassís per retirar vernissos foscos antics i deixar la veta de la fusta clara visible, o aplicar esmalt negre setinat contemporani de disseny.',
+            tools: 'Paper de vidre gra 180-320, drap de cotó',
+            productsRecommended: ['Pintura mineral o oli-cera transparent mat'],
+            estimatedMinutes: 90
+          }
+        ]
+      },
+      {
+        phaseNumber: 3,
+        phaseName: 'Retapissat contemporani amb teixit noble de tendència',
+        estimatedHours: 2.0,
+        estimatedCost: 38,
+        steps: [
+          {
+            id: 'u-chair-4',
+            title: 'Instal·lació de noves cingles elàstiques i escuma d\'alta densitat',
+            detailedProcedure:
+              'Tensar cingles elàstiques creuades amb tensador de tapisser, col·locar escuma HR35 de 4 cm d\'alta resiliència i guata acrílica blanca.',
+            tools: 'Tensador de cingles, grapadora pneumàtica o manual de tapisser',
+            productsRecommended: ['Cingles elàstiques de cautxú i cotó', 'Escuma HR35 alta densitat'],
+            estimatedMinutes: 60
+          },
+          {
+            id: 'u-chair-5',
+            title: 'Col·locació de teixit de lli natural o bouclé amb acabat invisible',
+            detailedProcedure:
+              'Tensar i grapar el teixit de tendència seleccionat (lli rentat beix, bouclé blanc o vellut mostassa) assegurant simetria de la veta i rematar amb viu a joc.',
+            tools: 'Grapadora, estisores de tapisser, martell de tapisser imantat',
+            productsRecommended: ['Teixit de lli natural 100% d\'alta resistència al frec'],
+            estimatedMinutes: 60
+          }
+        ]
+      }
+    ];
+  } else if (isSideboard) {
+    upcyclingPhases = [
+      {
+        phaseNumber: 1,
+        phaseName: 'Desmuntatge de portes, calaixos i decapat selectiu',
+        estimatedHours: 2.0,
+        estimatedCost: 24,
+        steps: [
+          {
+            id: 'u-buf-1',
+            title: 'Desmuntatge de calaixos, portes i ferratges d\'època',
+            detailedProcedure:
+              'Desmuntar portes, calaixos i bisagres. Reservar el sobre de fusta noble per a tractament de fusta nua encintant amb Washi tape.',
+            tools: 'Tornavís d\'ebenista, safates d\'emmagatzematge',
+            productsRecommended: ['Washi tape d\'alta precisió'],
+            estimatedMinutes: 45
+          },
+          {
+            id: 'u-buf-2',
+            title: 'Decapat ecològic i escatat suau del cos exterior',
+            detailedProcedure:
+              'Retirar vernissos sintètics vells amb gel decapant biodegradable i escatar a gra 180 per generar ancoratge òptim de la pintura mineral.',
+            tools: 'Rasqueta corba, paper de vidre 180-240',
+            productsRecommended: ['Gel decapant biodegradable a l\'aigua'],
+            estimatedMinutes: 75
+          }
+        ]
+      },
+      {
+        phaseNumber: 2,
+        phaseName: 'Disseny bicolor contemporani (Cos esmaltat i sobre en fusta massissa)',
+        estimatedHours: 2.5,
+        estimatedCost: 32,
+        steps: [
+          {
+            id: 'u-buf-3',
+            title: 'Imprimació bloquejadora i dues capes d\'esmalt mineral en Verd Sàlvia o Blau Boira',
+            detailedProcedure:
+              'Aplicar imprimació bloquejadora de tanins seguida de dues mans de pintura mineral d\'acabat ultramat de tendència, amb microescatat suau entre capes.',
+            tools: 'Corró de microfibra, paletina sintètica, paper de vidre 400',
+            productsRecommended: ['Pintura a la tisa ecològica to Verd Sàlvia o Blau Boira'],
+            estimatedMinutes: 90
+          },
+          {
+            id: 'u-buf-4',
+            title: 'Tractament de fusta nua (Raw Wood) amb oli-cera al sobre superior',
+            detailedProcedure:
+              'Escatar el sobre massís fins a gra 320 deixant visible la veta natural. Aplicar oli-cera mat resistent a taques de vi i greix.',
+            tools: 'Llevadora orbital, llana 0000, drap de cotó',
+            productsRecommended: ['Osmo Polyx-Oil 3062 mat'],
+            estimatedMinutes: 60
+          }
+        ]
+      },
+      {
+        phaseNumber: 3,
+        phaseName: 'Modernització de ferratges i estilisme de venda',
+        estimatedHours: 1.0,
+        estimatedCost: 20,
+        steps: [
+          {
+            id: 'u-buf-5',
+            title: 'Instal·lació de nous tiradors de llautó or mat o polit dels originals',
+            detailedProcedure:
+              'Instal·lar nanses contemporànies de llautó raspallat ("brushed brass") o recuperar els originals eliminant la lluentor antiga per un or setinat elegant.',
+            tools: 'Tornavís de precisió, nivell',
+            productsRecommended: ['Tiradors tubulars contemporanis de llautó daurat mat'],
+            estimatedMinutes: 60
+          }
+        ]
+      }
+    ];
+  } else if (isChest) {
+    upcyclingPhases = [
+      {
+        phaseNumber: 1,
+        phaseName: 'Neteja, desinsectació i adaptació com a taula de centre funcional',
+        estimatedHours: 1.5,
+        estimatedCost: 20,
+        steps: [
+          {
+            id: 'u-chest-1',
+            title: 'Sanejament intern i desinsectació preventiva',
+            detailedProcedure:
+              'Neteja de brutícia acumulada a l\'interior, eliminació d\'olors d\'humitat amb vinagre de poma diluït i tractament preventiu antitèmits.',
+            tools: 'Aspirador, raspall de truja, polvoritzador',
+            productsRecommended: ['Biocida preventiu Corpol'],
+            estimatedMinutes: 45
+          },
+          {
+            id: 'u-chest-2',
+            title: 'Instal·lació de pistó hidràulic de fre de tancament segur',
+            detailedProcedure:
+              'Instal·lar un compàs de gas hidràulic que impedeixi que la tapa massissa caigui bruscament en obrir-la, fent-la segura per a llars amb nens com a taula de centre.',
+            tools: 'Tornavís, punxó de marcar, regle',
+            productsRecommended: ['Pistó hidràulic de seguretat de fre suau (Soft-Close)'],
+            estimatedMinutes: 45
+          }
+        ]
+      },
+      {
+        phaseNumber: 2,
+        phaseName: 'Tractament superficial i folrat interior contemporani',
+        estimatedHours: 2.0,
+        estimatedCost: 26,
+        steps: [
+          {
+            id: 'u-chest-3',
+            title: 'Acabat de fusta massissa raspallada a la cera o esmaltat suau',
+            detailedProcedure:
+              'Escriure la fusta per ressaltar la textura històrica i segellar amb cera verge d\'abelles combinada amb oli de llinosa pur.',
+            tools: 'Raspall de fil de llautó, drap de poliment',
+            productsRecommended: ['Cera verge d\'abelles amb trementina pura'],
+            estimatedMinutes: 60
+          },
+          {
+            id: 'u-chest-4',
+            title: 'Folrat interior amb paper geomètric vinílic o tela de lli',
+            detailedProcedure:
+              'Entapissar o folrar l\'interior del bagul amb tela de lli natural o paper vinílic d\'inspiració vintage rentable, creant un contenidor net i elegant per a mantes de sofà.',
+            tools: 'Estisores, brotxa de cola, espàtula de feltre',
+            productsRecommended: ['Cola d\'empaperar vinílica', 'Tela de lli cru / Paper geomètric'],
+            estimatedMinutes: 60
+          }
+        ]
+      }
+    ];
+  } else {
+    // Standard default upcycling for tables, side tables, and other furniture
+    upcyclingPhases = [
+      {
+        phaseNumber: 1,
+        phaseName: 'Preparació de disseny, desmuntatge i decapat selectiu de contrast',
+        estimatedHours: isSmallPiece ? 1.0 : 1.75,
+        estimatedCost: isSmallPiece ? 14 : 20,
+        steps: [
+          {
+            id: 'u-step-1',
+            title: hasHardware
+              ? 'Desmuntatge de ferratges i aïllament de la tapa superior'
+              : 'Aïllament i protecció del sobre o superfícies nobles',
+            detailedProcedure: hasHardware
+              ? (hasLocks
+                  ? 'Desmuntatge complet de tiradors, panys i frontisses per a tractament diferenciat. Si la tapa o sobre és de fusta massissa o xapa noble, protegir-la amb cinta d\'emmascarar d\'alta precisió per reservar-la en fusta nua natural.'
+                  : 'Desmuntatge complet de tiradors i frontisses per a tractament diferenciat. Protecció de la tapa de fusta massissa amb cinta d\'emmascarar d\'alta precisió per reservar-la en fusta nua natural.')
+              : 'Neteja superficial i encintat d\'alta precisió de les zones que romandran en fusta natural (tapa superior o motllures segons el disseny) per delimitar clarament el contrast amb les zones a esmaltar.',
+            tools: hasHardware
+              ? 'Tornavís d\'ebenista, cinta d\'emmascarar japonesa Washi tape, safates d\'emmagatzematge'
+              : 'Cinta d\'emmascarar japonesa Washi tape, drap de microfibra, ganiveta de precisió',
+            productsRecommended: ['Cinta d\'emmascarar d\'alta precisió per a línies perfectes'],
+            estimatedMinutes: isSmallPiece ? 20 : 30
+          },
+          {
+            id: 'u-step-2',
+            title: 'Decapat i escatat selectiu del cos o estructura',
+            detailedProcedure:
+              'Aplicació de gel decapant ecològic d\'acció ràpida sobre les superfícies que es pintaran. Retirada amb espàtula d\'angle suau i escatat fi amb gra 180-240 per generar ancoratge mecànic.',
+            tools: 'Rasqueta corba de fuster, paper de vidre de gra 180 i 240, corró d\'escuma densa',
+            productsRecommended: ['Gel decapant biodegradable base aigua', 'Esponja abrasiva de gra mitjà'],
+            estimatedMinutes: isSmallPiece ? 40 : 60,
+            safetyWarnings: 'Treballar amb màscara antipols P2.'
+          }
+        ]
+      },
+      {
+        phaseNumber: 2,
+        phaseName: 'Imprimació bloquejadora de tanins i esmaltat mineral contemporani',
+        estimatedHours: isSmallPiece ? 1.5 : 2.5,
+        estimatedCost: isSmallPiece ? 22 : 32,
+        steps: [
+          {
+            id: 'u-step-3',
+            title: 'Aplicació d\'imprimació segelladora bloquejadora de tanins',
+            detailedProcedure:
+              'Aplicació d\'una capa generosa d\'imprimació mineral a l\'aigua que impedeixi que els tanins de la fusta original (roure, castanyer o resines de pi) sangrin i groguegin el color final. Assecat: 4 hores.',
+            tools: 'Paletina de truja sintètica fina de 40 mm, corró de microfibra de 10 cm',
+            productsRecommended: ['Imprimació bloquejadora Zinsser B-I-N o Shellac Primer base alcohol'],
+            estimatedMinutes: isSmallPiece ? 30 : 45
+          },
+          {
+            id: 'u-step-4',
+            title: 'Esmaltat a la tisa (Chalk Paint) en dues capes creuades de tendència',
+            detailedProcedure:
+              'Aplicació de dues mans de pintura mineral d\'alta pigmentació en to contemporani molt demanat (Blanc Lli trencat, Verd Eucaliptus o Blau Nit profund). Deixar assecar 3 hores entre capes i fer un microescatat amb llana 0000 als relleus per un efecte envellit subtil de disseny.',
+            tools: 'Pinzell rodó estilitzat d\'esbós, paper de vidre gra 400',
+            productsRecommended: ['Pintura a la tisa Annie Sloan / Autentico Chalk Paint', 'Color Blanc Lli o Verd Sàlvia'],
+            estimatedMinutes: isSmallPiece ? 45 : 75
+          }
+        ]
+      },
+      {
+        phaseNumber: 3,
+        phaseName: 'Tractament de fusta nua a la tapa superior i segellat d\'alta resistència',
+        estimatedHours: isSmallPiece ? 1.25 : 2.0,
+        estimatedCost: isSmallPiece ? 18 : 26,
+        steps: [
+          {
+            id: 'u-step-5',
+            title: 'Acabat de fusta nua (Raw Wood Finish) amb oli-cera mat',
+            detailedProcedure:
+              'Escatat progressiu de la tapa de fusta massissa fins a gra 320 deixant la veta nua i suau al tacte. Aplicació de dues mans d\'oli cera Osmo mat hidròfug resistent a taques de cafè i vi.',
+            tools: 'Llevadora orbital, llana 0000, drap d\'escampat',
+            productsRecommended: ['Osmo Polyx-Oil Hardwax mat transparent', 'Oli de teca amb filtre UV'],
+            estimatedMinutes: isSmallPiece ? 40 : 60
+          },
+          {
+            id: 'u-step-6',
+            title: 'Protecció del cos pintat amb cera clara i tocs de cera fosca a les motllures',
+            detailedProcedure:
+              'Segellat de la pintura mineral amb cera transparent aplicant tocs minúsculs de cera d\'antiquari fosca als racons de les motllures per aportar profunditat escènica tridimensional.',
+            tools: 'Pinzell de cera de pèl de porc, drap de poliment ràpid',
+            productsRecommended: ['Cera clara d\'acabat mat', 'Cera fosca d\'antiquari to noguera'],
+            estimatedMinutes: isSmallPiece ? 30 : 45
+          }
+        ]
+      },
+      {
+        phaseNumber: 4,
+        phaseName: hasHardware ? 'Modernització de ferratges i estilisme final de venda' : 'Estabilització, protecció de bases i estilisme final',
+        estimatedHours: isSmallPiece ? 0.5 : 1.0,
+        estimatedCost: hasHardware ? 15 : 8,
+        steps: [
+          {
+            id: 'u-step-7',
+            title: hasHardware
+              ? 'Poliment de llautons al contrast or vell o canvi per tiradors nous'
+              : 'Anivellament i col·locació de patins protectors de feltre a les potes',
+            detailedProcedure: hasHardware
+              ? 'Neteja dels tiradors originals fins a obtenir un daurat mat elegant ("brushed brass") o substitució per nanses contemporànies de cuir/metall daurat si els originals estaven irreparables. Reinstal·lació mil·limètrica.'
+              : 'Revisió d\'estabilitat de les potes sobre superfície plana calibrada. Col·locació de patins de feltre de llana d\'alta densitat a la base de les potes per protegir el terra del comprador i assegurar un lliscament silenciós i suau.',
+            tools: hasHardware
+              ? 'Clau de tub, tornavís de precisió, raspall de poliment'
+              : 'Nivell de bombolla, maces petites de goma, punxó',
+            productsRecommended: hasHardware
+              ? ['Crema de poliment de metalls Autosol / Sidol', 'Tiradors de cuir natural opcionals']
+              : ['Patins de feltre de llana d\'alta densitat'],
+            estimatedMinutes: isSmallPiece ? 25 : 45
+          }
+        ]
+      }
+    ];
+  }
 
   const criticalWarnings = [
     'MAI utilitzar decapants químics d\'alta agressivitat (sosa càustica) ni màquines de raig de sorra: cremen les fibres de la fusta i destrueixen el 70% del valor de cotització.',
@@ -533,28 +1180,60 @@ export function generateComprehensiveGuidelines(
     'Oli-cera de protecció Osmo Polyx-Oil 3062 mat'
   ];
 
+  const upcyclingTrendOptions = generateUpcyclingTrendOptions(furnitureType, furnitureName, materialsSummary);
+
   return {
     conservationPhases,
     upcyclingPhases,
+    upcyclingTrendOptions,
     criticalWarnings,
     recommendedProducts
   };
+}
+
+export function sanitizeFurnitureTitle(tipologia: string, rawName: string): string {
+  if (!rawName) return tipologia || 'Moble vintage restaurat';
+  let clean = rawName.trim();
+
+  // Deduplicate consecutive identical words at the beginning (e.g. "Aparador aparador modernista..." -> "Aparador modernista...")
+  const words = clean.split(/\s+/);
+  while (words.length >= 2 && words[0].toLowerCase() === words[1].toLowerCase()) {
+    words.shift();
+    clean = words.join(' ');
+  }
+
+  const cleanTipo = (tipologia || '').trim();
+  if (cleanTipo && clean.toLowerCase().startsWith(cleanTipo.toLowerCase())) {
+    return clean;
+  }
+
+  const firstWordTipo = cleanTipo.split(/[\s/]/)[0]?.toLowerCase();
+  const firstWordClean = clean.split(/[\s/]/)[0]?.toLowerCase();
+  if (firstWordTipo && firstWordClean && firstWordTipo === firstWordClean) {
+    return clean;
+  }
+
+  return clean;
 }
 
 export function generateAdvertisingKit(
   dossier: AppraisalDossier,
   approach: 'conservation' | 'upcycling' | 'hybrid' = 'conservation'
 ): AdvertisingKit {
-  const name = dossier.identificacion?.nombre || 'Moble vintage restaurat';
   const tipologia = dossier.identificacion?.tipologia || 'Moble';
+  const rawName = dossier.identificacion?.nombre || 'Moble vintage restaurat';
+  const name = sanitizeFurnitureTitle(tipologia, rawName);
   const style = dossier.identificacion?.estilo || 'Artesanal clàssic';
   const period = dossier.identificacion?.periodoEstimado || 'segle XX';
-  const fusta = dossier.materialesYTecnicas?.maderaPrincipal || 'fusta massissa noble';
-  const price = dossier.analisisInversion?.precioVentaRealista || dossier.valoracionEconomica?.valorEstimadoAnticuario || 360;
-  const margin = Math.round(price * 0.12);
-  const startPrice = price + margin;
-
   const isUpcycling = approach === 'upcycling';
+  const fusta = dossier.materialesYTecnicas?.maderaPrincipal || 'fusta noble';
+  const rawBasePrice = dossier.analisisInversion?.precioVentaRealista || dossier.valoracionEconomica?.valorEstimadoAnticuario || 360;
+  // L'upcycling contemporani gaudeix d'una demanda comercial més dinàmica en plataformes de decoració i particulars (+20% per valor de disseny acabat), mentre la conservació preserva el valor patrimonial de col·leccionista.
+  const suggestedPriceConservation = rawBasePrice;
+  const suggestedPriceUpcycling = Math.round(rawBasePrice * 1.20);
+  const price = isUpcycling ? suggestedPriceUpcycling : suggestedPriceConservation;
+  const margin = Math.round(price * 0.12);
+  const startPrice = price;
 
   // Titles tuned for private buyers on Wallapop, Milanuncios and Instagram
   const titleWallapop = isUpcycling
@@ -629,7 +1308,9 @@ Disponible per recollir al taller o t'organitzem l'enviament directe a casa teva
     titleEbay,
     titleInstagram,
     description,
-    suggestedPrice: startPrice,
+    suggestedPrice: price,
+    suggestedPriceConservation,
+    suggestedPriceUpcycling,
     negotiationMargin: margin,
     keywords,
     photoTips
@@ -642,26 +1323,90 @@ export function buildDefaultTechnicalIntervention(
 ): TechnicalInterventionAssessment {
   const tipologiaStr = (preferredType || dossier.identificacion?.tipologia || dossier.identificacion?.nombre || '').toLowerCase();
 
-  let matchedDef = FURNITURE_TYPES[0];
+  let matchedDef = FURNITURE_TYPES.find((t) => t.id === 'comoda') || FURNITURE_TYPES[0];
   let scaleFactor = 1.2;
-  if (tipologiaStr.includes('taul') || tipologiaStr.includes('mesa') || tipologiaStr.includes('table')) {
-    matchedDef = FURNITURE_TYPES[1];
-    scaleFactor = 1.1;
-  } else if (tipologiaStr.includes('cadir') || tipologiaStr.includes('butac') || tipologiaStr.includes('silla') || tipologiaStr.includes('sill')) {
-    matchedDef = FURNITURE_TYPES[2];
-    scaleFactor = 0.85;
-  } else if (tipologiaStr.includes('aparador') || tipologiaStr.includes('bufet') || tipologiaStr.includes('sideboard') || tipologiaStr.includes('trinx')) {
-    matchedDef = FURNITURE_TYPES[3];
+
+  if (
+    tipologiaStr.includes('escriptori') ||
+    tipologiaStr.includes('escritorio') ||
+    tipologiaStr.includes('roll-top') ||
+    tipologiaStr.includes('roll top') ||
+    tipologiaStr.includes('persiana') ||
+    tipologiaStr.includes('buro') ||
+    tipologiaStr.includes('buró') ||
+    tipologiaStr.includes('secreter') ||
+    tipologiaStr.includes('secretaire') ||
+    tipologiaStr.includes('bureau')
+  ) {
+    matchedDef = FURNITURE_TYPES.find((t) => t.id === 'escriptori_persiana') || FURNITURE_TYPES[0];
+    scaleFactor = 1.35;
+  } else if (
+    tipologiaStr.includes('tamboret') ||
+    tipologiaStr.includes('taburet') ||
+    tipologiaStr.includes('banqueta') ||
+    tipologiaStr.includes('escambell') ||
+    tipologiaStr.includes('banquet') ||
+    tipologiaStr.includes('taburete') ||
+    tipologiaStr.includes('stool')
+  ) {
+    matchedDef = FURNITURE_TYPES.find((t) => t.id === 'tamboret') || FURNITURE_TYPES[0];
+    scaleFactor = 0.55;
+  } else if (
+    tipologiaStr.includes('aparador') ||
+    tipologiaStr.includes('bufet') ||
+    tipologiaStr.includes('buffet') ||
+    tipologiaStr.includes('sideboard') ||
+    tipologiaStr.includes('trinx') ||
+    tipologiaStr.includes('credenza') ||
+    tipologiaStr.includes('enfilade')
+  ) {
+    matchedDef = FURNITURE_TYPES.find((t) => t.id === 'aparador') || FURNITURE_TYPES[0];
     scaleFactor = 1.6;
-  } else if (tipologiaStr.includes('vitrin') || tipologiaStr.includes('llibr') || tipologiaStr.includes('armari') || tipologiaStr.includes('librer')) {
-    matchedDef = FURNITURE_TYPES[4];
+  } else if (
+    tipologiaStr.includes('cadir') ||
+    tipologiaStr.includes('butac') ||
+    tipologiaStr.includes('silla') ||
+    tipologiaStr.includes('sill') ||
+    tipologiaStr.includes('balanc') ||
+    tipologiaStr.includes('armchair') ||
+    tipologiaStr.includes('chair')
+  ) {
+    matchedDef = FURNITURE_TYPES.find((t) => t.id === 'cadira') || FURNITURE_TYPES[0];
+    scaleFactor = 0.85;
+  } else if (
+    tipologiaStr.includes('auxiliar') ||
+    tipologiaStr.includes('centre') ||
+    tipologiaStr.includes('centro') ||
+    tipologiaStr.includes('tauleta') ||
+    tipologiaStr.includes('mesita') ||
+    tipologiaStr.includes('vetllador') ||
+    tipologiaStr.includes('velador') ||
+    tipologiaStr.includes('nit') ||
+    tipologiaStr.includes('noche')
+  ) {
+    matchedDef = FURNITURE_TYPES.find((t) => t.id === 'tauleta_auxiliar') || FURNITURE_TYPES[0];
+    scaleFactor = 0.65;
+  } else if (tipologiaStr.includes('taul') || tipologiaStr.includes('mesa') || tipologiaStr.includes('table')) {
+    matchedDef = FURNITURE_TYPES.find((t) => t.id === 'taula') || FURNITURE_TYPES[0];
+    scaleFactor = 1.1;
+  } else if (
+    tipologiaStr.includes('vitrin') ||
+    tipologiaStr.includes('llibr') ||
+    tipologiaStr.includes('armari') ||
+    tipologiaStr.includes('librer') ||
+    tipologiaStr.includes('alacena')
+  ) {
+    matchedDef = FURNITURE_TYPES.find((t) => t.id === 'vitrina') || FURNITURE_TYPES[0];
     scaleFactor = 1.7;
   } else if (tipologiaStr.includes('bagul') || tipologiaStr.includes('arca') || tipologiaStr.includes('baul') || tipologiaStr.includes('caja')) {
-    matchedDef = FURNITURE_TYPES[5];
+    matchedDef = FURNITURE_TYPES.find((t) => t.id === 'bagul') || FURNITURE_TYPES[0];
     scaleFactor = 0.95;
   } else if (tipologiaStr.includes('paraig') || tipologiaStr.includes('mirall') || tipologiaStr.includes('rellot') || tipologiaStr.includes('espejo')) {
-    matchedDef = FURNITURE_TYPES[6];
+    matchedDef = FURNITURE_TYPES.find((t) => t.id === 'objecte_decoracio') || FURNITURE_TYPES[0];
     scaleFactor = 0.8;
+  } else if (tipologiaStr.includes('comod') || tipologiaStr.includes('xifon') || tipologiaStr.includes('sinfon') || tipologiaStr.includes('gavet')) {
+    matchedDef = FURNITURE_TYPES.find((t) => t.id === 'comoda') || FURNITURE_TYPES[0];
+    scaleFactor = 1.2;
   }
 
   // Build real piece photos
@@ -684,62 +1429,157 @@ export function buildDefaultTechnicalIntervention(
     rawPhotos.push({ url: previewImg, label: 'Vista general' });
   }
 
-  // Calculate hours realistically per part according to diagnosed condition and furniture scale
-  const parts: FurniturePartAssessment[] = matchedDef.defaultParts.map((dp, idx) => {
-    const isWorn = idx === 0 || idx === 1;
-    const isStructural = dp.category === 'estructura' || dp.category === 'potes';
-    const isSurface = dp.category === 'sobre' || dp.category === 'acabat';
-    const isDrawers = dp.category === 'calaixos';
+  // Check if AI analysis in Step 1 returned identified constructive parts
+  let parts: FurniturePartAssessment[] = [];
+  const rawAiParts = (dossier as any).partesConstructivas || (dossier as any).parts;
 
-    let estimatedPartHours = 0.8 * scaleFactor;
-    let estimatedPartCost = 8;
-    const cond = isWorn ? 'wear' : 'impeccable';
+  // Validate that AI parts are strictly coherent with the furniture type
+  const isStool = matchedDef.id === 'tamboret';
+  const isCabinet = matchedDef.id === 'aparador' || matchedDef.id === 'comoda' || matchedDef.id === 'vitrina';
+  const isChair = matchedDef.id === 'cadira';
+  const isSmallTable = matchedDef.id === 'tauleta_auxiliar';
 
-    if (isWorn) {
-      if (isSurface) {
-        estimatedPartHours = 2.0 * scaleFactor;
-        estimatedPartCost = 22;
-      } else if (isDrawers) {
-        estimatedPartHours = 1.8 * scaleFactor;
-        estimatedPartCost = 15;
-      } else if (isStructural) {
-        estimatedPartHours = 1.5 * scaleFactor;
-        estimatedPartCost = 18;
-      } else {
-        estimatedPartHours = 1.2 * scaleFactor;
-        estimatedPartCost = 12;
-      }
-    }
+  const validAiParts = Array.isArray(rawAiParts)
+    ? rawAiParts.filter((ap: any) => {
+        const nameLower = (ap?.name || '').toLowerCase();
+        const catLower = (ap?.category || '').toLowerCase();
 
-    const roundedHours = Math.round(estimatedPartHours * 2) / 2;
-
-    const defects = isWorn
-      ? [
-          {
-            id: `def-${idx}-1`,
-            title: dp.suggestedDefects[0] || 'Desgast suau per l\'ús',
-            severity: 'lleu' as const,
-            notes: 'Requereix neteja i hidratació de taller.'
+        if (isStool) {
+          // Stools never have drawers, drawer fronts, doors or locks
+          if (nameLower.includes('calaix') || nameLower.includes('cajon') || nameLower.includes('drawer') ||
+              nameLower.includes('frontal') || nameLower.includes('porta') || nameLower.includes('puerta') ||
+              nameLower.includes('pany') || nameLower.includes('cerradura') || catLower === 'calaixos' || catLower === 'portes') {
+            return false;
           }
-        ]
-      : [];
+        }
+        if (isCabinet) {
+          // Cabinets/sideboards never have chair backrests or chair seats
+          if (nameLower.includes('respatller') || nameLower.includes('respaldo') || nameLower.includes('reixeta') ||
+              nameLower.includes('canyís') || nameLower.includes('braç de butaca') || nameLower.includes('seient de reixeta')) {
+            return false;
+          }
+        }
+        if (isChair) {
+          // Chairs never have drawers or locks
+          if (nameLower.includes('calaix') || nameLower.includes('pany') || catLower === 'calaixos') {
+            return false;
+          }
+        }
+        if (isSmallTable) {
+          if (nameLower.includes('respatller') || nameLower.includes('pany') || nameLower.includes('reixeta')) {
+            return false;
+          }
+        }
+        return true;
+      })
+    : [];
 
-    const partPhotos = rawPhotos.length > 0
-      ? [rawPhotos[idx % rawPhotos.length]]
-      : [];
+  if (validAiParts.length >= 2) {
+    parts = validAiParts.map((ap: any, idx: number) => {
+      // Find matching photos by photoIndices (1-based from Gemini)
+      const partPhotos: Array<{ id: string; url: string; label?: string }> = [];
+      if (Array.isArray(ap.photoIndices) && ap.photoIndices.length > 0) {
+        for (const pIdx of ap.photoIndices) {
+          const raw = rawPhotos[pIdx - 1];
+          if (raw && !partPhotos.some((p) => p.url === raw.url)) {
+            partPhotos.push({
+              id: `p-${idx}-${pIdx}`,
+              url: raw.url,
+              label: raw.label || ap.name
+            });
+          }
+        }
+      }
+      // If no photo was mapped by index, map by modulo or category
+      if (partPhotos.length === 0 && rawPhotos.length > 0) {
+        const fallbackRaw = rawPhotos[idx % rawPhotos.length];
+        if (fallbackRaw) {
+          partPhotos.push({
+            id: `p-${idx}-0`,
+            url: fallbackRaw.url,
+            label: fallbackRaw.label || ap.name
+          });
+        }
+      }
 
-    return {
-      id: `part-${idx + 1}`,
-      name: dp.name,
-      category: dp.category,
-      condition: cond,
-      defects,
-      photos: partPhotos.map((p, pIdx) => ({ id: `p-${idx}-${pIdx}`, url: p.url, label: p.label || dp.name })),
-      interventionNeeded: isWorn ? 'Neteja selectiva, ajust i regeneració de pàtina' : 'Inspecció i conservació preventiva',
-      estimatedHours: Math.max(0.5, roundedHours),
-      estimatedCost: Math.round(estimatedPartCost)
-    };
-  });
+      return {
+        id: `part-${idx + 1}`,
+        name: ap.name || `Part ${idx + 1}`,
+        category: ap.category || 'estructura',
+        condition: (ap.condition as any) || 'wear',
+        defects: Array.isArray(ap.defects)
+          ? ap.defects.map((d: any, dIdx: number) => ({
+              id: `def-${idx}-${dIdx + 1}`,
+              title: d.title || 'Desgast identificat',
+              severity: (d.severity as any) || 'lleu',
+              notes: d.notes || ''
+            }))
+          : [],
+        photos: partPhotos,
+        interventionNeeded: ap.interventionNeeded || 'Neteja i conservació preventiva',
+        estimatedHours: Math.max(0.5, Math.round((Number(ap.estimatedHours) || (0.8 * scaleFactor)) * 2) / 2),
+        estimatedCost: Math.max(5, Math.round(Number(ap.estimatedCost) || 15))
+      };
+    });
+  } else {
+    // Calculate hours realistically per part according to diagnosed condition and furniture scale
+    parts = matchedDef.defaultParts.map((dp, idx) => {
+      const isWorn = idx === 0 || idx === 1;
+      const isStructural = dp.category === 'estructura' || dp.category === 'potes';
+      const isSurface = dp.category === 'sobre' || dp.category === 'acabat';
+      const isDrawers = dp.category === 'calaixos';
+
+      let estimatedPartHours = 0.8 * scaleFactor;
+      let estimatedPartCost = 8;
+      const cond = isWorn ? 'wear' : 'impeccable';
+
+      if (isWorn) {
+        if (isSurface) {
+          estimatedPartHours = 2.0 * scaleFactor;
+          estimatedPartCost = 22;
+        } else if (isDrawers) {
+          estimatedPartHours = 1.8 * scaleFactor;
+          estimatedPartCost = 15;
+        } else if (isStructural) {
+          estimatedPartHours = 1.5 * scaleFactor;
+          estimatedPartCost = 18;
+        } else {
+          estimatedPartHours = 1.2 * scaleFactor;
+          estimatedPartCost = 12;
+        }
+      }
+
+      const roundedHours = Math.round(estimatedPartHours * 2) / 2;
+
+      const defects = isWorn
+        ? [
+            {
+              id: `def-${idx}-1`,
+              title: dp.suggestedDefects[0] || 'Desgast suau per l\'ús',
+              severity: 'lleu' as const,
+              notes: 'Requereix neteja i hidratació de taller.'
+            }
+          ]
+        : [];
+
+      // Link corresponding photo from Step 1 upload
+      const partPhotos = rawPhotos.length > 0
+        ? [rawPhotos[idx % rawPhotos.length]]
+        : [];
+
+      return {
+        id: `part-${idx + 1}`,
+        name: dp.name,
+        category: dp.category,
+        condition: cond,
+        defects,
+        photos: partPhotos.map((p, pIdx) => ({ id: `p-${idx}-${pIdx}`, url: p.url, label: p.label || dp.name })),
+        interventionNeeded: isWorn ? 'Neteja selectiva, ajust i regeneració de pàtina' : 'Inspecció i conservació preventiva',
+        estimatedHours: Math.max(0.5, roundedHours),
+        estimatedCost: Math.round(estimatedPartCost)
+      };
+    });
+  }
 
   const guidelines = generateComprehensiveGuidelines(
     dossier.identificacion?.nombre || 'Moble',
@@ -748,8 +1588,9 @@ export function buildDefaultTechnicalIntervention(
     dossier.materialesYTecnicas?.maderaPrincipal
   );
 
-  const totalHours = parts.reduce((s, p) => s + p.estimatedHours, 0);
-  const totalCost = parts.reduce((s, p) => s + p.estimatedCost, 0);
+  const initialPhases = guidelines.conservationPhases;
+  const totalHours = Math.round(initialPhases.reduce((s, p) => s + p.estimatedHours, 0) * 10) / 10;
+  const totalCost = Math.round(initialPhases.reduce((s, p) => s + p.estimatedCost, 0));
 
   const diagnosis: TechnicalInterventionDiagnosis = {
     furnitureType: matchedDef.name,
@@ -767,6 +1608,7 @@ export function buildDefaultTechnicalIntervention(
   return {
     furnitureType: matchedDef.name,
     approach: 'conservation',
+    selectedUpcyclingTrendId: 'trend-japandi',
     parts,
     diagnosis,
     guidelines,
@@ -774,4 +1616,168 @@ export function buildDefaultTechnicalIntervention(
     recommendedProducts: guidelines.recommendedProducts,
     completedStepIds: []
   };
+}
+
+export function generateCoherentPlannedExpenses(
+  approach: 'conservation' | 'upcycling',
+  upcyclingTrendId?: string,
+  furnitureType?: string
+): PlannedExpense[] {
+  if (approach === 'upcycling') {
+    if (upcyclingTrendId === 'trend-dark-chic') {
+      return [
+        {
+          id: 'exp-paint-1',
+          concept: 'Esmalt mineral mat profund to Negre Grafit / Carbó fumat (resistent a frecs)',
+          category: 'acabats',
+          amount: 26
+        },
+        {
+          id: 'exp-primer-1',
+          concept: 'Imprimació bloquejadora de tanins i fons segellador adherència fosca',
+          category: 'materials',
+          amount: 18
+        },
+        {
+          id: 'exp-oil-1',
+          concept: 'Oli de tung i cera fosca antiquària per contrast de vetes nobles en fusta nua',
+          category: 'acabats',
+          amount: 18
+        },
+        {
+          id: 'exp-hardware-1',
+          concept: 'Tiradors de llautó massís raspallat contemporanis o restauració dels originals',
+          category: 'ferratges',
+          amount: 20
+        },
+        {
+          id: 'exp-abrasives-1',
+          concept: 'Paper de vidre fi (gra 120-320), paletines sintètiques i cinta de carrosser Washi',
+          category: 'materials',
+          amount: 14
+        },
+        {
+          id: 'exp-interior-1',
+          concept: 'Folrat interior de calaixos amb feltre o vellut gris antracita',
+          category: 'materials',
+          amount: 12
+        }
+      ];
+    }
+
+    if (upcyclingTrendId === 'trend-botanical') {
+      return [
+        {
+          id: 'exp-paint-2',
+          concept: 'Pintura a la tisa ecològica to Verd Sàlvia / Eucaliptus empolsat (Chalk Paint)',
+          category: 'acabats',
+          amount: 24
+        },
+        {
+          id: 'exp-primer-2',
+          concept: 'Imprimació segelladora ecològica a l\'aigua bloquejadora de taques',
+          category: 'materials',
+          amount: 16
+        },
+        {
+          id: 'exp-wax-2',
+          concept: 'Cera protectora incolora verge d\'abelles i carnauba per a un tacte sedós',
+          category: 'acabats',
+          amount: 16
+        },
+        {
+          id: 'exp-hardware-2',
+          concept: 'Embellidors i tiradors botànics o neteja de ferratges originals amb Autosol daurat',
+          category: 'ferratges',
+          amount: 16
+        },
+        {
+          id: 'exp-abrasives-2',
+          concept: 'Esponges de polir, paletina rodona per a guix i draps de cotó sense borrissol',
+          category: 'materials',
+          amount: 12
+        },
+        {
+          id: 'exp-paper-2',
+          concept: 'Paper decoratiu d\'empaperar motius botànics o lli per al fons dels calaixos',
+          category: 'materials',
+          amount: 14
+        }
+      ];
+    }
+
+    // Default Japandi / Fusta Nua & Blanc Lli
+    return [
+      {
+        id: 'exp-paint-0',
+        concept: 'Pintura mineral a la tisa (Chalk Paint) to Blanc Lli / Ivori i imprimació bloquejadora',
+        category: 'acabats',
+        amount: 24
+      },
+      {
+        id: 'exp-oil-0',
+        concept: 'Oli-cera mat hidròfug Osmo Polyx-Oil efecte natural per a tapa de fusta nua',
+        category: 'acabats',
+        amount: 22
+      },
+      {
+        id: 'exp-abrasives-0',
+        concept: 'Abrasíus fins (gra 120, 180, 240), llana d\'acer 0000 i cinta de precisió Washi',
+        category: 'materials',
+        amount: 12
+      },
+      {
+        id: 'exp-hardware-0',
+        concept: 'Tractament de ferratges: desoxidant i crema daurat raspallat Autosol mat',
+        category: 'ferratges',
+        amount: 14
+      },
+      {
+        id: 'exp-textile-0',
+        concept: 'Folrat interior de calaixos amb tela de lli rentat natural o feltre cru',
+        category: 'materials',
+        amount: 12
+      }
+    ];
+  }
+
+  // Conservation
+  return [
+    {
+      id: 'exp-glue-c',
+      concept: 'Cola reversible orgànica de conill i d\'ossos en perles (bany maria)',
+      category: 'materials',
+      amount: 12
+    },
+    {
+      id: 'exp-wax-c',
+      concept: 'Cera microcristal·lina pura Renaissance Wax i cera d\'abelles verge tradicional',
+      category: 'acabats',
+      amount: 18
+    },
+    {
+      id: 'exp-shellac-c',
+      concept: 'Vernís de goma laca Lemon descerada en escates i alcohol etílic pur 99.9º',
+      category: 'acabats',
+      amount: 18
+    },
+    {
+      id: 'exp-biocide-c',
+      concept: 'Tractament biocida preventiu antixilòfags Corpol amb permetrina i xeringues',
+      category: 'materials',
+      amount: 16
+    },
+    {
+      id: 'exp-cleaning-c',
+      concept: 'Productes de neteja neutra: sabó d\'esmaltat Vulpex i essència de trementina pura',
+      category: 'materials',
+      amount: 14
+    },
+    {
+      id: 'exp-wood-c',
+      concept: 'Fustes nobles d\'època recuperades per a empelts, falques i reposició estructural',
+      category: 'fusta',
+      amount: 18
+    }
+  ];
 }

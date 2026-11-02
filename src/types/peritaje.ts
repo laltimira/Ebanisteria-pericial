@@ -177,6 +177,19 @@ export interface AppraisalDossier {
   shippingCalculation?: ShippingCalculation;
   // After photos of the intervention (Abans / Després)
   restorationAfterPhotos?: Array<{ id: string; url: string; label?: string; date?: string }>;
+  // Work session logs (base de coneixement de taller i hores reals)
+  workLogs?: WorkSessionLog[];
+  actualHoursWorked?: number;
+  partesConstructivas?: Array<{
+    name: string;
+    category: string;
+    condition: 'impeccable' | 'wear' | 'damaged' | 'critical' | 'missing';
+    defects: PartDefect[];
+    interventionNeeded: string;
+    estimatedHours: number;
+    estimatedCost: number;
+    photoIndices?: number[];
+  }>;
   // Attached input metadata
   clientMetadata?: {
     dimensions?: { height?: string; width?: string; depth?: string };
@@ -215,6 +228,15 @@ export interface ShippingCalculation {
   selectedOption: 'recollida' | 'comarcal' | 'nacional_palet';
   calculatedVolumeM3: number;
   estimatedCostEur: number;
+  notes?: string;
+}
+
+export interface WorkSessionLog {
+  id: string;
+  date: string;
+  task: string;
+  category: 'neteja' | 'desmuntatge' | 'fusteria_encolat' | 'desinsectacio' | 'reintegracio' | 'acabat_poliment' | 'ferratges' | 'altres';
+  hours: number;
   notes?: string;
 }
 
@@ -268,14 +290,32 @@ export interface InterventionPhase {
   steps: InterventionStep[];
 }
 
+export interface UpcyclingTrendOption {
+  id: string;
+  title: string;
+  subtitle: string;
+  paletteName: string;
+  paletteColors: string[];
+  finishStyle: string;
+  trendPopularity: string;
+  targetAudience: string;
+  hardwareRecommendation: string;
+  description: string;
+  estimatedHours: number;
+  estimatedCost: number;
+  phases: InterventionPhase[];
+}
+
 export interface TechnicalInterventionAssessment {
   furnitureType: string;
   approach: 'conservation' | 'upcycling' | 'hybrid';
+  selectedUpcyclingTrendId?: string;
   parts: FurniturePartAssessment[];
   diagnosis: TechnicalInterventionDiagnosis;
   guidelines: {
     conservationPhases: InterventionPhase[];
     upcyclingPhases: InterventionPhase[];
+    upcyclingTrendOptions?: UpcyclingTrendOption[];
   };
   criticalWarnings: string[];
   recommendedProducts: string[];
@@ -288,6 +328,8 @@ export interface AdvertisingKit {
   titleInstagram: string;
   description: string;
   suggestedPrice: number;
+  suggestedPriceConservation?: number;
+  suggestedPriceUpcycling?: number;
   negotiationMargin: number;
   keywords: string[];
   photoTips: string[];

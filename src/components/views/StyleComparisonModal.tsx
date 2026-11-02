@@ -82,58 +82,59 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-4xl w-full p-5 sm:p-7 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold font-mono">
+              <span className="px-3 py-1 rounded-full bg-[#F4F5F7] dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold font-mono">
                 {styleRecord.period}
               </span>
               <span className="text-xs text-slate-400 font-mono">• {styleRecord.region}</span>
             </div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1">
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1.5 tracking-tight">
               Comparativa visual: la meva peça vs. estil {styleRecord.name}
             </h3>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+            aria-label="Tancar"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab switch */}
-        <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2 text-xs font-semibold">
+        <div className="flex items-center gap-2 p-1 bg-[#F4F5F7] dark:bg-slate-800/80 rounded-2xl text-xs font-semibold w-fit">
           <button
             onClick={() => setActiveTab('comparacio')}
-            className={`px-4 py-1.5 rounded-full transition-all cursor-pointer ${
+            className={`px-4 py-2 rounded-xl transition-all cursor-pointer ${
               activeTab === 'comparacio'
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xs'
-                : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
+                : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             Comparació cara a cara
           </button>
           <button
             onClick={() => setActiveTab('galeria')}
-            className={`px-4 py-1.5 rounded-full transition-all cursor-pointer ${
+            className={`px-4 py-2 rounded-xl transition-all cursor-pointer ${
               activeTab === 'galeria'
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xs'
-                : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
+                : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             Galeria d'exemples de museu ({styleRecord.gallery.length})
           </button>
           <button
             onClick={() => setActiveTab('trets')}
-            className={`px-4 py-1.5 rounded-full transition-all cursor-pointer ${
+            className={`px-4 py-2 rounded-xl transition-all cursor-pointer ${
               activeTab === 'trets'
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xs'
-                : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
+                : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             Fitxa completa d'estil
@@ -316,7 +317,7 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
         <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold rounded-xl"
+            className="px-6 py-2.5 bg-slate-900 hover:bg-black dark:bg-white text-white dark:text-slate-900 text-xs font-bold rounded-2xl cursor-pointer transition-colors shadow-xs"
           >
             Tancar comparativa
           </button>

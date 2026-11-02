@@ -95,43 +95,6 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </nav>
 
-          {/* Language selector: Català (default), Castellano, English */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-600 border border-slate-200">
-            <button
-              onClick={() => setLanguage('ca')}
-              className={`px-2 py-1 rounded-lg transition-all ${
-                language === 'ca'
-                  ? 'bg-white text-slate-900 shadow-xs font-bold'
-                  : 'hover:text-slate-900'
-              }`}
-              title="Català (per defecte)"
-            >
-              CAT
-            </button>
-            <button
-              onClick={() => setLanguage('es')}
-              className={`px-2 py-1 rounded-lg transition-all ${
-                language === 'es'
-                  ? 'bg-white text-slate-900 shadow-xs font-bold'
-                  : 'hover:text-slate-900'
-              }`}
-              title="Castellano"
-            >
-              ESP
-            </button>
-            <button
-              onClick={() => setLanguage('en')}
-              className={`px-2 py-1 rounded-lg transition-all ${
-                language === 'en'
-                  ? 'bg-white text-slate-900 shadow-xs font-bold'
-                  : 'hover:text-slate-900'
-              }`}
-              title="English"
-            >
-              ENG
-            </button>
-          </div>
-
           {/* Action buttons */}
           <button
             onClick={onOpenSampleModal}

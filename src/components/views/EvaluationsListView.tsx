@@ -21,7 +21,8 @@ import {
   Image as ImageIcon,
   Upload,
   Link as LinkIcon,
-  Tag
+  Tag,
+  Sparkles
 } from 'lucide-react';
 import { AppraisalDossier } from '../../types/peritaje.ts';
 import { WatchlistItem } from '../../types/crm.ts';
@@ -460,6 +461,47 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
   const [conditionInput, setConditionInput] = useState('');
   const [notesInput, setNotesInput] = useState('');
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
+  const [isExtractingListing, setIsExtractingListing] = useState(false);
+
+  const extractListingData = async (targetUrl: string) => {
+    if (!targetUrl.trim() || !targetUrl.startsWith('http')) return;
+    setIsExtractingListing(true);
+    try {
+      const res = await fetch('/api/peritaje/extract-listing', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: targetUrl.trim() })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.listing) {
+          if (data.listing.source) setSourceInput(data.listing.source);
+          if (data.listing.title && (!titleInput || titleInput.startsWith('Moble publicat'))) {
+            setTitleInput(data.listing.title);
+          }
+          if (data.listing.imageUrl) {
+            setImageUrlInput(data.listing.imageUrl);
+          }
+          if (data.listing.price && (priceInput === '' || priceInput === 0)) {
+            setPriceInput(data.listing.price);
+          }
+          if (data.listing.description && !notesInput) {
+            setNotesInput(data.listing.description);
+          }
+          if (data.listing.location && !locationInput) {
+            setLocationInput(data.listing.location);
+          }
+          if (data.listing.sellerName && !sellerInput) {
+            setSellerInput(data.listing.sellerName);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('Error extracting listing data:', err);
+    } finally {
+      setIsExtractingListing(false);
+    }
+  };
 
   const handleUrlChange = (val: string) => {
     setUrlInput(val);
@@ -468,6 +510,9 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
       setSourceInput(source);
       if (!titleInput && suggestedTitle) {
         setTitleInput(suggestedTitle);
+      }
+      if (val.trim().startsWith('http')) {
+        extractListingData(val.trim());
       }
     }
   };
@@ -499,7 +544,7 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
       title: titleInput.trim(),
       source: sourceInput.trim() || detectedSource,
       url: urlInput.trim(),
-      imageUrl: imageUrlInput.trim() || 'https://images.unsplash.com/photo-1538688525198-9b88f6f53126?auto=format&fit=crop&w=800&q=80',
+      imageUrl: imageUrlInput.trim() || '',
       initialPrice: numPrice,
       currentPrice: numPrice,
       firstDetectedDate: nowStr,
@@ -1162,20 +1207,42 @@ export const EvaluationsListView: React.FC<EvaluationsListViewProps> = ({
               <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto text-xs">
                 {/* 1. URL */}
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
-                    Enllaç web de l'anunci (URL) *
-                  </label>
-                  <div className="relative">
-                    <LinkIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="url"
-                      required
-                      value={urlInput}
-                      onChange={(e) => handleUrlChange(e.target.value)}
-                      placeholder="https://es.wallapop.com/item/... o todocoleccion.net/..."
-                      className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900/10"
-                    />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                      Enllaç web de l'anunci (URL) *
+                    </label>
+                    {isExtractingListing && (
+                      <span className="text-[11px] text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1.5 animate-pulse">
+                        <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+                        <span>Extraient foto i dades de l'anunci...</span>
+                      </span>
+                    )}
                   </div>
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <LinkIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="url"
+                        required
+                        value={urlInput}
+                        onChange={(e) => handleUrlChange(e.target.value)}
+                        placeholder="https://es.wallapop.com/item/... o todocoleccion.net/..."
+                        className="w-full pl-9 pr-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!urlInput.trim() || isExtractingListing}
+                      onClick={() => extractListingData(urlInput.trim())}
+                      className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-black dark:bg-white dark:text-slate-900 text-white text-xs font-bold disabled:opacity-40 transition-colors cursor-pointer shrink-0 flex items-center gap-1.5"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-amber-400 dark:text-amber-600" />
+                      <span>Extreure dades</span>
+                    </button>
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-1">
+                    Extreu automàticament la foto real publicada, el preu, títol i descripció de l'anunci
+                  </p>
                 </div>
 
                 {/* 2. Origen detectat & Preu */}

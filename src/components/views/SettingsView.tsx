@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Settings,
   User,
@@ -16,7 +16,8 @@ import {
   Mail,
   Phone,
   MapPin,
-  Sparkles
+  Sparkles,
+  Armchair
 } from 'lucide-react';
 import { PlatformSettings, WorkshopProfile, DesignThemeConfig } from '../../types/crm.ts';
 import { Language } from '../../i18n/translations.ts';
@@ -25,16 +26,12 @@ interface SettingsViewProps {
   settings: PlatformSettings;
   onSaveSettings: (settings: PlatformSettings) => void;
   onResetData: () => void;
-  language: Language;
-  onLanguageChange: (lang: Language) => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
   onSaveSettings,
-  onResetData,
-  language,
-  onLanguageChange
+  onResetData
 }) => {
   const [localSettings, setLocalSettings] = useState<PlatformSettings>({
     ...settings,
@@ -55,34 +52,56 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   });
 
+  useEffect(() => {
+    setLocalSettings(settings);
+  }, [settings]);
+
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   const handleProfileChange = (field: keyof WorkshopProfile, value: any) => {
-    setLocalSettings((prev) => ({
-      ...prev,
-      profile: {
+    setLocalSettings((prev) => {
+      const updatedProfile = {
         ...(prev.profile as WorkshopProfile),
         [field]: value
-      }
-    }));
+      };
+      return {
+        ...prev,
+        profile: updatedProfile
+      };
+    });
   };
 
   const handleThemeChange = (field: keyof DesignThemeConfig, value: any) => {
-    const updatedTheme = {
+    const updatedTheme: DesignThemeConfig = {
       ...(localSettings.themeConfig as DesignThemeConfig),
       [field]: value
     };
-    const isDark = value === 'dark' || (value === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    setLocalSettings((prev) => ({
-      ...prev,
-      darkMode: field === 'colorMode' ? (value === 'dark') : prev.darkMode,
+    const isDark = field === 'colorMode'
+      ? (value === 'dark' || (value === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches))
+      : localSettings.darkMode;
+
+    const updated: PlatformSettings = {
+      ...localSettings,
+      darkMode: isDark,
       themeConfig: updatedTheme
-    }));
+    };
+
+    setLocalSettings(updated);
+    document.documentElement.classList.toggle('dark', isDark);
+    if (field === 'accentColor') {
+      document.documentElement.setAttribute('data-accent', value);
+    }
+    onSaveSettings(updated);
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     onSaveSettings(localSettings);
+    if (localSettings.darkMode !== undefined) {
+      document.documentElement.classList.toggle('dark', !!localSettings.darkMode);
+    }
+    const accent = localSettings.themeConfig?.accentColor || 'amber';
+    document.documentElement.setAttribute('data-accent', accent);
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 2500);
   };
@@ -377,56 +396,75 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       onClick={() => handleThemeChange('accentColor', p.id)}
                       className={`p-2.5 rounded-xl border text-left transition-all flex items-center gap-2.5 cursor-pointer ${
                         themeConfig.accentColor === p.id
-                          ? 'border-slate-900 dark:border-white bg-slate-100/80 dark:bg-slate-800 font-bold text-slate-900 dark:text-white'
+                          ? 'border-slate-900 dark:border-white bg-slate-100/90 dark:bg-slate-800 font-bold text-slate-900 dark:text-white shadow-2xs ring-2 ring-slate-900/10 dark:ring-white/10'
                           : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50'
                       }`}
                     >
-                      <div className={`w-3.5 h-3.5 rounded-full ${p.bg} shrink-0`} />
+                      <div className={`w-3.5 h-3.5 rounded-full ${p.bg} shrink-0 ring-2 ring-white dark:ring-slate-900`} />
                       <span className="text-[11px] truncate">{p.name}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
-              {/* Idioma */}
+              {/* Previsualització en viu de la paleta i taller abans de desar */}
+              <div className="p-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Previsualització en directe abans de desar
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-accent-subtle text-accent-themed border border-accent-themed">
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent-primary animate-pulse" />
+                    <span>Paleta {themeConfig.accentColor} activa</span>
+                  </span>
+                </div>
+
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 shadow-xs space-y-2.5 transition-colors">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-xl bg-accent-primary text-white flex items-center justify-center font-bold text-xs shadow-2xs shrink-0 transition-colors">
+                        <Armchair className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <strong className="text-xs font-bold text-slate-900 dark:text-white block truncate">
+                          {profile.workshopName || 'Nom del Taller'}
+                        </strong>
+                        <span className="text-[10px] text-slate-400 block truncate">
+                          {profile.specialty || 'Restauració de mobiliari'}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-xs font-mono font-bold text-accent-primary shrink-0">
+                      {profile.defaultHourlyRateEur} €/h
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+                    <button
+                      type="button"
+                      className="px-3 py-1.5 rounded-xl bg-accent-primary hover:bg-accent-hover text-white font-bold text-[11px] shadow-xs flex items-center gap-1.5 transition-colors"
+                    >
+                      <Sparkles className="w-3 h-3 text-white" />
+                      <span>Botó d'acció</span>
+                    </button>
+                    <span className="px-2.5 py-1 rounded-xl text-[10px] font-semibold bg-accent-subtle text-accent-themed border border-accent-themed">
+                      Etiqueta destacada
+                    </span>
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-400 leading-tight">
+                  En clicar qualsevol paleta, s'aplica a l'instant tant a aquesta targeta de mostra com a la capçalera, icones i botons de tota la plataforma.
+                </p>
+              </div>
+
+              {/* Idioma fixat en Català */}
               <div>
-                <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-2">
+                <label className="text-slate-600 dark:text-slate-300 font-semibold block mb-1.5">
                   Idioma de la interfície
                 </label>
-                <div className="flex rounded-xl border border-slate-200 dark:border-slate-700 p-1 bg-slate-50 dark:bg-slate-800">
-                  <button
-                    type="button"
-                    onClick={() => onLanguageChange('ca')}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                      language === 'ca'
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
-                        : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                    }`}
-                  >
-                    Català
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onLanguageChange('es')}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                      language === 'es'
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
-                        : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                    }`}
-                  >
-                    Español
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onLanguageChange('en')}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                      language === 'en'
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
-                        : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                    }`}
-                  >
-                    English
-                  </button>
+                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 ring-4 ring-emerald-500/20" />
+                  <span>Català (Plataforma configurada exclusivament en català)</span>
                 </div>
               </div>
             </div>

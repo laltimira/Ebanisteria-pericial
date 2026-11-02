@@ -58,6 +58,7 @@ import {
   getCRMContacts,
   saveCRMContact,
   updateContactStage,
+  deleteCRMContact,
   getListings,
   saveListing,
   getSources,
@@ -73,13 +74,16 @@ import { AlertCircle, RefreshCw, MessageSquare, ArrowLeft, Printer, Trash2, X, W
 export default function App() {
   // Català by default as explicitly requested!
   const [language, setLanguage] = useState<Language>('ca');
-  const [darkMode, setDarkMode] = useState<boolean>(false);
   const [currentPath, setCurrentPath] = useState<NavigationPath>('dashboard');
 
   const t = TRANSLATIONS[language];
 
   // Global Platform Data from Storage
-  const [settings, setSettingsState] = useState<PlatformSettings>(getSettings());
+  const [settings, setSettingsState] = useState<PlatformSettings>(() => getSettings());
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    const s = getSettings();
+    return !!(s.darkMode || s.themeConfig?.colorMode === 'dark');
+  });
   const [evaluations, setEvaluationsState] = useState<AppraisalDossier[]>(getEvaluations());
   const [inventory, setInventoryState] = useState<InventoryItem[]>(getInventory());
   const [radarOpportunities, setRadarState] = useState<RadarOpportunity[]>(getRadarOpportunities());
@@ -113,7 +117,7 @@ export default function App() {
   const [externalChatQuery, setExternalChatQuery] = useState<string | null>(null);
   const [isSampleModalOpen, setIsSampleModalOpen] = useState(false);
 
-  // Sync settings and dark mode
+  // Sync settings, dark mode and palette
   useEffect(() => {
     if (darkMode) {
       document.documentElement.classList.add('dark');
@@ -121,6 +125,41 @@ export default function App() {
       document.documentElement.classList.remove('dark');
     }
   }, [darkMode]);
+
+  useEffect(() => {
+    const accent = settings.themeConfig?.accentColor || 'amber';
+    document.documentElement.setAttribute('data-accent', accent);
+  }, [settings.themeConfig?.accentColor]);
+
+  // Sincronització dinàmica del títol de la pestanya amb el nom del taller de la configuració i l'estat actual
+  useEffect(() => {
+    const workshop = settings.profile?.workshopName?.trim() || 'Reviu Mobles';
+    if (currentPath === 'avaluacions_fitxa' && currentDossier) {
+      const pieceName =
+        currentDossier.identificacion?.nombre ||
+        currentDossier.identificacion?.tipologia ||
+        'Fitxa del moble';
+      document.title = `${pieceName} | ${workshop}`;
+    } else if (currentPath === 'avaluacions_historic') {
+      document.title = `Tots els mobles | ${workshop}`;
+    } else if (currentPath === 'avaluacions_nova') {
+      document.title = `Nova Avaluació | ${workshop}`;
+    } else if (currentPath === 'configuracio') {
+      document.title = `Configuració | ${workshop}`;
+    } else if (currentPath.startsWith('inventari_')) {
+      document.title = `Inventari | ${workshop}`;
+    } else if (currentPath.startsWith('restauracio_')) {
+      document.title = `Projectes de Taller | ${workshop}`;
+    } else if (currentPath.startsWith('venda_')) {
+      document.title = `Vendes i Anuncis | ${workshop}`;
+    } else if (currentPath.startsWith('radar_')) {
+      document.title = `Radar d'Oportunitats | ${workshop}`;
+    } else if (currentPath.startsWith('crm_')) {
+      document.title = `Clients i Contactes | ${workshop}`;
+    } else {
+      document.title = `${workshop} · Gestió i Peritatge de Mobles`;
+    }
+  }, [settings.profile?.workshopName, currentPath, currentDossier]);
 
   // Quan s'accedeix a la fitxa des de qualsevol llistat o navegació, carregar a dalt de tot
   useEffect(() => {
@@ -135,6 +174,7 @@ export default function App() {
   const handleSaveEvaluation = (dossier: AppraisalDossier) => {
     saveEvaluation(dossier);
     setEvaluationsState(getEvaluations());
+    setCurrentDossier(dossier);
   };
 
   const handleDeleteEvaluation = (id: string) => {
@@ -167,6 +207,11 @@ export default function App() {
 
   const handleSaveContact = (contact: CRMContact) => {
     saveCRMContact(contact);
+    setContactsState(getCRMContacts());
+  };
+
+  const handleDeleteContact = (contactId: string) => {
+    deleteCRMContact(contactId);
     setContactsState(getCRMContacts());
   };
 
@@ -208,6 +253,12 @@ export default function App() {
   const handleSaveSettings = (newSettings: PlatformSettings) => {
     saveSettings(newSettings);
     setSettingsState(newSettings);
+    if (newSettings.darkMode !== undefined) {
+      setDarkMode(newSettings.darkMode);
+      document.documentElement.classList.toggle('dark', newSettings.darkMode);
+    }
+    const accent = newSettings.themeConfig?.accentColor || 'amber';
+    document.documentElement.setAttribute('data-accent', accent);
   };
 
   const handleDiscardRadarOpportunity = (op: RadarOpportunity) => {
@@ -395,7 +446,16 @@ export default function App() {
         data.dossier.identificacion.tipologia = furnitureType;
       }
 
-      const generatedIntervention = buildDefaultTechnicalIntervention(data.dossier);
+      data.dossier.clientMetadata = {
+        purchasePrice: Number(purchasePrice) || 0,
+        perceivedCondition,
+        foundLocation,
+        notes: userNotes,
+        mediaList,
+        language
+      };
+
+      const generatedIntervention = buildDefaultTechnicalIntervention(data.dossier, furnitureType);
       if (furnitureType) {
         generatedIntervention.furnitureType = furnitureType;
       }
@@ -421,14 +481,7 @@ export default function App() {
           selectedOption: 'recollida',
           estimatedCostEur: 0
         },
-        clientMetadata: {
-          purchasePrice: Number(purchasePrice) || 0,
-          perceivedCondition,
-          foundLocation,
-          notes: userNotes,
-          mediaList,
-          language
-        }
+        clientMetadata: data.dossier.clientMetadata
       };
 
       setCurrentDossier(newDossier);
@@ -507,6 +560,9 @@ export default function App() {
       inventoryCount={inventory.length}
       evaluationSource={evaluationSource}
       activeEvaluationLabel={currentDossier?.identificacion?.nombre || currentDossier?.expedienteNumero}
+      workshopName={settings.profile?.workshopName}
+      workshopSpecialty={settings.profile?.specialty}
+      accentColor={settings.themeConfig?.accentColor}
     >
       <Suspense fallback={<div role="status" className="p-6 text-sm text-slate-500">Carregant secció…</div>}>
       {/* 1. DASHBOARD */}
@@ -521,6 +577,9 @@ export default function App() {
           onEvaluateOpportunity={handleEvaluateOpportunity}
           onToggleWatchlist={handleToggleWatchlist}
           language={language}
+          workshopName={settings.profile?.workshopName}
+          contactName={settings.profile?.contactName}
+          accentColor={settings.themeConfig?.accentColor}
         />
       )}
 
@@ -714,19 +773,26 @@ export default function App() {
 
       {/* 5. INVENTARI */}
       {(currentPath === 'inventari_totes' ||
+        currentPath === 'inventari_valoracio' ||
         currentPath === 'inventari_comprades' ||
         currentPath === 'inventari_restauracio' ||
         currentPath === 'inventari_venda' ||
         currentPath === 'inventari_venudes') && (
         <InventoryView
           inventory={inventory}
+          evaluations={evaluations}
+          watchlist={watchlist}
+          onSelectEvaluation={handleSelectEvaluation}
+          onEvaluateWatchlistItem={handleEvaluateWatchlistItem}
           onSaveItem={handleSaveInventoryItem}
           onDeleteItem={handleDeleteInventoryItem}
           onNavigateToRestoration={(item) => setCurrentPath('restauracio_plans')}
           onNavigateToListing={(item) => setCurrentPath('venda_generador')}
           language={language}
           initialFilter={
-            currentPath === 'inventari_comprades'
+            currentPath === 'inventari_valoracio'
+              ? 'en_valoracio'
+              : currentPath === 'inventari_comprades'
               ? 'comprat'
               : currentPath === 'inventari_restauracio'
               ? 'en_restauracio'
@@ -792,6 +858,7 @@ export default function App() {
         <CRMView
           contacts={crmContacts}
           onSaveContact={handleSaveContact}
+          onDeleteContact={handleDeleteContact}
           onUpdateStage={handleUpdateContactStage}
           language={language}
           initialSubTab={
@@ -833,8 +900,6 @@ export default function App() {
           settings={settings}
           onSaveSettings={handleSaveSettings}
           onResetData={handleResetData}
-          language={language}
-          onLanguageChange={setLanguage}
         />
       )}
 
@@ -895,18 +960,21 @@ export default function App() {
         </button>
       )}
 
-      {/* Floating Chat Window (Overlay without displacing page blocks, closable while preserving state) */}
-      {showChatPanel && (
-        <div className="fixed bottom-6 right-6 z-50 w-96 max-w-[calc(100vw-2rem)] h-[580px] max-h-[85vh] rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 animate-in fade-in slide-in-from-bottom-4 duration-200 flex flex-col">
-          <ChatPerito
-            language={language}
-            currentDossier={currentDossier}
-            externalQuery={externalChatQuery}
-            onClearExternalQuery={() => setExternalChatQuery(null)}
-            onClose={() => setShowChatPanel(false)}
-          />
-        </div>
-      )}
+      {/* Floating Chat Window (Overlay without displacing page blocks, kept mounted to preserve conversation on minimize) */}
+      <div
+        className={`fixed bottom-6 right-6 z-50 w-96 max-w-[calc(100vw-2rem)] h-[580px] max-h-[85vh] rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col ${
+          showChatPanel ? 'flex animate-in fade-in slide-in-from-bottom-4 duration-200' : 'hidden'
+        }`}
+      >
+        <ChatPerito
+          language={language}
+          currentDossier={currentDossier}
+          externalQuery={externalChatQuery}
+          onClearExternalQuery={() => setExternalChatQuery(null)}
+          onClose={() => setShowChatPanel(false)}
+          onMinimize={() => setShowChatPanel(false)}
+        />
+      </div>
 
       {/* MODAL DE CONFIRMACIÓ PER ELIMINAR LA PEÇA DES DE LA FITXA */}
       {dossierToDeleteInFitxa && (

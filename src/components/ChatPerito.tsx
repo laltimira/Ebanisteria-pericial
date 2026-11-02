@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Camera, User, Bot, Sparkles, X } from 'lucide-react';
+import { Send, Camera, User, Bot, Sparkles, X, Minus, RotateCcw } from 'lucide-react';
 import { ChatMessage, AppraisalDossier, MediaFile } from '../types/peritaje.ts';
 import { Language, TRANSLATIONS } from '../i18n/translations.ts';
 import { optimizeImageForAnalysis } from '../utils/imageOptimizer.ts';
@@ -10,6 +10,7 @@ interface ChatPeritoProps {
   externalQuery?: string | null;
   onClearExternalQuery?: () => void;
   onClose?: () => void;
+  onMinimize?: () => void;
 }
 
 export const ChatPerito: React.FC<ChatPeritoProps> = ({
@@ -17,34 +18,75 @@ export const ChatPerito: React.FC<ChatPeritoProps> = ({
   currentDossier,
   externalQuery,
   onClearExternalQuery,
-  onClose
+  onClose,
+  onMinimize
 }) => {
   const t = TRANSLATIONS[language];
 
   const getWelcomeMessage = () => {
     if (language === 'ca') {
       return currentDossier
-        ? `Hola! He carregat les dades de "${currentDossier.identificacion.nombre}". Pregunta'm el que vulguis: si el preu de compra és negociable, com solucionar carcoma o netejar la fusta sense restar-li valor.`
+        ? `Hola! He carregat les dades de "${currentDossier.identificacion.nombre}". Pregunta'm el que vulguis: viabilitat econòmica, hores de taller, marge calculat, com tractar la persiana/carcoma o consells de venda.`
         : 'Hola! Sóc el teu assessor en compra i restauració de mobles antics. Tens fotos d\'alguna peça que estiguis pensant comprar o restaurar?';
     } else if (language === 'es') {
       return currentDossier
-        ? `¡Hola! He cargado los datos de "${currentDossier.identificacion.nombre}". Pregúntame lo que quieras: si el precio de compra es negociable, cómo tratar la carcoma o cómo limpiar la madera sin devaluarla.`
+        ? `¡Hola! He cargado los datos de "${currentDossier.identificacion.nombre}". Pregúntame lo que quieras: viabilidad económica, horas de taller, margen calculado, cómo tratar la carcoma o consejos de venta.`
         : '¡Hola! Soy tu asesor en compra y restauración de muebles antiguos. ¿Tienes dudas sobre alguna pieza que estés pensando adquirir?';
     } else {
       return currentDossier
-        ? `Hello! I have loaded the appraisal for "${currentDossier.identificacion.nombre}". Ask me anything about purchase viability, woodworm treatment or proper waxing.`
+        ? `Hello! I have loaded the appraisal for "${currentDossier.identificacion.nombre}". Ask me anything about purchase viability, workshop hours, calculated margin or proper waxing.`
         : 'Hello! I am your antique furniture and restoration investment advisor. Ask me anything!';
     }
   };
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      sender: 'perito',
-      text: getWelcomeMessage(),
-      timestamp: 'Ara'
-    }
-  ]);
+  const storageKey = `ebanista_chat_v6_${currentDossier?.id || currentDossier?.expedienteNumero || 'global'}`;
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (_) {}
+    return [
+      {
+        id: 'welcome',
+        sender: 'perito',
+        text: getWelcomeMessage(),
+        timestamp: 'Ara'
+      }
+    ];
+  });
+
+  // Persist conversation across minimizes / reopens
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(messages));
+    } catch (_) {}
+  }, [messages, storageKey]);
+
+  // When dossier changes, reload corresponding dossier chat history if present
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setMessages(parsed);
+          return;
+        }
+      }
+    } catch (_) {}
+    setMessages([
+      {
+        id: `welcome-${Date.now()}`,
+        sender: 'perito',
+        text: getWelcomeMessage(),
+        timestamp: 'Ara'
+      }
+    ]);
+  }, [currentDossier?.id, currentDossier?.expedienteNumero]);
 
   const [input, setInput] = useState('');
   const [pendingImages, setPendingImages] = useState<MediaFile[]>([]);
@@ -62,6 +104,21 @@ export const ChatPerito: React.FC<ChatPeritoProps> = ({
       onClearExternalQuery?.();
     }
   }, [externalQuery, onClearExternalQuery]);
+
+  const handleResetChat = () => {
+    const welcome = [
+      {
+        id: `welcome-${Date.now()}`,
+        sender: 'perito' as const,
+        text: getWelcomeMessage(),
+        timestamp: 'Ara'
+      }
+    ];
+    setMessages(welcome);
+    try {
+      localStorage.removeItem(storageKey);
+    } catch (_) {}
+  };
 
   const handleImageSelect = async (files: FileList | null) => {
     if (!files) return;
@@ -96,11 +153,55 @@ export const ChatPerito: React.FC<ChatPeritoProps> = ({
       attachedImages: [...pendingImages]
     };
 
-    setMessages((prev) => [...prev, userMsg]);
+    const newMessagesList = [...messages, userMsg];
+    setMessages(newMessagesList);
     setInput('');
     const currentImages = [...pendingImages];
     setPendingImages([]);
     setIsTyping(true);
+
+    // Compute live viability figures from current dossier
+    let viabilityContext: any = undefined;
+    if (currentDossier) {
+      const ti = currentDossier.technicalIntervention;
+      const inv = currentDossier.analisisInversion;
+      const purchaseCost = Number(currentDossier.clientMetadata?.purchasePrice) || Number(inv?.costesRestauracionEstimados) || 65;
+      const hoursDedicated = typeof (currentDossier as any).actualHoursWorked === 'number' && (currentDossier as any).actualHoursWorked > 0
+        ? (currentDossier as any).actualHoursWorked
+        : (ti?.diagnosis?.totalEstimatedHours || 8.5);
+      const hourlyRate = 32;
+      const laborCost = Math.round(hoursDedicated * hourlyRate);
+      const plannedMat = currentDossier.plannedExpenses?.reduce((s: number, e: any) => s + Number(e.amount || 0), 0) || (ti?.diagnosis?.totalEstimatedCost || 45);
+      const realMat = currentDossier.realExpenses?.reduce((s: number, e: any) => s + Number(e.amount || 0), 0) || 0;
+      const materialsCost = realMat > 0 ? realMat : plannedMat;
+      const shippingExpense = currentDossier.shippingCalculation?.selectedOption === 'comarcal' ? 35 : (currentDossier.shippingCalculation?.selectedOption === 'nacional_palet' ? 110 : 0);
+      const shippingPaidByBuyer = true;
+      const totalCostOfProject = purchaseCost + laborCost + materialsCost + (shippingPaidByBuyer ? 0 : shippingExpense);
+      const rawBase = inv?.precioVentaRealista || currentDossier.valoracionEconomica?.valorEstimadoAnticuario || 450;
+      const suggestedPriceConservation = currentDossier.advertisingKit?.suggestedPriceConservation || rawBase;
+      const suggestedPriceUpcycling = currentDossier.advertisingKit?.suggestedPriceUpcycling || Math.round(rawBase * 1.20);
+      const isUpcycling = ti?.approach === 'upcycling';
+      const suggestedSalePrice = isUpcycling ? suggestedPriceUpcycling : suggestedPriceConservation;
+      const netMarginEur = suggestedSalePrice - totalCostOfProject;
+      const roiPercent = totalCostOfProject > 0 ? Math.round((netMarginEur / totalCostOfProject) * 100) : 0;
+
+      viabilityContext = {
+        purchaseCost,
+        hourlyRate,
+        hoursDedicated,
+        laborCost,
+        materialsCost,
+        shippingExpense,
+        shippingPaidByBuyer,
+        totalCostOfProject,
+        suggestedSalePrice,
+        suggestedPriceConservation,
+        suggestedPriceUpcycling,
+        netMarginEur,
+        roiPercent,
+        approach: ti?.approach || 'conservation'
+      };
+    }
 
     try {
       const res = await fetch('/api/peritaje/chat', {
@@ -108,7 +209,12 @@ export const ChatPerito: React.FC<ChatPeritoProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: query,
+          chatHistory: newMessagesList.slice(-10).map((m) => ({
+            role: m.sender === 'user' ? 'user' : 'model',
+            text: m.text
+          })),
           currentDossier: currentDossier || null,
+          viabilityContext,
           newImages: currentImages.map((img) => ({
             data: img.data,
             mimeType: img.mimeType,
@@ -165,7 +271,7 @@ export const ChatPerito: React.FC<ChatPeritoProps> = ({
   const quickQuestions = QUICK_QUESTIONS_MAP[language] || QUICK_QUESTIONS_MAP.ca;
 
   return (
-    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col h-full overflow-hidden shadow-xs">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col h-full overflow-hidden shadow-xs font-sans">
       {/* Chat Header */}
       <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/40">
         <div className="flex items-center gap-2.5">
@@ -183,15 +289,36 @@ export const ChatPerito: React.FC<ChatPeritoProps> = ({
           </div>
         </div>
 
-        {onClose && (
+        <div className="flex items-center gap-1">
           <button
-            onClick={onClose}
+            type="button"
+            onClick={handleResetChat}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-            title="Tancar xat"
+            title="Reiniciar conversa"
           >
-            <X className="w-4 h-4" />
+            <RotateCcw className="w-3.5 h-3.5" />
           </button>
-        )}
+          {onMinimize && (
+            <button
+              type="button"
+              onClick={onMinimize}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              title="Minimitzar xat"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              title="Tancar xat"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Message List */}

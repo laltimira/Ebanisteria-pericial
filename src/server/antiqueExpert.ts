@@ -20,6 +20,7 @@ export interface AppraisalRequest {
   perceivedCondition?: string;
   foundLocation?: string;
   language?: 'ca' | 'es' | 'en';
+  furnitureType?: string;
 }
 
 /**
@@ -183,15 +184,19 @@ OBJECTIU: Oferir una guia clara del moble (què és, estil, època, materials i 
 ${langDirectives[lang]}
 
 DADES FACILITADES PER L'USUARI:
+- Tipologia de moble o objecte: ${reqData.furnitureType ? reqData.furnitureType : 'No especificada per endavant (dedueix-la amb precisió de les fotos)'}
 - Preu de compra o adquisició: ${purchasePrice > 0 ? `${purchasePrice} EUR` : 'No indicat (calcula un preu raonable d\'adquisició)'}
 - Estat percebut: ${condition}
 - On s'ha trobat: ${location}
 - Notes i idees de l'usuari: ${reqData.userNotes || 'Cap'}
 
-CRITERIS ESPECÍFICS SEGONS EL TIPUS DE PEÇA:
-- Si és un PARAIGÜER antic (de ferro fos, llautó o fusta): avalua la presència de safata recollidora d'aigua (sovint de zenc o ferro fos), estat del metall (òxid superficial fàcil de netejar vs fissures a la fosa) i consells de protecció amb cera o vernís de metalls.
-- Si és un MOBLE de fusta: identifica el tipus de fusta (roure, pi, noguera, faig, caoba), tipus d'acoblaments (cues d'oreneta, clavilles), fusta massissa vs xapa, presència de corc i millor acabat recomanat.
-- Si és un MIRALL o altre OBJECTE DE DECORACIÓ: avalua si el vidre té pètina o és al mercuri, si el marc és daurat al pa d'or o necessita retocs amb cera daurada o pintura.
+CRITERIS ESPECÍFICS I COHERÈNCIA LÒGICA ESTRICTA DE LES PECES SEGONS LA TIPOLOGIA:
+MOLT IMPORTANT: Les parts constructives identificades han de correspondre EXACTAMENT i EXCLUSIVAMENT a la tipologia del moble analitzat:
+- Si és un APARADOR, BUFET o CÒMODA: té tapa o sobre, portes, calaixos, baldes o lleixes interiors, estructura/costats, peanya o potes, tiradors i panys. MAI incloguis peces d'una cadira (com "respatller", "seient de reixeta", "braços de butaca" o "canyís")!
+- Si és un TAMBORET, BANQUETA o ESCAMBELL: té seient o tauler massís superior, potes i travessers o reforços estructurals. MAI incloguis calaixos, frontals de calaixos, portes ni panys!
+- Si és una TAULA AUXILIAR, TAULA DE CENTRE o VETLLADOR: té tauler superior, potes, travessers i acabat. MAI incloguis desmuntatges complexos de panys ni peces que no posseeix!
+- Si és una CADIRA o BUTACA: té bastidor del seient, potes, respatller i travessers. MAI incloguis calaixos ni panys!
+- Si és un PARAIGÜER o OBJECTE DECORATIU: avalua la presència de safata recollidora d'aigua (zenc/ferro fos), metall, motllures o lluna de mirall segons correspongui.
 - Si la persona vol FER UPCYCLING O PERSONALITZACIÓ (chalk paint, decapat rústic, tiradors nous): anima-la i proposa idees de disseny contemporani i colors que combinin bé, advertint quan convingui respectar una fusta noble excepcional.
 
 1. RESUM I VALORACIÓ:
@@ -207,6 +212,14 @@ CRITERIS ESPECÍFICS SEGONS EL TIPUS DE PEÇA:
    - Passos clars i assequibles per a un taller domèstic o particular, indicant què NO s'ha de fer mai (no usar amoladores, no aplicar productes químics agressius en fustes delicades).
 5. REFERÈNCIES DE PREU I MODELS SIMILARS:
    - 3 referències documentades de mobles o objectes similars amb preus orientatius de mercat.
+6. IDENTIFICACIÓ I DESGLÒS DE LES PECES I PARTS CONSTRUCTIVES DEL MOBLE:
+   - Analitza minuciosament cadascuna de les fotografies aportades per identificar les peces i elements reals del moble (sobre/tapa, potes, calaixos, portes, bastidor/estructura, ferratges, motllures, acabat segons la tipologia real).
+   - Per a cada peça:
+     * Associa els índexs de les fotos (photoIndices, nombres 1, 2, 3...) on apareix aquesta peça o els seus detalls.
+     * Categoritza-la correctament ('estructura', 'sobre', 'calaixos', 'portes', 'potes', 'ferratges', 'acabat', 'altres').
+     * Avalua el seu estat ('impeccable', 'wear', 'damaged', 'critical', 'missing').
+     * Identifica els desperfectes reals visibles a les fotos (esquerdes, desgast de vernís, forats de corc, folgances, etc.).
+     * Estima les hores de taller i cost recomanats.
 `;
 
   parts.push({ text: userTextPrompt });
@@ -412,6 +425,37 @@ CRITERIS ESPECÍFICS SEGONS EL TIPUS DE PEÇA:
           },
           resumenEjecutivo: {
             type: Type.STRING
+          },
+          partesConstructivas: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                name: { type: Type.STRING },
+                category: { type: Type.STRING },
+                condition: { type: Type.STRING },
+                defects: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      title: { type: Type.STRING },
+                      severity: { type: Type.STRING },
+                      notes: { type: Type.STRING }
+                    },
+                    required: ['title', 'severity']
+                  }
+                },
+                interventionNeeded: { type: Type.STRING },
+                estimatedHours: { type: Type.NUMBER },
+                estimatedCost: { type: Type.NUMBER },
+                photoIndices: {
+                  type: Type.ARRAY,
+                  items: { type: Type.INTEGER }
+                }
+              },
+              required: ['name', 'category', 'condition', 'defects', 'interventionNeeded', 'estimatedHours', 'estimatedCost']
+            }
           }
         },
         required: [
@@ -517,35 +561,84 @@ export async function chatWithAppraiser(params: {
   message: string;
   chatHistory: Array<{ role: 'user' | 'model'; text: string }>;
   currentDossier?: any;
+  viabilityContext?: {
+    purchaseCost?: number;
+    hourlyRate?: number;
+    hoursDedicated?: number;
+    laborCost?: number;
+    materialsCost?: number;
+    shippingExpense?: number;
+    shippingPaidByBuyer?: boolean;
+    totalCostOfProject?: number;
+    suggestedSalePrice?: number;
+    suggestedPriceConservation?: number;
+    suggestedPriceUpcycling?: number;
+    netMarginEur?: number;
+    roiPercent?: number;
+    approach?: 'conservation' | 'upcycling';
+    actualHoursWorked?: number | '';
+  };
   newImages?: MediaPart[];
   language?: 'ca' | 'es' | 'en';
 }) {
-  const parts: any[] = [];
   const lang = params.language || 'ca';
+  const vc = params.viabilityContext || {};
+  const d = params.currentDossier;
 
   let contextBrief = '';
-  if (params.currentDossier) {
+  if (d) {
+    const ti = d.technicalIntervention;
+    const inv = d.analisisInversion;
+    const purchase = vc.purchaseCost ?? (inv?.precioCompraEstimado || d.clientMetadata?.purchasePrice || 0);
+    const hourlyRate = vc.hourlyRate ?? 32;
+    const hours = vc.hoursDedicated ?? (ti?.diagnosis?.totalEstimatedHours || d.actualHoursWorked || 8.5);
+    const laborCost = vc.laborCost ?? Math.round(hours * hourlyRate);
+    const matCost = vc.materialsCost ?? (ti?.diagnosis?.totalEstimatedCost || 45);
+    const shipping = vc.shippingExpense ?? 0;
+    const shippingText = vc.shippingPaidByBuyer !== false ? '0 € (a càrrec del comprador)' : `${shipping} € (assumit pel taller)`;
+    const totalCost = vc.totalCostOfProject ?? (purchase + laborCost + matCost + (vc.shippingPaidByBuyer !== false ? 0 : shipping));
+    const priceCons = vc.suggestedPriceConservation ?? (d.advertisingKit?.suggestedPriceConservation || inv?.precioVentaRealista || d.valoracionEconomica?.valorEstimadoAnticuario || 450);
+    const priceUp = vc.suggestedPriceUpcycling ?? (d.advertisingKit?.suggestedPriceUpcycling || Math.round(priceCons * 1.20));
+    const sale = vc.suggestedSalePrice ?? (vc.approach === 'upcycling' || ti?.approach === 'upcycling' ? priceUp : priceCons);
+    const margin = vc.netMarginEur ?? (sale - totalCost);
+    const roi = vc.roiPercent ?? (totalCost > 0 ? Math.round((margin / totalCost) * 100) : 0);
+    const approach = vc.approach === 'upcycling' || ti?.approach === 'upcycling'
+      ? 'Upcycling Artesanal Creatiu (Demanda de tendència per a particulars)'
+      : 'Conservació Fidedigna / Restauració Tradicional (Preservació patrimonial i pàtina original)';
+
     contextBrief = `
-EXPEDIENT DE LA PEÇA:
-- Nom: ${params.currentDossier.identificacion?.nombre || 'Peça en estudi'}
-- Tipologia: ${params.currentDossier.identificacion?.tipologia || ''}
-- Estil: ${params.currentDossier.identificacion?.estilo || ''} (${params.currentDossier.identificacion?.periodoEstimado || ''})
-- Veredicte d'inversió: ${params.currentDossier.analisisInversion?.tituloVeredicto || ''} (Marge: ${params.currentDossier.analisisInversion?.margenNetoEstimado || 0} €)
-- Preu de venda estimat: ${params.currentDossier.analisisInversion?.precioVentaRealista || params.currentDossier.valoracionEconomica?.valorEstimadoAnticuario || 0} €
-- Punts cecs: ${params.currentDossier.puntosCiegosYRequerimientos?.map((p: any) => p.zonaOElemento).join(', ') || 'Cap'}
+EXPEDIENT TÈCNIC I ECONÒMIC OFICIAL DE LA PEÇA (FONT ÚNICA DE VERITAT VÀLIDA I VINCULANT):
+- Expedient: ${d.expedienteNumero || d.id || 'S/N'}
+- Nom de la peça: ${d.identificacion?.nombre || 'Peça en estudi'}
+- Tipologia: ${d.identificacion?.tipologia || 'Moble'}
+- Estil / Època: ${d.identificacion?.estilo || ''} (${d.identificacion?.periodoEstimado || ''})
+- Enfocament actiu: ${approach}
+- Preu de compra inicial: ${purchase} €
+- Hores totals d'intervenció (OFICIAL): ${hours} hores (${laborCost} € de mà d'obra a raó de ${hourlyRate} €/h de taller)
+- Cost de materials / productes de taller (OFICIAL): ${matCost} €
+- Enviament / Logística: ${shippingText}
+- Cost directe total del projecte (OFICIAL): ${totalCost} €
+- ELS 2 PREUS SUGGERITS DE VENDA DE LA PEÇA:
+  1. Preu suggerit per a Conservació Històrica: ${priceCons} € (perfil col·leccionista/antiquari, respecte absolut a la pàtina centenària)
+  2. Preu suggerit per a Upcycling Contemporani: ${priceUp} € (perfil particular Wallapop/Instagram, +20% per valor de disseny de tendència i alta rotació)
+- Preu suggerit actiu seleccionat: ${sale} € (${approach})
+- Marge net del taller (OFICIAL): +${margin} € (ROI: ${roi}%)
+- Veredicte d'inversió: ${inv?.tituloVeredicto || 'Apta per a intervenció'}
+- Punts crítics / defectes: ${d.puntosCiegosYRequerimientos?.map((p: any) => p.zonaOElemento).join(', ') || 'Desgast habitual'}
 `;
   }
 
+  const userParts: any[] = [];
   if (params.newImages && params.newImages.length > 0) {
     params.newImages.forEach((img, i) => {
       const clean = img.data.includes(',') ? img.data.split(',')[1] : img.data;
-      parts.push({
+      userParts.push({
         inlineData: {
           mimeType: img.mimeType || 'image/jpeg',
           data: clean,
         }
       });
-      parts.push({ text: `[NOVA IMATGE APORTADA ${i + 1}]: ${img.label || 'Detall'}` });
+      userParts.push({ text: `[NOVA IMATGE APORTADA ${i + 1}]: ${img.label || 'Detall'}` });
     });
   }
 
@@ -556,25 +649,39 @@ EXPEDIENT DE LA PEÇA:
       ? 'Responde en castellano con tono cercano, claro, práctico y de restaurador experto.'
       : 'Respond in English with a friendly, practical expert restorer tone.';
 
-  parts.push({
+  userParts.push({
     text: `
 ${contextBrief}
 
 PREGUNTA DE L'USUARI:
 "${params.message}"
 
-INSTRUCCIÓ:
+INSTRUCCIÓ I COHERÈNCIA OBLIGATÒRIA:
 ${langInstruction}
-Aconsella de manera pràctica si val la pena la compra, com solucionar danys de restauració pas a pas (en ferro fos, fusta, llautó, ceràmica) sense gastar de més i si el preu demanat permet guanyar diners en revendre.
+REGLA D'OR I VINCULANT: L'avaluació econòmica i d'intervenció vàlida i oficial és EXCLUSIVAMENT la calculada a l'expedient citat a dalt. Si l'usuari pregunta quina és la vàlida o per què hi ha discrepàncies, confirma amb claredat que les dades vàlides són les oficials de l'expedient de la peça citades a dalt (Preu de compra, Hores de taller, Cost de mà d'obra, Materials, Enviament, Cost total, Preu de venda suggerit i Marge net) i cita sempre aquests mateixos valors exactes.
+Aconsella de manera pràctica si val la pena la compra, com solucionar danys de restauració pas a pas sense gastar de més i respectant la tipologia i les peces reals del moble.
 `
   });
 
+  // Construct full chat contents with conversation history
+  const contents: any[] = [];
+  if (params.chatHistory && params.chatHistory.length > 0) {
+    for (const msg of params.chatHistory.slice(-8)) {
+      contents.push({
+        role: msg.role === 'model' ? 'model' : 'user',
+        parts: [{ text: msg.text }]
+      });
+    }
+  }
+  contents.push({
+    role: 'user',
+    parts: userParts
+  });
+
   const response = await generateWithRetry({
-    contents: {
-      parts: parts
-    },
+    contents,
     config: {
-      systemInstruction: 'Ets un assessor pràctic i restaurador de mobles i elements decoratius antics. Respon de manera directa, entenedora i molt útil per valorar la inversió.',
+      systemInstruction: 'Ets un assessor i restaurador mestre de mobiliari antic. Respon sempre amb fidelitat absoluta a les xifres oficials de l\'expedient de la peça, de forma clara, directa i molt pràctica.',
     }
   });
 

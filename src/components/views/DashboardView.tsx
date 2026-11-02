@@ -33,13 +33,19 @@ interface DashboardViewProps {
   onEvaluateOpportunity: (op: RadarOpportunity) => void;
   onToggleWatchlist: (op: RadarOpportunity) => void;
   language: Language;
+  workshopName?: string;
+  contactName?: string;
+  accentColor?: string;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   evaluations,
   inventory,
   onNavigate,
-  onSelectEvaluation
+  onSelectEvaluation,
+  workshopName = 'Reviu Mobles',
+  contactName,
+  accentColor = 'amber'
 }) => {
   // Aggregate Workshop & Furniture KPIs
   const totalFurniture = evaluations.length;
@@ -74,27 +80,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Hero Workshop Banner - Clean Greyscale, strictly no gradients */}
+      {/* Hero Workshop Banner */}
       <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-slate-800">
         <div className="space-y-2 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-medium border border-slate-700/60">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span className="w-1.5 h-1.5 rounded-full bg-accent-primary"></span>
             <span>Taller de restauració i diagnòstic</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Panell general de Reviu Mobles
+            Panell general de {workshopName || 'Reviu Mobles'}
           </h1>
           <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-            Gestió centralitzada de peces, diagnòstics tècnics de 5 passos, hores de taller i viabilitat econòmica orientada a particulars.
+            {contactName ? `Benvingut/da ${contactName}. ` : ''}Gestió centralitzada de peces, diagnòstics tècnics de 5 passos, hores de taller i viabilitat econòmica orientada a particulars.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => onNavigate('avaluacions_nova')}
-            className="px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
+            className="px-4 py-2.5 bg-accent-primary hover:bg-accent-hover text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-2 cursor-pointer"
           >
-            <Plus className="w-4 h-4 text-slate-900" />
+            <Plus className="w-4 h-4 text-white" />
             <span>Nou moble o projecte</span>
           </button>
           <button

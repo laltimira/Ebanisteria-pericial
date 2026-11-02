@@ -29,6 +29,75 @@
   }
 }
 
+/* Multi-palette Theme Variables */
+:root, [data-accent="amber"] {
+  --color-accent-primary: #d97706; /* amber-600 */
+  --color-accent-hover: #b45309; /* amber-700 */
+  --color-accent-subtle: #fef3c7; /* amber-100 */
+  --color-accent-border: #fcd34d; /* amber-300 */
+  --color-accent-text: #92400e; /* amber-800 */
+  --color-accent-dark-bg: rgba(245, 158, 11, 0.2);
+  --color-accent-dark-text: #fde68a;
+}
+
+[data-accent="slate"] {
+  --color-accent-primary: #1e293b; /* slate-800 */
+  --color-accent-hover: #0f172a; /* slate-900 */
+  --color-accent-subtle: #f1f5f9; /* slate-100 */
+  --color-accent-border: #94a3b8; /* slate-400 */
+  --color-accent-text: #0f172a; /* slate-900 */
+  --color-accent-dark-bg: rgba(255, 255, 255, 0.15);
+  --color-accent-dark-text: #f8fafc;
+}
+
+[data-accent="emerald"] {
+  --color-accent-primary: #059669; /* emerald-600 */
+  --color-accent-hover: #047857; /* emerald-700 */
+  --color-accent-subtle: #d1fae5; /* emerald-100 */
+  --color-accent-border: #6ee7b7; /* emerald-300 */
+  --color-accent-text: #065f46; /* emerald-800 */
+  --color-accent-dark-bg: rgba(16, 185, 129, 0.2);
+  --color-accent-dark-text: #a7f3d0;
+}
+
+[data-accent="indigo"] {
+  --color-accent-primary: #4f46e5; /* indigo-600 */
+  --color-accent-hover: #4338ca; /* indigo-700 */
+  --color-accent-subtle: #e0e7ff; /* indigo-100 */
+  --color-accent-border: #a5b4fc; /* indigo-300 */
+  --color-accent-text: #3730a3; /* indigo-800 */
+  --color-accent-dark-bg: rgba(79, 70, 229, 0.2);
+  --color-accent-dark-text: #c7d2fe;
+}
+
+.bg-accent-primary {
+  background-color: var(--color-accent-primary) !important;
+}
+.bg-accent-hover:hover {
+  background-color: var(--color-accent-hover) !important;
+}
+.text-accent-primary {
+  color: var(--color-accent-primary) !important;
+}
+.text-accent-themed {
+  color: var(--color-accent-text);
+}
+.border-accent-primary {
+  border-color: var(--color-accent-primary) !important;
+}
+.border-accent-themed {
+  border-color: var(--color-accent-border) !important;
+}
+.bg-accent-subtle {
+  background-color: var(--color-accent-subtle);
+}
+.dark .text-accent-themed {
+  color: var(--color-accent-dark-text);
+}
+.dark .bg-accent-subtle {
+  background-color: var(--color-accent-dark-bg);
+}
+
 /* Minimalist Clean Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

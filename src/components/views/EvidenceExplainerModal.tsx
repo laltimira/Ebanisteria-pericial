@@ -26,17 +26,17 @@ export const EvidenceExplainerModal: React.FC<EvidenceExplainerModalProps> = ({
   const grade = score >= 85 ? 'A (Molt Alta)' : score >= 70 ? 'B (Alta)' : score >= 50 ? 'C (Modera)' : 'D (Baixa)';
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200 border-0">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200 border border-slate-200/80 dark:border-slate-800">
         
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-[#F4F5F7] dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+              <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight">
                 Per què pensem això?
               </h3>
               <p className="text-xs text-slate-400">
@@ -46,9 +46,10 @@ export const EvidenceExplainerModal: React.FC<EvidenceExplainerModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+            aria-label="Tancar"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -149,7 +150,7 @@ export const EvidenceExplainerModal: React.FC<EvidenceExplainerModalProps> = ({
         <div className="flex items-center justify-end pt-3 border-t border-slate-100 dark:border-slate-800">
           <button
             onClick={onClose}
-            className="px-5 py-2 bg-slate-900 hover:bg-black text-white text-xs font-semibold rounded-full transition-colors cursor-pointer shadow-xs"
+            className="px-6 py-2.5 bg-slate-900 hover:bg-black text-white text-xs font-bold rounded-2xl transition-colors cursor-pointer shadow-xs"
           >
             Entès i tancar
           </button>

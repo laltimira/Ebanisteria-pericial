@@ -485,6 +485,11 @@ export function updateContactStage(contactId: string, newStage: CRMContact['stag
   }
 }
 
+export function deleteCRMContact(contactId: string): void {
+  const current = getCRMContacts().filter(c => c.id !== contactId);
+  saveToStorage(STORAGE_KEYS.CRM_CONTACTS, current);
+}
+
 // ----------------- LISTINGS -----------------
 export function getListings(): MultiChannelListing[] {
   return loadFromStorage(STORAGE_KEYS.LISTINGS, INITIAL_DEMO_DATA.listings);

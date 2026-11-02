@@ -22,11 +22,16 @@ import {
   ArrowRight,
   X
 } from 'lucide-react';
-import { InventoryItem, InventoryStatus } from '../../types/crm.ts';
+import { InventoryItem, InventoryStatus, WatchlistItem } from '../../types/crm.ts';
+import { AppraisalDossier } from '../../types/peritaje.ts';
 import { Language } from '../../i18n/translations.ts';
 
 interface InventoryViewProps {
   inventory: InventoryItem[];
+  evaluations?: AppraisalDossier[];
+  watchlist?: WatchlistItem[];
+  onSelectEvaluation?: (dossier: AppraisalDossier) => void;
+  onEvaluateWatchlistItem?: (item: WatchlistItem) => void;
   onSaveItem: (item: InventoryItem) => void;
   onDeleteItem: (id: string) => void;
   onNavigateToRestoration: (item: InventoryItem) => void;
@@ -37,6 +42,10 @@ interface InventoryViewProps {
 
 export const InventoryView: React.FC<InventoryViewProps> = ({
   inventory,
+  evaluations = [],
+  watchlist = [],
+  onSelectEvaluation,
+  onEvaluateWatchlistItem,
   onSaveItem,
   onDeleteItem,
   onNavigateToRestoration,
@@ -51,6 +60,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
   const [itemToDelete, setItemToDelete] = useState<InventoryItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isNewItemModalOpen, setIsNewItemModalOpen] = useState(false);
+
+  React.useEffect(() => {
+    if (initialFilter) {
+      setStatusFilter(initialFilter);
+    }
+  }, [initialFilter]);
 
   // Form state for creating a new piece
   const [newItem, setNewItem] = useState<Partial<InventoryItem>>({
@@ -87,6 +102,33 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     return true;
   });
 
+  // Filtered active appraisals for "En valoració"
+  const filteredEvaluations = evaluations.filter((d) => {
+    if (statusFilter !== 'all' && statusFilter !== 'en_valoracio') return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const name = d.identificacion?.nombre?.toLowerCase() || '';
+      const tipo = d.identificacion?.tipologia?.toLowerCase() || '';
+      const exp = d.expedienteNumero?.toLowerCase() || '';
+      if (!name.includes(q) && !tipo.includes(q) && !exp.includes(q)) return false;
+    }
+    return true;
+  });
+
+  // Filtered watchlist furniture for "En valoració"
+  const filteredWatchlist = watchlist.filter((w) => {
+    if (statusFilter !== 'all' && statusFilter !== 'en_valoracio') return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const title = w.title?.toLowerCase() || '';
+      const source = w.source?.toLowerCase() || '';
+      if (!title.includes(q) && !source.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const totalInValoracio = evaluations.length + watchlist.length;
+
   // Calculate totals
   const totalInvested = inventory.reduce(
     (sum, i) => sum + (i.totalCost || i.acquisitionCost + (i.restorationCostActual || i.restorationCostEstimated || 0)),
@@ -100,18 +142,20 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     .filter((i) => i.status === 'venut' && i.profitActual)
     .reduce((sum, i) => sum + (i.profitActual || 0), 0);
 
-  // Kanban status columns
-  const KANBAN_COLUMNS: Array<{ status: InventoryStatus; title: string; color: string }> = [
-    { status: 'comprat', title: 'Comprat o en espera', color: 'border-slate-300 dark:border-slate-700' },
-    { status: 'en_restauracio', title: 'En restauració', color: 'border-amber-400 dark:border-amber-600' },
-    { status: 'preparat', title: 'Preparat per a venda', color: 'border-blue-400 dark:border-blue-600' },
-    { status: 'publicat', title: 'A la venda', color: 'border-emerald-400 dark:border-emerald-600' },
-    { status: 'venut', title: 'Venut', color: 'border-purple-400 dark:border-purple-600' }
+  // Kanban status columns: En valoració is column 1
+  const KANBAN_COLUMNS: Array<{ status: string; title: string; color: string }> = [
+    { status: 'en_valoracio', title: '1. En valoració', color: 'border-amber-400 dark:border-amber-600' },
+    { status: 'comprat', title: '2. Comprat / Magatzem', color: 'border-slate-300 dark:border-slate-700' },
+    { status: 'en_restauracio', title: '3. En restauració', color: 'border-blue-400 dark:border-blue-600' },
+    { status: 'preparat', title: '4. Preparat per a venda', color: 'border-indigo-400 dark:border-indigo-600' },
+    { status: 'publicat', title: '5. A la venda', color: 'border-emerald-400 dark:border-emerald-600' },
+    { status: 'venut', title: '6. Venut', color: 'border-purple-400 dark:border-purple-600' }
   ];
 
   const handleCreateNew = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newItem.name) return;
+    const cleanName = (newItem.name || '').trim();
+    if (!cleanName) return;
 
     const totalCost =
       (Number(newItem.acquisitionCost) || 0) +
@@ -121,11 +165,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     const created: InventoryItem = {
       id: `inv-${Date.now()}`,
       code: `INV-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
-      name: newItem.name || 'Peça d\'inventari',
+      name: cleanName,
       category: newItem.category || 'Moble',
       style: newItem.style || 'Antic',
       period: newItem.period || 's. XIX',
-      photos: newItem.photos || [],
+      photos: newItem.photos && newItem.photos.length > 0 ? newItem.photos : [
+        'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=600&q=80'
+      ],
       status: (newItem.status as InventoryStatus) || 'comprat',
       acquisitionCost: Number(newItem.acquisitionCost) || 0,
       restorationCostEstimated: Number(newItem.restorationCostEstimated) || 0,
@@ -134,7 +180,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
       totalCost,
       estimatedMarketValue: Number(newItem.estimatedMarketValue) || 0,
       targetSellingPrice: Number(newItem.targetSellingPrice) || 0,
-      physicalLocation: newItem.physicalLocation || 'Magatzem',
+      physicalLocation: newItem.physicalLocation || 'Taller Principal (Gràcia)',
       materialsSummary: newItem.materialsSummary || '',
       opportunityScore: 78,
       createdAt: new Date().toLocaleDateString('ca-ES'),
@@ -142,6 +188,23 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
     };
 
     onSaveItem(created);
+    setNewItem({
+      name: '',
+      category: 'Còmodes',
+      style: 'Carles IV / Neoclàssic',
+      period: 'Finals s. XVIII',
+      acquisitionCost: 150,
+      restorationCostEstimated: 60,
+      shippingCost: 30,
+      estimatedMarketValue: 550,
+      targetSellingPrice: 480,
+      status: 'comprat',
+      physicalLocation: 'Taller Principal (Gràcia)',
+      materialsSummary: 'Fusta de noguera massissa, marqueteria fina',
+      photos: [
+        'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=600&q=80'
+      ]
+    });
     setIsNewItemModalOpen(false);
   };
 
@@ -234,12 +297,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-amber-500"
           >
-            <option value="all">Tots els estats ({inventory.length})</option>
-            <option value="comprat">Comprat o pendent</option>
-            <option value="en_restauracio">En restauració</option>
-            <option value="preparat">Preparat per a venda</option>
-            <option value="publicat">A la venda</option>
-            <option value="venut">Venut</option>
+            <option value="all">Tots els estats ({inventory.length + totalInValoracio})</option>
+            <option value="en_valoracio">En valoració ({totalInValoracio})</option>
+            <option value="comprat">Comprat o pendent ({inventory.filter(i => i.status === 'comprat').length})</option>
+            <option value="en_restauracio">En restauració ({inventory.filter(i => i.status === 'en_restauracio').length})</option>
+            <option value="preparat">Preparat per a venda ({inventory.filter(i => i.status === 'preparat').length})</option>
+            <option value="publicat">A la venda ({inventory.filter(i => i.status === 'publicat').length})</option>
+            <option value="venut">Venut ({inventory.filter(i => i.status === 'venut').length})</option>
           </select>
         </div>
 
@@ -282,8 +346,128 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
 
       {/* VIEW MODE: KANBAN BOARD */}
       {viewMode === 'kanban' ? (
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 items-start">
-          {KANBAN_COLUMNS.map((col) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-start">
+          {KANBAN_COLUMNS.filter((c) => statusFilter === 'all' || c.status === statusFilter).map((col) => {
+            if (col.status === 'en_valoracio') {
+              const totalValItems = filteredEvaluations.length + filteredWatchlist.length;
+              return (
+                <div
+                  key={col.status}
+                  className="bg-amber-50/50 dark:bg-amber-950/20 rounded-2xl p-3 border border-amber-200/80 dark:border-amber-900/50 space-y-3"
+                >
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-amber-950 dark:text-amber-200">
+                        {col.title}
+                      </span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-amber-200 dark:bg-amber-900 text-amber-900 dark:text-amber-100 font-bold">
+                        {totalValItems}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 min-h-[300px]">
+                    {/* Avaluacions existents */}
+                    {filteredEvaluations.map((dossier) => {
+                      const photo =
+                        dossier.clientMetadata?.mediaList?.[0]?.url ||
+                        (dossier as any).fotografias?.[0]?.url ||
+                        'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=600&q=80';
+                      const purchase = dossier.analisisInversion?.precioCompraIngresado || dossier.clientMetadata?.purchasePrice || 0;
+                      const sale = dossier.analisisInversion?.precioVentaRealista || dossier.valoracionEconomica?.valorEstimadoAnticuario || 0;
+                      return (
+                        <div
+                          key={dossier.id || dossier.expedienteNumero}
+                          onClick={() => onSelectEvaluation?.(dossier)}
+                          className="bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700/60 rounded-xl p-3 shadow-xs hover:border-amber-500 hover:shadow-md transition-all cursor-pointer space-y-2.5 relative group"
+                        >
+                          <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800">
+                            <img src={photo} alt="" className="w-full h-full object-cover" />
+                            <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-amber-600/90 text-white font-bold text-[9px] uppercase tracking-wider backdrop-blur-xs">
+                              Avaluació activa
+                            </span>
+                          </div>
+
+                          <div>
+                            <div className="flex items-center justify-between text-[10px] text-slate-400">
+                              <span className="font-mono text-amber-700 dark:text-amber-300 font-semibold">{dossier.expedienteNumero}</span>
+                              <span className="truncate max-w-[85px]">{dossier.identificacion?.tipologia || 'Moble'}</span>
+                            </div>
+                            <h4 className="font-bold text-xs text-slate-900 dark:text-white line-clamp-1 mt-0.5">
+                              {dossier.identificacion?.nombre || dossier.identificacion?.tipologia || 'Moble en peritatge'}
+                            </h4>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800 text-xs">
+                            <div>
+                              <span className="text-[10px] text-slate-400 block">Preu Compra</span>
+                              <strong className="font-mono text-slate-700 dark:text-slate-300">{purchase} €</strong>
+                            </div>
+                            <div className="text-right">
+                              <span className="text-[10px] text-slate-400 block">Venda previst</span>
+                              <strong className="font-mono text-emerald-600 dark:text-emerald-400">
+                                {sale} €
+                              </strong>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* Mobles del Wishlist */}
+                    {filteredWatchlist.map((wItem) => (
+                      <div
+                        key={wItem.id}
+                        onClick={() => onEvaluateWatchlistItem?.(wItem)}
+                        className="bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800/60 rounded-xl p-3 shadow-xs hover:border-purple-400 hover:shadow-md transition-all cursor-pointer space-y-2.5 relative group"
+                      >
+                        <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-800">
+                          <img
+                            src={wItem.imageUrl || 'https://images.unsplash.com/photo-1538688525198-9b88f6f53126?auto=format&fit=crop&w=600&q=80'}
+                            alt=""
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md bg-purple-600/90 text-white font-bold text-[9px] uppercase tracking-wider backdrop-blur-xs">
+                            Wishlist / Seguit
+                          </span>
+                        </div>
+
+                        <div>
+                          <div className="flex items-center justify-between text-[10px] text-slate-400">
+                            <span className="font-mono text-purple-600 dark:text-purple-400 font-semibold">{wItem.source || 'En línia'}</span>
+                            <span className="truncate max-w-[85px]">{wItem.category || 'Moble'}</span>
+                          </div>
+                          <h4 className="font-bold text-xs text-slate-900 dark:text-white line-clamp-1 mt-0.5">
+                            {wItem.title}
+                          </h4>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800 text-xs">
+                          <div>
+                            <span className="text-[10px] text-slate-400 block">Preu anunci</span>
+                            <strong className="font-mono text-slate-700 dark:text-slate-300">
+                              {wItem.currentPrice || wItem.initialPrice || 0} €
+                            </strong>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold block">
+                              Valorar moble →
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {totalValItems === 0 && (
+                      <div className="p-6 text-center text-xs text-slate-400 border border-dashed border-amber-200 dark:border-amber-800 rounded-xl">
+                        Cap moble en valoració
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+
             const itemsInCol = filtered.filter((i) => i.status === col.status);
             return (
               <div
@@ -383,6 +567,127 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {/* 1. Files d'avaluacions en valoració */}
+                {filteredEvaluations.map((dossier) => {
+                  const photo =
+                    dossier.clientMetadata?.mediaList?.[0]?.url ||
+                    (dossier as any).fotografias?.[0]?.url ||
+                    'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=600&q=80';
+                  const purchase = dossier.analisisInversion?.precioCompraIngresado || dossier.clientMetadata?.purchasePrice || 0;
+                  const sale = dossier.analisisInversion?.precioVentaRealista || dossier.valoracionEconomica?.valorEstimadoAnticuario || 0;
+                  const margin = Math.max(0, sale - purchase);
+                  return (
+                    <tr
+                      key={dossier.id || dossier.expedienteNumero}
+                      onClick={() => onSelectEvaluation?.(dossier)}
+                      className="hover:bg-amber-50/50 dark:hover:bg-amber-950/20 cursor-pointer transition-colors"
+                    >
+                      <td className="p-3.5 pl-5">
+                        <div className="flex items-center gap-3">
+                          <img src={photo} alt="" className="w-10 h-10 rounded-lg object-cover bg-slate-100" />
+                          <div>
+                            <strong className="text-slate-900 dark:text-white block">
+                              {dossier.identificacion?.nombre || dossier.identificacion?.tipologia || 'Moble en valoració'}
+                            </strong>
+                            <span className="text-[10px] text-amber-700 dark:text-amber-400 font-mono font-semibold">
+                              {dossier.expedienteNumero} • {dossier.identificacion?.tipologia || 'Moble'}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-3.5">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
+                          En valoració (Avaluació)
+                        </span>
+                      </td>
+                      <td className="p-3.5 font-mono font-semibold text-slate-800 dark:text-slate-200">
+                        {purchase} €
+                      </td>
+                      <td className="p-3.5 font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                        {sale} €
+                      </td>
+                      <td className="p-3.5 font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                        +{margin} €
+                      </td>
+                      <td className="p-3.5 text-slate-500 font-medium">
+                        Peritatge actiu
+                      </td>
+                      <td className="p-3.5 text-right pr-5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectEvaluation?.(dossier);
+                          }}
+                          className="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-semibold cursor-pointer"
+                        >
+                          Veure expedient
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+
+                {/* 2. Files de Wishlist */}
+                {filteredWatchlist.map((wItem) => {
+                  const currentPrice = wItem.currentPrice || wItem.initialPrice || 0;
+                  const estimatedVal = wItem.probableValue || Math.round(currentPrice * 1.8);
+                  return (
+                    <tr
+                      key={wItem.id}
+                      onClick={() => onEvaluateWatchlistItem?.(wItem)}
+                      className="hover:bg-purple-50/50 dark:hover:bg-purple-950/20 cursor-pointer transition-colors"
+                    >
+                      <td className="p-3.5 pl-5">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={wItem.imageUrl || 'https://images.unsplash.com/photo-1538688525198-9b88f6f53126?auto=format&fit=crop&w=600&q=80'}
+                            alt=""
+                            className="w-10 h-10 rounded-lg object-cover bg-slate-100"
+                          />
+                          <div>
+                            <strong className="text-slate-900 dark:text-white block">
+                              {wItem.title}
+                            </strong>
+                            <span className="text-[10px] text-purple-600 dark:text-purple-400 font-mono font-semibold">
+                              {wItem.source || 'En línia'} • {wItem.category || 'Moble'}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="p-3.5">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300">
+                          En valoració (Wishlist)
+                        </span>
+                      </td>
+                      <td className="p-3.5 font-mono font-semibold text-slate-800 dark:text-slate-200">
+                        {currentPrice} €
+                      </td>
+                      <td className="p-3.5 font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                        {estimatedVal} €
+                      </td>
+                      <td className="p-3.5 font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                        +{Math.max(0, estimatedVal - currentPrice)} €
+                      </td>
+                      <td className="p-3.5 text-slate-500 font-medium">
+                        Seguiment extern
+                      </td>
+                      <td className="p-3.5 text-right pr-5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEvaluateWatchlistItem?.(wItem);
+                          }}
+                          className="px-2.5 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold cursor-pointer"
+                        >
+                          Avaluar moble
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+
                 {filtered.map((item) => (
                   <tr
                     key={item.id}
@@ -539,10 +844,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 Canviar estat de la peça:
               </span>
               <div className="flex flex-wrap gap-2">
-                {KANBAN_COLUMNS.map((col) => (
+                {KANBAN_COLUMNS.filter((c) => c.status !== 'en_valoracio').map((col) => (
                   <button
                     key={col.status}
-                    onClick={() => handleUpdateStatus(selectedItem, col.status)}
+                    onClick={() => handleUpdateStatus(selectedItem, col.status as InventoryStatus)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                       selectedItem.status === col.status
                         ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xs'

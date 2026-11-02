@@ -17,7 +17,10 @@ import {
   Compass,
   Check,
   AlertCircle,
-  Layers
+  Layers,
+  Star,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { MediaFile, DetectedPieceInfo } from '../types/peritaje.ts';
 import { Language, TRANSLATIONS } from '../i18n/translations.ts';
@@ -199,6 +202,49 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
       }
       return remaining;
     });
+  };
+
+  const setMainMedia = (index: number) => {
+    if (index === 0) return;
+    setMediaList((prev) => {
+      if (index >= prev.length) return prev;
+      const list = [...prev];
+      const [item] = list.splice(index, 1);
+      return [item, ...list];
+    });
+  };
+
+  const moveMedia = (index: number, direction: 'prev' | 'next') => {
+    const targetIdx = direction === 'prev' ? index - 1 : index + 1;
+    setMediaList((prev) => {
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const list = [...prev];
+      const temp = list[index];
+      list[index] = list[targetIdx];
+      list[targetIdx] = temp;
+      return list;
+    });
+  };
+
+  const [draggedPhotoIndex, setDraggedPhotoIndex] = useState<number | null>(null);
+
+  const handleDragStart = (idx: number) => {
+    setDraggedPhotoIndex(idx);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
+  const handleDropPhoto = (idx: number) => {
+    if (draggedPhotoIndex === null || draggedPhotoIndex === idx) return;
+    setMediaList((prev) => {
+      const list = [...prev];
+      const [item] = list.splice(draggedPhotoIndex, 1);
+      list.splice(idx, 0, item);
+      return list;
+    });
+    setDraggedPhotoIndex(null);
   };
 
   const captureVideoFrame = () => {
@@ -581,41 +627,120 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
             {/* Thumbnails of loaded photos */}
             {mediaList.length > 0 && (
               <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Fotos carregades ({mediaList.length})
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        Fotos carregades ({mediaList.length})
+                      </span>
+                      <span className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
+                        (La foto #1 és la portada principal)
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Arrossega les imatges o prem les fletxes per ordenar-les al teu gust
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="text-xs text-slate-700 dark:text-slate-300 hover:text-black dark:hover:text-white hover:underline font-semibold cursor-pointer"
+                    className="text-xs text-amber-600 dark:text-amber-400 hover:underline font-bold cursor-pointer"
                   >
                     + Afegir més fotografies
                   </button>
                 </div>
 
-                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
                   {mediaList.map((item, idx) => (
                     <div
                       key={item.id}
-                      className="relative group bg-slate-100 dark:bg-slate-800 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 aspect-square shadow-2xs"
+                      draggable
+                      onDragStart={() => handleDragStart(idx)}
+                      onDragOver={handleDragOver}
+                      onDrop={() => handleDropPhoto(idx)}
+                      className={`relative group bg-slate-100 dark:bg-slate-800 rounded-2xl overflow-hidden border transition-all aspect-square shadow-2xs flex flex-col justify-between cursor-move ${
+                        idx === 0
+                          ? 'border-amber-500 ring-2 ring-amber-500/20'
+                          : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                      }`}
                     >
                       <img
                         src={item.url}
                         alt={item.name}
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/70 text-[9px] text-white font-mono">
-                        {idx === 0 ? 'Principal' : `#${idx + 1}`}
+
+                      {/* Header overlay: Principal badge or order number */}
+                      <div className="absolute top-1.5 left-1.5 flex items-center gap-1 z-10">
+                        {idx === 0 ? (
+                          <span className="px-2 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-[10px] shadow-xs flex items-center gap-1">
+                            <Star className="w-2.5 h-2.5 fill-slate-950" />
+                            <span>Principal</span>
+                          </span>
+                        ) : (
+                          <span className="px-1.5 py-0.5 rounded-md bg-black/70 text-white font-mono text-[10px]">
+                            #{idx + 1}
+                          </span>
+                        )}
                       </div>
+
+                      {/* Delete button */}
                       <button
                         type="button"
-                        onClick={() => removeMedia(item.id)}
-                        className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center text-[10px] transition-colors cursor-pointer"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeMedia(item.id);
+                        }}
+                        className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/70 hover:bg-rose-600 text-white flex items-center justify-center text-[10px] transition-colors cursor-pointer z-10"
                         title="Eliminar foto"
                       >
                         <X className="w-3 h-3" />
                       </button>
+
+                      {/* Bottom action controls for reordering and setting main */}
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-1.5 flex items-center justify-between gap-1 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity z-10">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              moveMedia(idx, 'prev');
+                            }}
+                            disabled={idx === 0}
+                            className="w-5 h-5 rounded-md bg-white/20 hover:bg-white/40 disabled:opacity-20 disabled:pointer-events-none text-white flex items-center justify-center cursor-pointer transition-colors"
+                            title="Moure a l'esquerra"
+                          >
+                            <ChevronLeft className="w-3 h-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              moveMedia(idx, 'next');
+                            }}
+                            disabled={idx === mediaList.length - 1}
+                            className="w-5 h-5 rounded-md bg-white/20 hover:bg-white/40 disabled:opacity-20 disabled:pointer-events-none text-white flex items-center justify-center cursor-pointer transition-colors"
+                            title="Moure a la dreta"
+                          >
+                            <ChevronRight className="w-3 h-3" />
+                          </button>
+                        </div>
+
+                        {idx !== 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setMainMedia(idx);
+                            }}
+                            className="px-1.5 py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[9px] flex items-center gap-0.5 cursor-pointer shadow-xs"
+                            title="Definir com a foto principal"
+                          >
+                            <Star className="w-2.5 h-2.5" />
+                            <span>Fer 1a</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
