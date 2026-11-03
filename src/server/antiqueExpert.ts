@@ -23,6 +23,18 @@ export interface AppraisalRequest {
   furnitureType?: string;
 }
 
+// In-memory cache for deterministic analysis of the same furniture piece
+const analysisCache = new Map<string, any>();
+const quickDetectCache = new Map<string, any>();
+
+function computePieceKey(images: MediaPart[], extra: string = ''): string {
+  if (!images || images.length === 0) return extra;
+  const first = images[0]?.data || '';
+  const len = first.length;
+  const sample = len > 300 ? `${first.slice(0, 120)}_${first.slice(Math.floor(len / 2), Math.floor(len / 2) + 120)}_${first.slice(-120)}` : first;
+  return `${sample}_${extra}_${images.length}`;
+}
+
 /**
  * Execute Gemini generateContent with automatic retry on 503 / 429 temporary spikes
  */
@@ -30,11 +42,19 @@ async function generateWithRetry(params: any, maxRetries = 3): Promise<any> {
   let lastError: any = null;
   const models = ['gemini-3.8-flash', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
 
+  // Enforce low temperature for expert appraisal stability
+  const mergedConfig = {
+    temperature: 0.1,
+    seed: 42,
+    ...(params.config || {})
+  };
+
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     const currentModel = models[(attempt - 1) % models.length];
     try {
       return await ai.models.generateContent({
         ...params,
+        config: mergedConfig,
         model: currentModel
       });
     } catch (err: any) {
@@ -56,6 +76,11 @@ async function generateWithRetry(params: any, maxRetries = 3): Promise<any> {
  * Fast Auto-detection of what furniture or decorative object was uploaded (chair, table, umbrella stand, mirror, etc.)
  */
 export async function quickDetectPiece(image: MediaPart, lang: 'ca' | 'es' | 'en' = 'ca') {
+  const qKey = computePieceKey([image], lang);
+  if (quickDetectCache.has(qKey)) {
+    return quickDetectCache.get(qKey);
+  }
+
   const cleanData = image.data.includes(',') ? image.data.split(',')[1] : image.data;
 
   const langInstructions = {
@@ -114,7 +139,9 @@ Respon en format JSON estricte.
 
     const text = response.text?.trim() || '{}';
     const jsonStr = extractValidJson(text);
-    return JSON.parse(jsonStr);
+    const parsed = JSON.parse(jsonStr);
+    quickDetectCache.set(qKey, parsed);
+    return parsed;
   } catch (err: any) {
     console.error('Error in quickDetectPiece:', err);
     return {
@@ -131,8 +158,25 @@ Respon en format JSON estricte.
  * Full Forensic Appraisal + Investment & Profitability Analysis for Furniture and Decorative Objects
  */
 export async function analyzeFurnitureAppraisal(reqData: AppraisalRequest) {
-  const parts: any[] = [];
   const lang = reqData.language || 'ca';
+  const cacheKey = computePieceKey(reqData.images, `${reqData.furnitureType || ''}_${lang}`);
+
+  if (analysisCache.has(cacheKey)) {
+    const cached = JSON.parse(JSON.stringify(analysisCache.get(cacheKey)));
+    const purchase = Number(reqData.purchasePrice) || 0;
+    if (purchase > 0 && cached.analisisInversion) {
+      cached.analisisInversion.precioCompraIngresado = purchase;
+      const resale = cached.analisisInversion?.precioVentaRealista || cached.valoracionEconomica?.valorEstimadoAnticuario || 500;
+      const margin = resale - purchase - (cached.analisisInversion?.costesRestauracionEstimados || 50);
+      const roi = purchase > 0 ? Math.round((margin / purchase) * 100) : 100;
+      cached.analisisInversion.margenNetoEstimado = margin;
+      cached.analisisInversion.roiPorcentaje = roi;
+      cached.opportunityScore = Math.min(98, Math.max(45, Math.round(50 + (roi > 100 ? 30 : roi * 0.3))));
+    }
+    return cached;
+  }
+
+  const parts: any[] = [];
 
   const langDirectives = {
     ca: 'Tots els textos han d\'estar redactats en CATALÀ amb to pràctic, clar, directe i comercialment útil.',
@@ -182,6 +226,9 @@ ROL: Ets l'assessor i mentor de taller de "Reviu Mobles". Ajudes persones aficio
 OBJECTIU: Oferir una guia clara del moble (què és, estil, època, materials i fusta), consells de restauració pas a pas o idees de transformació (neteja, decapat, cera, vernís, pintura a la tiza, canvi de tiradors), i càlcul econòmic realista (cost de materials, hores de taller i estalvi o benefici si es ven de segona mà).
 
 ${langDirectives[lang]}
+
+CONSISTÈNCIA PERICIAL ESTRICTA D'ESTIL I ÈPOCA:
+Per a les mateixes imatges o característiques morfològiques d'una peça, determina de manera consistent, canònica i estable el seu estil principal i la seva època exacta de fabricació segons la història de l'art i de l'ebanisteria catalana i espanyola (evita absolutament canviar l'estil o l'època entre anàlisis d'un mateix moble).
 
 DADES FACILITADES PER L'USUARI:
 - Tipologia de moble o objecte: ${reqData.furnitureType ? reqData.furnitureType : 'No especificada per endavant (dedueix-la amb precisió de les fotos)'}
@@ -536,6 +583,11 @@ MOLT IMPORTANT: Les parts constructives identificades han de correspondre EXACTA
 
   if (webGroundingSources.length > 0) {
     parsed.groundingCitations = webGroundingSources;
+  }
+
+  // Save to analysis cache for deterministic consistency
+  if (cacheKey) {
+    analysisCache.set(cacheKey, parsed);
   }
 
   return parsed;

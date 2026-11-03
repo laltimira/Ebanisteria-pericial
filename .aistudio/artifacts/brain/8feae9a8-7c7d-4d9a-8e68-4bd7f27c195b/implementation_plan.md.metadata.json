@@ -1,6 +1,6 @@
 {
-  "summary":  "Pla d'implementació completat:\n1. Fotografies del resultat i comparador interactiu «Abans/Després» afegits a la secció d'anunci i venda.\n2. Correcció i explicació detallada de la lògica de càlcul de mètriques d'intervenció (recalcul dinàmic d'hores i cost segons les fases actives de conservació vs upcycling).\n3. Alta de mobles preferits per URL amb reconeixement de domini/origen, captura de metadades completes i targeta resum del moble amb opció d'avaluar al taller.",
-  "updatedAt":  "2026-10-25T07:44:48.165417148Z",
-  "requestFeedback":  true,
-  "userFacing":  true
+  "summary": "Pla d'implementació completat amb la resolució dels 4 punts crítics: determinisme d'estil i època, inclusió de reparacions estructurals a les pautes i viabilitat d'upcycling, i lògica transparent dinàmica adaptada a cada peça.",
+  "updatedAt": "2026-11-03T08:11:20.301606702Z",
+  "requestFeedback": true,
+  "userFacing": true
 }

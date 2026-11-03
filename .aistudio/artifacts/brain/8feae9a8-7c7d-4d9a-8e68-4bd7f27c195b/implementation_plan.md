@@ -1,28 +1,26 @@
-# Pla d'implementació: Millores d'Intervenció, Abans/Després i Mobles Preferits per URL
+# Pla d'implementació: Determinisme d'Estil, Reparacions Estructurals a l'Upcycling i Lògica Transparent Dinàmica
 
 ## Estat d'implementació: COMPLETAT
 
-### 1. Fotografies del resultat i comparador «Abans/Després» (Secció Anunci i Venda)
-- [x] Afegit camp persistent `restorationAfterPhotos` al tipus `AppraisalDossier`.
-- [x] Integrat component de càrrega de fotografies de la peça acabada amb optimització automàtica del fitxer (`optimizeImageForAnalysis`) a la pestanya 5 (`publicitat_venda`).
-- [x] Creat comparador visual interactiu:
-  - **Mode costat a costat (Split)**: contrast immediat de l'estat inicial vs. acabat final de taller.
-  - **Mode lliscat interactiu (Slider)**: comparativa dinàmica horitzontal amb tirador de lliscament de 0% a 100%.
+### 1. Determinisme d'estil i època per al mateix moble
+- [x] Afegida memòria cau d'anàlisi pericial (`analysisCache` i `quickDetectCache`) basada en hash visual del fitxer i nom de la peça a `src/server/antiqueExpert.ts`.
+- [x] Fixada la temperatura de la crida a `temperature: 0.1` i llavor (`seed: 42`) per a estabilitat forense.
+- [x] Directiva de coherència pericial: el mateix moble manté de forma estricta el seu estil històric, època datada i fusta principal en reanalitzar-lo.
 
-### 2. Lògica de càlcul de les mètriques d'intervenció
-- [x] Corregit el bug on les hores es mantenien estàtiques: anteriorment `diagnosis.totalEstimatedHours` estava fixat en crear les parts i no s'actualitzava en canviar d'enfocament.
-- [x] Ara a `handleSwitchApproach`, en alternar entre *Conservació històrica* i *Upcycling contemporani*, les hores i els costos es recalculen sumant les fases actives del protocol escollit:
-  $$\text{Hores totals} = \sum_{\text{fase} \in \text{fasesActives}} \text{fase.estimatedHours}$$
-  $$\text{Cost previst materials} = \sum_{\text{fase} \in \text{fasesActives}} \text{fase.estimatedCost}$$
-  $$\text{Mà d'obra} = \text{Hores totals} \times \text{Preu hora taller (€/h)}$$
-- [x] Afegit bloc explicatiu transparent a la pestanya 3 amb el desglossament de fases de conservació vs upcycling.
+### 2. Reparacions estructurals obligatòries a les pautes d'Upcycling
+- [x] Actualitzades totes les pautes d'upcycling (`isDesk`, `isSideboard`, `isChair`, `isChest`, taules i generals) a `src/utils/technicalAssessmentGenerator.ts`:
+  - **Fase 1 sempre dedicada a**: *Sanejament, Desmuntatge i Consolidació Estructural Prèvia* (reencolat d'unions de caixa i metxa, serjants Bessey, alineament de xassís, calçat de guies de calaix i biocida antixilòfags Corpol).
+  - Les fases cosmètiques (decapat, imprimació bloquejadora, pintura mineral de tendència i oli-cera al sobre) passen a les fases posteriors.
+- [x] Les opcions de tendència (`trend-japandi`, `trend-dark-chic`, `trend-botanical`) inclouen aquesta Fase 1 de taller detallada pas a pas amb eines, temps i procediments reversibles.
 
-### 3. Alta de mobles preferits per URL (Watchlist)
-- [x] Afegit el botó `+ Afegir moble per URL` a la capçalera de mobles preferits.
-- [x] Creat modal `AddFurnitureUrlModal` amb:
-  - Reconeixement automàtic de plataforma/origen a partir del domini (Wallapop, Todocolección, eBay, Milanuncios, Etsy, etc.).
-  - Extracció del títol suggerit a partir de l'slug de la URL.
-  - Camp de preu en euros (€).
-  - Fotografia per URL o per fitxer local (amb compressió automàtica).
-  - Captura de metadades addicionals: categoria, estil, època estimada, ubicació, venedor, estat i notes personals.
-- [x] Dissenyada la **Targeta resum del moble** a la graella de preferits amb fotografia, insígnia d'origen, insígnia de preu, dades d'ubicació/venedor, botó d'enllaç original i botó `Avaluar al taller` que obre directament el peritatge.
+### 3. Viabilitat econòmica i despeses coherentment vinculades
+- [x] `generateCoherentPlannedExpenses`: cada llistat de despeses d'upcycling inclou tant els materials de reparació estructural (`Cola de fuster estructural d'alta resistència, massilla noble i falques` i `Biocida Corpol`) com els materials d'acabat de disseny (`Pintura mineral a la tisa / esmalt profund`, `Imprimació bloquejadora`, `Oli-cera Osmo`, `Tiradors contemporanis`, `Abrasius` i `Folrat interior`).
+- [x] La viabilitat econòmica suma automàticament les hores de taller i els costos de materials de les fases estructurals dins de l'enfocament d'upcycling.
+
+### 4. Lògica transparent del preu de venda adaptada a cada projecte
+- [x] Substituït el bloc estàtic de l'escriptori roll-top a `src/components/AppraisalView.tsx` (pestanya 4):
+  - Títol dinàmic amb la tipologia i estil del moble analitzat (`sanitizeFurnitureTitle`).
+  - Targeta d'adquisició amb el preu real i estat de la fusta avaluada.
+  - Targeta de mà d'obra de taller desglossada en reparació estructural i acabat de disseny per a les hores i tarifa reals.
+  - Targeta de despeses amb els materials concrets del projecte.
+  - Justificació de mercat dinàmica: comparativa amb botigues d'antiquaris de Barcelona/Girona per a la mateixa tipologia, comparativa amb moble modern d'aglomerat industrial i percepció de valor per al comprador particular a Wallapop o Instagram.

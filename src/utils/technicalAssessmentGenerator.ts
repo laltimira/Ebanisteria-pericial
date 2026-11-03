@@ -5,7 +5,8 @@ import {
   InterventionPhase,
   AdvertisingKit,
   AppraisalDossier,
-  UpcyclingTrendOption
+  UpcyclingTrendOption,
+  PlannedExpense
 } from '../types/peritaje.ts';
 
 export interface FurnitureTypeDefinition {
@@ -375,12 +376,36 @@ export function generateUpcyclingTrendOptions(
       trendPopularity: 'Tendència líder 2025/2026 (+35% visites a xarxes)',
       targetAudience: 'Comprador jove d\'apartament urbà que busca calidesa orgànica i serenor',
       hardwareRecommendation: 'Tiradors integrats de fusta nua o perfils minimalistes de metall mat',
-      description: `Combina la textura massissa i natural de la fusta de ${mainWood} polida a gra fi amb esmalt mineral càlid en blanc lli trencat. Sobre protegit contra taques d'aigua i cafè mantenint el tacte sedós i no plàstic.`,
-      estimatedHours: isDesk ? 7.5 : isSideboard ? 6.5 : 4.0,
-      estimatedCost: 32,
+      description: `Inclou tant les reparacions estructurals indispensables (reencolat d'encaixos, calaixos i bastidor) com l'acabat contemporani: textura massissa de fusta de ${mainWood} nua al sobre i pintura mineral en blanc lli.`,
+      estimatedHours: isDesk ? 9.5 : isSideboard ? 8.5 : 6.0,
+      estimatedCost: 52,
       phases: [
         {
           phaseNumber: 1,
+          phaseName: 'Sanejament i Reparació Estructural Prèvia (Estabilitat bàsica de taller)',
+          estimatedHours: isDesk ? 2.5 : isSideboard ? 2.5 : 1.5,
+          estimatedCost: 20,
+          steps: [
+            {
+              id: 'u-jap-0a',
+              title: 'Reencolat d\'encaixos folgats, bastidor i potes amb serjants',
+              detailedProcedure: 'Infiltració de cola estructural de fusta en caixes i metxes amb joc o fissures. Subjecció amb serjants Bessey intercalant falques de suro durant 8 hores per assegurar un xassís 100% rígid i segur.',
+              tools: 'Serjants de fusteria, falques de suro, broqueta d\'aplicació',
+              productsRecommended: ['Cola blanca D3 resistent a la humitat o cola animal tècnica'],
+              estimatedMinutes: 60
+            },
+            {
+              id: 'u-jap-0b',
+              title: 'Ajust mecànic de guies, fons de calaix o portes i desinsectació preventiva',
+              detailedProcedure: 'Ajust i ribotat suau de guies de calaix o marcs que s\'encallen, fixació de fons solts i tractament preventiu antixilòfags a les zones de base i interiors.',
+              tools: 'Ribot petit d\'ajust, tornavís, pinzell de cerres dures',
+              productsRecommended: ['Biocida Corpol antixilòfags', 'Parafina sòlida per a guies'],
+              estimatedMinutes: 60
+            }
+          ]
+        },
+        {
+          phaseNumber: 2,
           phaseName: 'Decapat i escatat selectiu a fusta nua (Raw Wood Focus)',
           estimatedHours: isDesk ? 2.5 : 2.0,
           estimatedCost: 15,
@@ -404,7 +429,7 @@ export function generateUpcyclingTrendOptions(
           ]
         },
         {
-          phaseNumber: 2,
+          phaseNumber: 3,
           phaseName: 'Esmaltat mineral neutre en Blanc Lli o Guix Càlid',
           estimatedHours: isDesk ? 3.0 : 2.5,
           estimatedCost: 17,
@@ -431,12 +456,36 @@ export function generateUpcyclingTrendOptions(
       trendPopularity: 'Molt alta demanda en decoració boutique i despatxos (+20% preu mitjà)',
       targetAudience: 'Professionals del disseny, estudis creatius i amants del contrast sofisticat',
       hardwareRecommendation: 'Tiradors i bocaclaus originals polits a "brushed brass" daurat mat',
-      description: `Esmaltat sofisticat en to carbó mineral profund que ressalta les motllures i formes del moble. El contrast amb els ferratges daurats i l'interior dels calaixos en fusta natural crea una peça icònica d'alta gamma.`,
-      estimatedHours: isDesk ? 8.5 : isSideboard ? 7.0 : 4.5,
-      estimatedCost: 38,
+      description: `Reparació estructural integral prèvia combinada amb esmaltat sofisticat en to carbó mineral profund. El contrast amb ferratges daurats i l'interior en fusta natural crea una peça icònica d'alta gamma.`,
+      estimatedHours: isDesk ? 10.0 : isSideboard ? 9.0 : 6.5,
+      estimatedCost: 58,
       phases: [
         {
           phaseNumber: 1,
+          phaseName: 'Sanejament i Reparació Estructural Prèvia (Consolidació de bastidor)',
+          estimatedHours: isDesk ? 2.5 : isSideboard ? 2.5 : 1.5,
+          estimatedCost: 20,
+          steps: [
+            {
+              id: 'u-dark-0a',
+              title: 'Alineació i reencolat de potes, sòcol i assemblatges folgats',
+              detailedProcedure: 'Reparació d\'esquerdes estructurals, encolat de travessers amb serjants paral·lels i enrasament de superfícies de suport.',
+              tools: 'Serjants, falques, cola de fuster D3 d\'alta tracció',
+              productsRecommended: ['Cola estructural Titebond / Cua de conill tècnica'],
+              estimatedMinutes: 60
+            },
+            {
+              id: 'u-dark-0b',
+              title: 'Ajust de calaixos/portes i massillat de fissures profundes',
+              detailedProcedure: 'Reintegració volumètrica de clivelles amb massilla de fusta tintada en fosc i comprovació de lliscament suau.',
+              tools: 'Espàtula japonesa, paper de vidre 150',
+              productsRecommended: ['Massilla de fusta sintètica bicomponent to noguera fosca'],
+              estimatedMinutes: 60
+            }
+          ]
+        },
+        {
+          phaseNumber: 2,
           phaseName: 'Preparació de superfície i aplicació de to carbó mineral',
           estimatedHours: isDesk ? 3.0 : 2.5,
           estimatedCost: 18,
@@ -452,7 +501,7 @@ export function generateUpcyclingTrendOptions(
           ]
         },
         {
-          phaseNumber: 2,
+          phaseNumber: 3,
           phaseName: 'Poliment daurat de ferratges i contrast interior',
           estimatedHours: isDesk ? 2.5 : 2.0,
           estimatedCost: 20,
@@ -479,12 +528,28 @@ export function generateUpcyclingTrendOptions(
       trendPopularity: 'Creixement ràpid (+30% cerques a Pinterest i Wallapop)',
       targetAudience: 'Famílies i amants de la decoració càlida mediterrània, rústica o boho-chic',
       hardwareRecommendation: 'Poms de ceràmica artesana o tiradors de cuir natural cru',
-      description: `El to verd sàlvia aporta serenor i llum natural, combinant perfectament amb la veta de fusta autèntica i interiors folrats amb tela de lli o paper botànic. Una peça fresca, acollidora i molt fàcil d'integrar.`,
-      estimatedHours: isDesk ? 8.0 : isSideboard ? 6.5 : 4.0,
-      estimatedCost: 35,
+      description: `Consolidació estructural del moble acompanyada d'un acabat verd sàlvia lluminós, interiors folrats en lli rentat i detalls orgànics molt càlids per a la llar.`,
+      estimatedHours: isDesk ? 9.0 : isSideboard ? 8.0 : 5.5,
+      estimatedCost: 50,
       phases: [
         {
           phaseNumber: 1,
+          phaseName: 'Sanejament i Reparació Estructural Prèvia (Seguretat de taller)',
+          estimatedHours: isDesk ? 2.5 : isSideboard ? 2.0 : 1.5,
+          estimatedCost: 18,
+          steps: [
+            {
+              id: 'u-bot-0a',
+              title: 'Revisió d\'estabilitat i reencolat d\'assemblatges',
+              detailedProcedure: 'Encolat de bastidor, potes i reforços per eliminar qualsevol balanceig. Desinsectació preventiva d\'interiors.',
+              tools: 'Serjants, pinzell de cua, màscara',
+              productsRecommended: ['Cola blanca D3', 'Biocida antixilòfags Corpol'],
+              estimatedMinutes: 60
+            }
+          ]
+        },
+        {
+          phaseNumber: 2,
           phaseName: 'Esmaltat mineral orgànic en Verd Sàlvia / Eucaliptus',
           estimatedHours: isDesk ? 3.0 : 2.5,
           estimatedCost: 18,
@@ -500,7 +565,7 @@ export function generateUpcyclingTrendOptions(
           ]
         },
         {
-          phaseNumber: 2,
+          phaseNumber: 3,
           phaseName: 'Detalls interiors amb tela de lli o cannage i cera aromàtica',
           estimatedHours: isDesk ? 2.5 : 2.0,
           estimatedCost: 17,
@@ -727,16 +792,35 @@ export function generateComprehensiveGuidelines(
   const isSideboard = fTypeLower.includes('aparador') || fTypeLower.includes('bufet') || fTypeLower.includes('buffet') || fTypeLower.includes('trinx');
 
   // Protocol Upcycling Creatiu & Valor Afegit Comercial (personalitzat per tipologia)
+  // CRÍTIC: Totes les opcions d'upcycling inclouen SEMPRE Fase 1 de reparació i consolidació estructural prèvia
   let upcyclingPhases: InterventionPhase[] = [];
 
   if (isDesk) {
     upcyclingPhases = [
       {
         phaseNumber: 1,
-        phaseName: 'Desmuntatge acurat de la persiana (Tambour), guies corbes i preparació',
-        estimatedHours: 2.5,
-        estimatedCost: 28,
+        phaseName: 'Sanejament, Desmuntatge i Consolidació Estructural Prèvia',
+        estimatedHours: 3.5,
+        estimatedCost: 36,
         steps: [
+          {
+            id: 'u-desk-struct-1',
+            title: 'Consolidació de caixes, metxes i bastidor estructural',
+            detailedProcedure:
+              'Infiltració de cola estructural de fuster d\'alta tracció a les unions folgades del bastidor i cossos de calaixos. Premsat amb serjants paral·lels Bessey per garantir un xassís rígid, anivellat i lliure de vibracions abans de qualsevol intervenció estètica.',
+            tools: 'Serjants paral·lels Bessey, falques de fusta tova, xeringa d\'infiltració de cua',
+            productsRecommended: ['Cola estructural Titebond II / Cua de fuster d\'alta resistència', 'Falques d\'anivellament'],
+            estimatedMinutes: 60
+          },
+          {
+            id: 'u-desk-struct-2',
+            title: 'Tractament preventiu antixilòfags i neteja d\'interiors de calaixeres',
+            detailedProcedure:
+              'Aspirat a fons de serradís i pols de les ranures interiors. Infiltració preventiva de biocida Corpol a totes les zones no vistes de fusta massissa i embolcallat de seguretat.',
+            tools: 'Aspirador amb broquet estret, xeringa dosificadora',
+            productsRecommended: ['Biocida preventiu Corpol / Xylamon'],
+            estimatedMinutes: 45
+          },
           {
             id: 'u-desk-1',
             title: 'Extracció protegida de la persiana corbada de llistons articulats',
@@ -754,7 +838,15 @@ export function generateComprehensiveGuidelines(
             tools: 'Espàtula de fusta calibrada, broquetes de fusta, drap de microfibra',
             productsRecommended: ['Parafina sòlida pura de fusteria', 'Sabó sec de Marsella'],
             estimatedMinutes: 45
-          },
+          }
+        ]
+      },
+      {
+        phaseNumber: 2,
+        phaseName: 'Aïllament, imprimació bloquejadora i esmaltat contemporani mineral',
+        estimatedHours: 3.0,
+        estimatedCost: 35,
+        steps: [
           {
             id: 'u-desk-3',
             title: 'Aïllament del sobre de treball i reserva de fusta noble',
@@ -762,16 +854,8 @@ export function generateComprehensiveGuidelines(
               'Encintar amb cinta Washi d\'alta definició el sobre lliscant de treball i la persiana tambour de fusta massissa que es mantindran en fusta natural nua.',
             tools: 'Cinta d\'emmascarar Washi tape, cutter de precisió',
             productsRecommended: ['Washi tape d\'alta precisió per a vores nítides'],
-            estimatedMinutes: 45
-          }
-        ]
-      },
-      {
-        phaseNumber: 2,
-        phaseName: 'Esmaltat contemporani mineral del xassís i calaixeres inferiors',
-        estimatedHours: 3.0,
-        estimatedCost: 35,
-        steps: [
+            estimatedMinutes: 30
+          },
           {
             id: 'u-desk-4',
             title: 'Imprimació bloquejadora de tanins sobre el cos exterior',
@@ -820,7 +904,7 @@ export function generateComprehensiveGuidelines(
       },
       {
         phaseNumber: 4,
-        phaseName: 'Modernització de l\'interior: feltre, ferratges i muntatge final',
+        phaseName: 'Modernització de l\'interior: feltre, ferratges i ajust mecànic final',
         estimatedHours: 1.5,
         estimatedCost: 22,
         steps: [
@@ -849,9 +933,9 @@ export function generateComprehensiveGuidelines(
     upcyclingPhases = [
       {
         phaseNumber: 1,
-        phaseName: 'Desmuntatge de tapisseria vella i reforç estructural',
-        estimatedHours: 1.5,
-        estimatedCost: 15,
+        phaseName: 'Sanejament, Desmuntatge i Consolidació Estructural del Bastidor',
+        estimatedHours: 2.0,
+        estimatedCost: 18,
         steps: [
           {
             id: 'u-chair-1',
@@ -866,10 +950,19 @@ export function generateComprehensiveGuidelines(
             id: 'u-chair-2',
             title: 'Reencolat d\'encaixos de caixa i metxa amb serjants',
             detailedProcedure:
-              'Infiltrar cua calenta a les unions folgades del seient i fixar amb serjants paral·lels Bessey per garantir una estabilitat estructural perfecta.',
+              'Infiltrar cua estructural a les unions folgades del seient i potes, fixant amb serjants paral·lels Bessey per garantir una estabilitat estructural perfecta sense oscil·lacions.',
             tools: 'Serjants paral·lels, falques de suro',
-            productsRecommended: ['Cua de conill o cua de peix d\'alta tracció'],
+            productsRecommended: ['Cua d\'alta tracció per a unions de fusta'],
             estimatedMinutes: 45
+          },
+          {
+            id: 'u-chair-struct-3',
+            title: 'Tractament antixilòfags preventiu i segellat de porus a les potes',
+            detailedProcedure:
+              'Infiltració de biocida preventiu Corpol a la base de les potes i segellat de ranures amb massilla de fusta noble per assegurar durabilitat de per vida.',
+            tools: 'Xeringa dosificadora, espàtula petita',
+            productsRecommended: ['Biocida Corpol', 'Massilla de fusta'],
+            estimatedMinutes: 30
           }
         ]
       },
@@ -921,17 +1014,52 @@ export function generateComprehensiveGuidelines(
     upcyclingPhases = [
       {
         phaseNumber: 1,
-        phaseName: 'Desmuntatge de portes, calaixos i decapat selectiu',
+        phaseName: 'Sanejament i Reparació Estructural Prèvia del Bastidor',
+        estimatedHours: 2.5,
+        estimatedCost: 30,
+        steps: [
+          {
+            id: 'u-buf-struct-1',
+            title: 'Reencolat i reforç d\'unions de caixa i metxa del cos i potes',
+            detailedProcedure:
+              'Desmuntar portes i calaixos. Infiltrar cola estructural a les unions del bastidor principal, reforçant l\'assemblatge amb serjants paral·lels per garantir que l\'aparador quedi totalment rígid i anivellat.',
+            tools: 'Serjants paral·lels Bessey, falques de protecció de fusta tova',
+            productsRecommended: ['Cola estructural de fuster d\'alta adherència', 'Massilla per a fusta'],
+            estimatedMinutes: 60
+          },
+          {
+            id: 'u-buf-struct-2',
+            title: 'Reparació i calçat de guies de calaix i galeries de fusta',
+            detailedProcedure:
+              'Revisar les guies de fusta dels calaixos. Encolar llistons de fusta noble per suplir el desgast històric, parafinar les zones de fregament i assegurar un lliscament suau sense cabeceig.',
+            tools: 'Enformador, rasqueta, paper de vidre 150',
+            productsRecommended: ['Llistons de fusta dura per a empelts', 'Parafina sòlida'],
+            estimatedMinutes: 45
+          },
+          {
+            id: 'u-buf-struct-3',
+            title: 'Tractament preventiu antixilòfags i neteja interna',
+            detailedProcedure:
+              'Aspirat profund del fons i racons. Aplicació de biocida preventiu a totes les zones estructurals no envernissades.',
+            tools: 'Aspirador de taller, pinzell pla per a biocida',
+            productsRecommended: ['Biocida Corpol Anticarcomas'],
+            estimatedMinutes: 45
+          }
+        ]
+      },
+      {
+        phaseNumber: 2,
+        phaseName: 'Decapat selectiu i preparació de superfícies per a contrast',
         estimatedHours: 2.0,
-        estimatedCost: 24,
+        estimatedCost: 22,
         steps: [
           {
             id: 'u-buf-1',
-            title: 'Desmuntatge de calaixos, portes i ferratges d\'època',
+            title: 'Desmuntatge de ferratges i reserva del sobre de fusta noble',
             detailedProcedure:
-              'Desmuntar portes, calaixos i bisagres. Reservar el sobre de fusta noble per a tractament de fusta nua encintant amb Washi tape.',
-            tools: 'Tornavís d\'ebenista, safates d\'emmagatzematge',
-            productsRecommended: ['Washi tape d\'alta precisió'],
+              'Desmuntar tiradors i frontisses. Reservar el sobre de fusta noble per a tractament de fusta nua encintant amb cinta Washi tape d\'alta precisió.',
+            tools: 'Tornavís d\'ebenista, safates d\'emmagatzematge, cinta Washi',
+            productsRecommended: ['Washi tape de precisió'],
             estimatedMinutes: 45
           },
           {
@@ -946,7 +1074,7 @@ export function generateComprehensiveGuidelines(
         ]
       },
       {
-        phaseNumber: 2,
+        phaseNumber: 3,
         phaseName: 'Disseny bicolor contemporani (Cos esmaltat i sobre en fusta massissa)',
         estimatedHours: 2.5,
         estimatedCost: 32,
@@ -972,7 +1100,7 @@ export function generateComprehensiveGuidelines(
         ]
       },
       {
-        phaseNumber: 3,
+        phaseNumber: 4,
         phaseName: 'Modernització de ferratges i estilisme de venda',
         estimatedHours: 1.0,
         estimatedCost: 20,
@@ -993,10 +1121,19 @@ export function generateComprehensiveGuidelines(
     upcyclingPhases = [
       {
         phaseNumber: 1,
-        phaseName: 'Neteja, desinsectació i adaptació com a taula de centre funcional',
-        estimatedHours: 1.5,
-        estimatedCost: 20,
+        phaseName: 'Sanejament Estructural, Consolidació de Juntes i Adaptació Funcional',
+        estimatedHours: 2.2,
+        estimatedCost: 28,
         steps: [
+          {
+            id: 'u-chest-struct-1',
+            title: 'Reencolat de juntes d\'inglet, fons i potes del bagul',
+            detailedProcedure:
+              'Reforçar les unions cantoneres del bagul amb cua d\'alta resistència i serjants de cinta. Fixar i consolidar el tauler de fons per assegurar que pugui suportar càrrega sense cedir.',
+            tools: 'Serjants de cinta per a marcs, falques de cantonera',
+            productsRecommended: ['Cola estructural Titebond II', 'Massilla per a fusta'],
+            estimatedMinutes: 45
+          },
           {
             id: 'u-chest-1',
             title: 'Sanejament intern i desinsectació preventiva',
@@ -1010,7 +1147,7 @@ export function generateComprehensiveGuidelines(
             id: 'u-chest-2',
             title: 'Instal·lació de pistó hidràulic de fre de tancament segur',
             detailedProcedure:
-              'Instal·lar un compàs de gas hidràulic que impedeixi que la tapa massissa caigui bruscament en obrir-la, fent-la segura per a llars amb nens com a taula de centre.',
+              'Instal·lar un compàs de gas hidràulic que impedeixi que la tapa massissa caigui bruscament en obrir-la, fent-la segura per a llars com a taula de centre.',
             tools: 'Tornavís, punxó de marcar, regle',
             productsRecommended: ['Pistó hidràulic de seguretat de fre suau (Soft-Close)'],
             estimatedMinutes: 45
@@ -1049,6 +1186,32 @@ export function generateComprehensiveGuidelines(
     upcyclingPhases = [
       {
         phaseNumber: 1,
+        phaseName: 'Sanejament i Reparació Estructural Prèvia (Consolidació de bastidor i potes)',
+        estimatedHours: isSmallPiece ? 1.0 : 1.75,
+        estimatedCost: isSmallPiece ? 14 : 22,
+        steps: [
+          {
+            id: 'u-step-struct-1',
+            title: 'Reencolat d\'espigues, caixes i metxes amb serjants',
+            detailedProcedure:
+              'Infiltració de cola d\'ebenisteria d\'alta tracció a les unions de les potes i bastidor. Fixació amb serjants paral·lels Bessey per garantir una estabilitat mecànica ferma i sense moviments abans d\'iniciar el disseny contemporani.',
+            tools: 'Serjants paral·lels Bessey, falques de protecció de fusta tova, xeringa d\'infiltració',
+            productsRecommended: ['Cola estructural d\'alta resistència Titebond II', 'Falques d\'anivellament'],
+            estimatedMinutes: isSmallPiece ? 30 : 45
+          },
+          {
+            id: 'u-step-struct-2',
+            title: 'Tractament preventiu antixilòfags i sanejament d\'imperfeccions',
+            detailedProcedure:
+              'Aplicació de biocida preventiu Corpol als buits de fusta i segellat de petites fenedures o folgances estructurals amb massilla de fusta noble.',
+            tools: 'Espàtula petita, pinzell dosificador',
+            productsRecommended: ['Biocida preventiu Corpol', 'Massilla per a fusta'],
+            estimatedMinutes: isSmallPiece ? 30 : 45
+          }
+        ]
+      },
+      {
+        phaseNumber: 2,
         phaseName: 'Preparació de disseny, desmuntatge i decapat selectiu de contrast',
         estimatedHours: isSmallPiece ? 1.0 : 1.75,
         estimatedCost: isSmallPiece ? 14 : 20,
@@ -1082,7 +1245,7 @@ export function generateComprehensiveGuidelines(
         ]
       },
       {
-        phaseNumber: 2,
+        phaseNumber: 3,
         phaseName: 'Imprimació bloquejadora de tanins i esmaltat mineral contemporani',
         estimatedHours: isSmallPiece ? 1.5 : 2.5,
         estimatedCost: isSmallPiece ? 22 : 32,
@@ -1108,7 +1271,7 @@ export function generateComprehensiveGuidelines(
         ]
       },
       {
-        phaseNumber: 3,
+        phaseNumber: 4,
         phaseName: 'Tractament de fusta nua a la tapa superior i segellat d\'alta resistència',
         estimatedHours: isSmallPiece ? 1.25 : 2.0,
         estimatedCost: isSmallPiece ? 18 : 26,
@@ -1134,7 +1297,7 @@ export function generateComprehensiveGuidelines(
         ]
       },
       {
-        phaseNumber: 4,
+        phaseNumber: 5,
         phaseName: hasHardware ? 'Modernització de ferratges i estilisme final de venda' : 'Estabilització, protecció de bases i estilisme final',
         estimatedHours: isSmallPiece ? 0.5 : 1.0,
         estimatedCost: hasHardware ? 15 : 8,
@@ -1619,13 +1782,30 @@ export function buildDefaultTechnicalIntervention(
 }
 
 export function generateCoherentPlannedExpenses(
-  approach: 'conservation' | 'upcycling',
+  approach: 'conservation' | 'upcycling' | 'hybrid',
   upcyclingTrendId?: string,
   furnitureType?: string
 ): PlannedExpense[] {
-  if (approach === 'upcycling') {
+  if (approach === 'upcycling' || approach === 'hybrid') {
+    // Totes les opcions d'upcycling inclouen primer els materials de sanejament i reparació estructural de taller
+    const structuralBaseExpenses: PlannedExpense[] = [
+      {
+        id: 'exp-struct-glue',
+        concept: 'Cola de fuster estructural d\'alta resistència, massilla noble i falques d\'anivellament',
+        category: 'materials',
+        amount: 14
+      },
+      {
+        id: 'exp-struct-biocide',
+        concept: 'Tractament biocida preventiu antixilòfags Corpol i neteja d\'interiors',
+        category: 'materials',
+        amount: 12
+      }
+    ];
+
     if (upcyclingTrendId === 'trend-dark-chic') {
       return [
+        ...structuralBaseExpenses,
         {
           id: 'exp-paint-1',
           concept: 'Esmalt mineral mat profund to Negre Grafit / Carbó fumat (resistent a frecs)',
@@ -1667,6 +1847,7 @@ export function generateCoherentPlannedExpenses(
 
     if (upcyclingTrendId === 'trend-botanical') {
       return [
+        ...structuralBaseExpenses,
         {
           id: 'exp-paint-2',
           concept: 'Pintura a la tisa ecològica to Verd Sàlvia / Eucaliptus empolsat (Chalk Paint)',
@@ -1708,6 +1889,7 @@ export function generateCoherentPlannedExpenses(
 
     // Default Japandi / Fusta Nua & Blanc Lli
     return [
+      ...structuralBaseExpenses,
       {
         id: 'exp-paint-0',
         concept: 'Pintura mineral a la tisa (Chalk Paint) to Blanc Lli / Ivori i imprimació bloquejadora',

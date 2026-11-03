@@ -206,7 +206,7 @@ export interface AppraisalDossier {
 export interface PlannedExpense {
   id: string;
   concept: string;
-  category: 'materials' | 'ferreteria' | 'fusta' | 'quimics_ceres' | 'transport' | 'altres';
+  category: 'materials' | 'ferreteria' | 'fusta' | 'quimics_ceres' | 'transport' | 'acabats' | 'ferratges' | 'altres';
   amount: number;
   notes?: string;
 }
@@ -215,7 +215,7 @@ export interface RealExpense {
   id: string;
   date: string;
   concept: string;
-  category: 'materials' | 'ferreteria' | 'fusta' | 'quimics_ceres' | 'transport' | 'altres';
+  category: 'materials' | 'ferreteria' | 'fusta' | 'quimics_ceres' | 'transport' | 'acabats' | 'ferratges' | 'altres';
   amount: number;
   notes?: string;
 }

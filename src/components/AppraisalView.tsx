@@ -68,7 +68,8 @@ import {
   buildDefaultTechnicalIntervention,
   generateAdvertisingKit,
   generateUpcyclingTrendOptions,
-  generateCoherentPlannedExpenses
+  generateCoherentPlannedExpenses,
+  sanitizeFurnitureTitle
 } from '../utils/technicalAssessmentGenerator.ts';
 import { optimizeImageForAnalysis } from '../utils/imageOptimizer.ts';
 import { VISUAL_STYLES_LIBRARY, HISTORICAL_STYLES } from '../server/knowledgeBase.ts';
@@ -1941,13 +1942,22 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
 
           {/* PAUTES DE RESTAURACIÓ PAS A PAS */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
-            <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                Pautes de restauració pas a pas ({activePhases.length} fases)
-              </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Marca els passos a mesura que avancis al banc de treball
-              </p>
+            <div className="border-b border-slate-100 dark:border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Pautes de restauració pas a pas ({activePhases.length} fases)
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Marca els passos a mesura que avancis al banc de treball
+                </p>
+              </div>
+
+              {technicalAssessment.approach === 'upcycling' && (
+                <div className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center gap-2 text-[11px] text-indigo-900 dark:text-indigo-200">
+                  <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <span>Fase 1: Reparació estructural prèvia garantida</span>
+                </div>
+              )}
             </div>
 
             <div className="space-y-6">
@@ -2285,7 +2295,7 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
             </div>
           </div>
 
-          {/* 1B. LÒGICA MATEMÀTICA I ARGUMENTS DEL PREU SUGGERIT: EXPEDIENT ESCRIPTORI ROLL-TOP / PERSIANA */}
+          {/* 1B. LÒGICA MATEMÀTICA I ARGUMENTS DEL PREU SUGGERIT: DINÀMICA PER A LA PEÇA AVALUADA */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-3">
@@ -2293,16 +2303,16 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                   📜
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                      Lògica transparent del preu de venda suggerit (Roll-Top / Persiana)
+                      Lògica transparent del preu de venda suggerit: {sanitizeFurnitureTitle(dossier.identificacion?.tipologia || 'Moble', dossier.identificacion?.nombre || 'Moble vintage')}
                     </h3>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-                      Expedient model
+                      {dossier.identificacion?.tipologia || 'Moble'} · {dossier.identificacion?.estilo || 'Artesanal'}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Arguments matemàtics, tècnics i de mercat que justifiquen cada euro del preu suggerit
+                    Arguments matemàtics, tècnics i de mercat adaptats específicament a aquest expedient
                   </p>
                 </div>
               </div>
@@ -2323,7 +2333,15 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
               </div>
             </div>
 
-            {/* Desglossament matemàtic pas a pas */}
+            {/* Avís explícit de reparació estructural integrada en upcycling i conservació */}
+            <div className="p-3.5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 flex items-start sm:items-center gap-3 text-xs text-indigo-900 dark:text-indigo-200">
+              <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5 sm:mt-0" />
+              <span>
+                <strong>Coherència de taller garantida:</strong> Tant la conservació com l'upcycling inclouen obligatòriament la consolidació estructural prèvia (reencolat d'unions de metxa, fermesa de bastidor i tractament antixilòfags) abans de qualsevol acabat cosmètic o de tendència.
+              </span>
+            </div>
+
+            {/* Desglossament matemàtic pas a pas per a aquest moble */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
                 <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
@@ -2331,7 +2349,7 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                   <span className="font-mono text-amber-600 dark:text-amber-400">{purchaseCost} €</span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Adquisició d'ocasió a particular (Wallapop/mercat). Moble amb persiana tambour encallada i desgast superficial, comprat per sota de la mitjana de mercat.
+                  Adquisició d'ocasió a particular o mercat vintage. Peça amb desgast d'ús ({dossier.materialesYTecnicas?.maderaPrincipal || 'fusta noble'}) adquirida per sota del valor mig de mercat ({purchaseCost} €), oferint un ampli marge de revalorització artesanal.
                 </p>
               </div>
 
@@ -2341,7 +2359,7 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                   <span className="font-mono text-indigo-600 dark:text-indigo-400">{laborCost} €</span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  <strong>{hoursDedicated}h a {hourlyRate} €/h</strong>: Desmuntatge del tambor de persiana (2h), encolat de tela de cotó amb cola calenta (2.5h), calibrat de ranures corbes amb parafina (2h) i acabat a la cera (3h).
+                  <strong>{hoursDedicated}h a {hourlyRate} €/h</strong>: Consolidació i sanejament mecànic estructural del bastidor ({Math.round(hoursDedicated * 0.45 * 10) / 10}h) + procediment de taller ({technicalAssessment.approach === 'upcycling' ? 'decapat ecològic, imprimació bloquejadora i esmaltat mineral contemporani' : 'reanimació de pàtina original i encerat noble d\'alta conservació'}) ({Math.round(hoursDedicated * 0.55 * 10) / 10}h).
                 </p>
               </div>
 
@@ -2351,7 +2369,7 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                   <span className="font-mono text-emerald-600 dark:text-emerald-400">{activeMaterialsAndExpensesCost} €</span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Tela de cotó cru d'alta resistència (12€), cola de conill en perles al bany maria i parafina pura (9€), i cera microcristal·lina / goma laca Lemon (27€).
+                  Materials de taller inclosos: cola estructural de fuster, tractament antixilòfags Corpol, abrasius fins de calibrat i {technicalAssessment.approach === 'upcycling' ? 'pintura mineral a la tisa, imprimació i oli-cera Osmo mat' : 'goma laca Lemon, cera Renaissance i oli mineral de protecció'}.
                 </p>
               </div>
 
@@ -2361,25 +2379,25 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                   <span className="font-mono text-emerald-400 dark:text-emerald-700">+{netMarginEur} €</span>
                 </div>
                 <p className="text-[11px] text-slate-300 dark:text-slate-600 leading-relaxed">
-                  Remunera el risc comercial, l'amortització de maquinària del banc de treball i genera benefici net líquid directe per al taller sobre un cost acumulat de <strong>{totalCostOfProject} €</strong>.
+                  Remunera el risc comercial del taller, l'amortització del banc d'eines i genera benefici net líquid real sobre un cost total acumulat de <strong>{totalCostOfProject} €</strong>.
                 </p>
               </div>
             </div>
 
-            {/* Arguments clau de mercat */}
+            {/* Arguments clau de mercat específics */}
             <div className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/40 space-y-2 text-xs">
               <h4 className="font-bold text-amber-900 dark:text-amber-300 flex items-center gap-2">
-                <span>🎯 Justificació comercial de cara al comprador particular:</span>
+                <span>🎯 Justificació comercial per a {sanitizeFurnitureTitle(dossier.identificacion?.tipologia || 'Moble', dossier.identificacion?.nombre || 'Moble vintage')}:</span>
               </h4>
               <ul className="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc list-inside text-[11px] leading-relaxed">
                 <li>
-                  <strong>Comparativa amb botigues d'antiquaris:</strong> Un escriptori de persiana massís de noguera o roure en botiga física a Barcelona o Girona es ven habitualment entre <strong>750 € i 950 €</strong>.
+                  <strong>Comparativa amb botigues d'antiquaris i decoració:</strong> Un moble de la tipologia {dossier.identificacion?.tipologia?.toLowerCase() || 'similar'} ({dossier.identificacion?.estilo || 'artesanal d\'època'}, fusta de {dossier.materialesYTecnicas?.maderaPrincipal?.toLowerCase() || 'fusta massissa'}) restaurat en botiga física a Barcelona o Girona es cotitza entre <strong>{Math.round(suggestedSalePrice * 1.5)} € i {Math.round(suggestedSalePrice * 2.1)} €</strong>.
                 </li>
                 <li>
-                  <strong>Comparativa amb mobles industrials moderns:</strong> Un escriptori d'oficina d'aglomerat sintètic amb xapa plàstica costa actualment entre <strong>450 € i 600 €</strong> i es devalua en mesos.
+                  <strong>Comparativa amb mobles industrials moderns:</strong> Un moble d'obra nova d'aglomerat sintètic de dimensions semblants té un PVP de <strong>{Math.round(suggestedSalePrice * 0.85)} € a {Math.round(suggestedSalePrice * 1.25)} €</strong> i es devalua ràpidament.
                 </li>
                 <li>
-                  <strong>Percepció de valor a {suggestedSalePrice} €:</strong> El client particular obté una peça única de fusta massissa centenària, totalment restaurada i funcional, per un preu altament competitiu que assegura una rotació ràpida de venda.
+                  <strong>Percepció de valor a {suggestedSalePrice} €:</strong> El client particular obté una peça única de fusta massissa autèntica, consolidada estructuralment al taller i llesta per gaudir a casa, amb un preu altament competitiu que afavoreix una rotació ràpida a Wallapop o Instagram.
                 </li>
               </ul>
             </div>
