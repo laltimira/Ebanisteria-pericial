@@ -24,3 +24,12 @@
   - Targeta de mà d'obra de taller desglossada en reparació estructural i acabat de disseny per a les hores i tarifa reals.
   - Targeta de despeses amb els materials concrets del projecte.
   - Justificació de mercat dinàmica: comparativa amb botigues d'antiquaris de Barcelona/Girona per a la mateixa tipologia, comparativa amb moble modern d'aglomerat industrial i percepció de valor per al comprador particular a Wallapop o Instagram.
+
+### 5. Introducció de noves fotografies des de la pestanya «Moble i detalls»
+- [x] Renombrada la pestanya 1 a **«1. Moble i detalls»** a la barra superior de navegació.
+- [x] Integrat botó d'acció ràpida **«+ Afegir fotos»** a la capçalera del visualitzador fotogràfic, admetent pujada múltiple d'arxius, càmera de dispositiu i compressió automàtica `optimizeImageForAnalysis`.
+- [x] Afegida casella d'acció directa **«+ Foto»** a la tira inferior de miniatures per afegir imatges en un sol clic.
+- [x] Integrada l'opció **«Per URL»** per enganxar enllaços directes a imatges web amb etiqueta descriptiva opcional.
+- [x] Afegida la possibilitat d'eliminar fotografies individuals amb confirmació de seguretat, definir qualsevol foto com a portada principal i reordenar-les (`Anterior`/`Següent`).
+- [x] Estat buit amigable quan l'expedient no disposa encara de fotografies, amb dropzone i botons d'acció immediata.
+- [x] Persistència automàtica de les noves fotografies a l'expedient (`mediaList`, `images` i `previewImage`).

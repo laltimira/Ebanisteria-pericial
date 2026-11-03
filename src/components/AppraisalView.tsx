@@ -53,7 +53,8 @@ import {
   PlannedExpense,
   RealExpense,
   ShippingCalculation,
-  WorkSessionLog
+  WorkSessionLog,
+  MediaFile
 } from '../types/peritaje.ts';
 import {
   ClaimTraceability,
@@ -466,10 +467,148 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
     }
   };
 
-  // Photo ordering and cover photo handlers
+  // Gestió integral de fotografies del moble (Pestanya 1: Moble i detalls)
+  const [isUploadingPiecePhotos, setIsUploadingPiecePhotos] = useState(false);
+  const [isAddingPhotoByUrl, setIsAddingPhotoByUrl] = useState(false);
+  const [photoUrlInput, setPhotoUrlInput] = useState('');
+  const [photoUrlLabel, setPhotoUrlLabel] = useState('');
+  const [photoToDeleteIdx, setPhotoToDeleteIdx] = useState<number | null>(null);
+
+  const getEffectiveMediaList = (): MediaFile[] => {
+    if (dossier.clientMetadata?.mediaList && dossier.clientMetadata.mediaList.length > 0) {
+      return [...dossier.clientMetadata.mediaList];
+    }
+    return pieceImages.map((img, idx) => ({
+      id: `img-migrated-${idx}-${Date.now()}`,
+      url: img.url,
+      data: img.url,
+      mimeType: 'image/jpeg',
+      name: img.label || `Foto ${idx + 1}`,
+      size: 0,
+      label: img.label || `Foto ${idx + 1}`
+    }));
+  };
+
+  const handleAddNewPiecePhotos = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setIsUploadingPiecePhotos(true);
+    try {
+      const currentList = getEffectiveMediaList();
+      const newMediaItems: MediaFile[] = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        let dataUrl = '';
+        try {
+          const optimized = await optimizeImageForAnalysis(file);
+          dataUrl = optimized.dataUrl;
+        } catch {
+          dataUrl = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve((reader.result as string) || '');
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(file);
+          });
+        }
+
+        if (dataUrl) {
+          newMediaItems.push({
+            id: `img-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+            url: dataUrl,
+            data: dataUrl,
+            mimeType: file.type || 'image/jpeg',
+            name: file.name,
+            size: file.size,
+            label: file.name.replace(/\.[^/.]+$/, '') || `Foto ${currentList.length + i + 1}`
+          });
+        }
+      }
+
+      if (newMediaItems.length > 0) {
+        const updatedMediaList = [...currentList, ...newMediaItems];
+        const updatedDossier: AppraisalDossier = {
+          ...dossier,
+          clientMetadata: {
+            ...dossier.clientMetadata,
+            mediaList: updatedMediaList
+          },
+          images: updatedMediaList.map((m) => m.url),
+          previewImage: updatedMediaList[0]?.url || (dossier as any).previewImage
+        };
+
+        if (onSaveDossier) {
+          onSaveDossier(updatedDossier);
+        }
+        setCurrentPhotoIdx(updatedMediaList.length - 1);
+      }
+    } catch (err) {
+      console.error('Error afegint fotografies al moble:', err);
+    } finally {
+      setIsUploadingPiecePhotos(false);
+    }
+  };
+
+  const handleAddPhotoByUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanUrl = photoUrlInput.trim();
+    if (!cleanUrl) return;
+
+    const currentList = getEffectiveMediaList();
+    const newMedia: MediaFile = {
+      id: `img-url-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      url: cleanUrl,
+      data: cleanUrl,
+      mimeType: 'image/jpeg',
+      name: photoUrlLabel.trim() || `Foto ${currentList.length + 1}`,
+      size: 0,
+      label: photoUrlLabel.trim() || `Foto ${currentList.length + 1}`
+    };
+
+    const updatedMediaList = [...currentList, newMedia];
+    const updatedDossier: AppraisalDossier = {
+      ...dossier,
+      clientMetadata: {
+        ...dossier.clientMetadata,
+        mediaList: updatedMediaList
+      },
+      images: updatedMediaList.map((m) => m.url),
+      previewImage: updatedMediaList[0]?.url || (dossier as any).previewImage
+    };
+
+    if (onSaveDossier) {
+      onSaveDossier(updatedDossier);
+    }
+    setPhotoUrlInput('');
+    setPhotoUrlLabel('');
+    setIsAddingPhotoByUrl(false);
+    setCurrentPhotoIdx(updatedMediaList.length - 1);
+  };
+
+  const handleDeletePiecePhoto = (photoIdx: number) => {
+    const currentList = getEffectiveMediaList();
+    if (photoIdx < 0 || photoIdx >= currentList.length) return;
+
+    const updatedMediaList = currentList.filter((_, i) => i !== photoIdx);
+    const updatedDossier: AppraisalDossier = {
+      ...dossier,
+      clientMetadata: {
+        ...dossier.clientMetadata,
+        mediaList: updatedMediaList
+      },
+      images: updatedMediaList.map((m) => m.url),
+      previewImage: updatedMediaList[0]?.url || undefined
+    };
+
+    if (onSaveDossier) {
+      onSaveDossier(updatedDossier);
+    }
+    setCurrentPhotoIdx(Math.max(0, photoIdx - 1));
+    setPhotoToDeleteIdx(null);
+  };
+
   const handleSetMainPhoto = (photoIdx: number) => {
-    if (photoIdx === 0 || !dossier.clientMetadata?.mediaList) return;
-    const mediaList = [...dossier.clientMetadata.mediaList];
+    if (photoIdx === 0) return;
+    const mediaList = getEffectiveMediaList();
     if (photoIdx < mediaList.length) {
       const [item] = mediaList.splice(photoIdx, 1);
       const newMediaList = [item, ...mediaList];
@@ -478,7 +617,9 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
         clientMetadata: {
           ...dossier.clientMetadata,
           mediaList: newMediaList
-        }
+        },
+        images: newMediaList.map((m) => m.url),
+        previewImage: newMediaList[0]?.url || (dossier as any).previewImage
       };
       if (onSaveDossier) onSaveDossier(updatedDossier);
       setCurrentPhotoIdx(0);
@@ -486,9 +627,8 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
   };
 
   const handleMovePhoto = (photoIdx: number, direction: 'prev' | 'next') => {
-    if (!dossier.clientMetadata?.mediaList) return;
     const targetIdx = direction === 'prev' ? photoIdx - 1 : photoIdx + 1;
-    const mediaList = [...dossier.clientMetadata.mediaList];
+    const mediaList = getEffectiveMediaList();
     if (targetIdx < 0 || targetIdx >= mediaList.length) return;
     const temp = mediaList[photoIdx];
     mediaList[photoIdx] = mediaList[targetIdx];
@@ -498,7 +638,9 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
       clientMetadata: {
         ...dossier.clientMetadata,
         mediaList
-      }
+      },
+      images: mediaList.map((m) => m.url),
+      previewImage: mediaList[0]?.url || (dossier as any).previewImage
     };
     if (onSaveDossier) onSaveDossier(updatedDossier);
     setCurrentPhotoIdx(targetIdx);
@@ -1063,7 +1205,7 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-medium'
           }`}
         >
-          1. Moble i estils
+          1. Moble i detalls
         </button>
 
         <button
@@ -1128,132 +1270,313 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
       </div>
 
       {/* ========================================================================= */}
-      {/* PESTANYA 1 (PAS 0 & 1): MOBLE, FOTOS PRINCIPALS I IDENTIFICACIÓ D'ESTILS   */}
+      {/* PESTANYA 1 (PAS 0 & 1): MOBLE I DETALLS, FOTOS PRINCIPALS I IDENTIFICACIÓ D'ESTILS */}
       {/* ========================================================================= */}
       {activeTab === 'identificacio_estils' && (
         <div className="space-y-6">
-          {/* Main Photo Viewer */}
-          {pieceImages.length > 0 && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <Camera className="w-4 h-4 text-amber-500" />
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Fotografies generals del moble
-                  </h3>
-                </div>
-                {pieceImages.length > 1 && (
+          {/* Main Photo Viewer Card amb alta de noves fotos */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2">
+                <Camera className="w-4 h-4 text-amber-500" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Fotografies generals del moble
+                </h3>
+                {pieceImages.length > 0 && (
                   <span className="text-xs font-mono text-slate-400">
-                    {safePhotoIdx + 1} de {pieceImages.length}
+                    ({safePhotoIdx + 1} de {pieceImages.length})
                   </span>
                 )}
               </div>
 
-              <div className="relative bg-[#F9FAFC] dark:bg-slate-950/40 rounded-2xl overflow-hidden flex items-center justify-center p-3 sm:p-6 min-h-[300px] max-h-[460px] group">
-                <img
-                  src={pieceImages[safePhotoIdx].url}
-                  alt={pieceImages[safePhotoIdx].label || identificacion.nombre}
-                  onClick={() => setZoomedPhoto(pieceImages[safePhotoIdx])}
-                  className="max-h-[400px] w-auto max-w-full object-contain mx-auto rounded-xl select-none cursor-zoom-in transition-transform duration-200 hover:scale-101"
-                />
-
-                {pieceImages.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCurrentPhotoIdx((prev) => (prev > 0 ? prev - 1 : pieceImages.length - 1))
-                      }
-                      className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-xs transition-colors cursor-pointer"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCurrentPhotoIdx((prev) => (prev < pieceImages.length - 1 ? prev + 1 : 0))
-                      }
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-xs transition-colors cursor-pointer"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </>
-                )}
-              </div>
-
-              {/* Thumbnails row */}
-              <div className="flex items-center gap-2.5 overflow-x-auto pb-1 pt-1">
-                {pieceImages.map((img, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => setCurrentPhotoIdx(i)}
-                    className={`relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
-                      i === safePhotoIdx
-                        ? 'border-amber-500 scale-105 shadow-xs'
-                        : 'border-transparent opacity-60 hover:opacity-100'
-                    }`}
-                  >
-                    <img src={img.url} alt="" className="w-full h-full object-cover" />
-                    {i === 0 && (
-                      <span className="absolute bottom-1 right-1 p-0.5 rounded-full bg-amber-500 text-slate-950 shadow-xs" title="Foto principal">
-                        <Star className="w-2.5 h-2.5 fill-slate-950" />
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-
-              {/* Photo order and main photo management bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
-                <div className="flex items-center gap-2">
-                  {safePhotoIdx === 0 ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold border border-amber-500/20">
-                      <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                      <span>Fotografia principal (portada del dossier)</span>
-                    </span>
+              {/* Botons d'acció per afegir noves fotos */}
+              <div className="flex items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white dark:bg-white dark:text-slate-900 text-xs font-semibold cursor-pointer transition-all shadow-xs">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    disabled={isUploadingPiecePhotos}
+                    onChange={(e) => {
+                      handleAddNewPiecePhotos(e.target.files);
+                      e.target.value = '';
+                    }}
+                  />
+                  {isUploadingPiecePhotos ? (
+                    <>
+                      <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span>Processant...</span>
+                    </>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleSetMainPhoto(safePhotoIdx)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/40 text-amber-900 dark:text-amber-200 font-bold border border-amber-200 dark:border-amber-800 cursor-pointer transition-colors shadow-2xs"
-                      title="Definir aquesta imatge com a foto principal de portada"
-                    >
-                      <Star className="w-3.5 h-3.5 text-amber-500" />
-                      <span>Definir com a foto principal</span>
-                    </button>
+                    <>
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>+ Afegir fotos</span>
+                    </>
+                  )}
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setIsAddingPhotoByUrl(!isAddingPhotoByUrl)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium cursor-pointer transition-colors"
+                  title="Afegir fotografia mitjançant enllaç web"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Per URL</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Formulari inline per afegir foto per URL */}
+            {isAddingPhotoByUrl && (
+              <form
+                onSubmit={handleAddPhotoByUrl}
+                className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/40 space-y-2.5 text-xs"
+              >
+                <div className="flex items-center justify-between font-bold text-amber-900 dark:text-amber-300">
+                  <span className="flex items-center gap-1.5">
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Afegir fotografia des d'un enllaç URL</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingPhotoByUrl(false)}
+                    className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    type="url"
+                    required
+                    placeholder="https://exemple.com/foto-moble.jpg"
+                    value={photoUrlInput}
+                    onChange={(e) => setPhotoUrlInput(e.target.value)}
+                    className="sm:col-span-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Etiqueta opcional (ex: Frontal, Lateral...)"
+                    value={photoUrlLabel}
+                    onChange={(e) => setPhotoUrlLabel(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  />
+                </div>
+                <div className="flex items-center justify-end gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingPhotoByUrl(false)}
+                    className="px-3 py-1 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 font-medium cursor-pointer"
+                  >
+                    Cancel·lar
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-3.5 py-1 rounded-xl bg-slate-900 hover:bg-black text-white dark:bg-white dark:text-slate-900 font-bold cursor-pointer transition-all shadow-xs"
+                  >
+                    Afegir foto
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {pieceImages.length > 0 ? (
+              <>
+                <div className="relative bg-[#F9FAFC] dark:bg-slate-950/40 rounded-2xl overflow-hidden flex items-center justify-center p-3 sm:p-6 min-h-[300px] max-h-[460px] group">
+                  <img
+                    src={pieceImages[safePhotoIdx].url}
+                    alt={pieceImages[safePhotoIdx].label || identificacion.nombre}
+                    onClick={() => setZoomedPhoto(pieceImages[safePhotoIdx])}
+                    className="max-h-[400px] w-auto max-w-full object-contain mx-auto rounded-xl select-none cursor-zoom-in transition-transform duration-200 hover:scale-101"
+                  />
+
+                  {pieceImages.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCurrentPhotoIdx((prev) => (prev > 0 ? prev - 1 : pieceImages.length - 1))
+                        }
+                        className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-xs transition-colors cursor-pointer"
+                        title="Foto anterior"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCurrentPhotoIdx((prev) => (prev < pieceImages.length - 1 ? prev + 1 : 0))
+                        }
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-xs transition-colors cursor-pointer"
+                        title="Foto següent"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </>
                   )}
                 </div>
 
-                {pieceImages.length > 1 && (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-slate-400 mr-1">Reordenar fotos:</span>
+                {/* Thumbnails row amb casella ràpida per afegir més fotos */}
+                <div className="flex items-center gap-2.5 overflow-x-auto pb-1 pt-1">
+                  {pieceImages.map((img, i) => (
                     <button
+                      key={i}
                       type="button"
-                      onClick={() => handleMovePhoto(safePhotoIdx, 'prev')}
-                      disabled={safePhotoIdx === 0}
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1 cursor-pointer transition-colors"
-                      title="Moure cap a l'esquerra"
+                      onClick={() => setCurrentPhotoIdx(i)}
+                      className={`relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 transition-all cursor-pointer ${
+                        i === safePhotoIdx
+                          ? 'border-amber-500 scale-105 shadow-xs'
+                          : 'border-transparent opacity-60 hover:opacity-100'
+                      }`}
                     >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>Anterior</span>
+                      <img src={img.url} alt="" className="w-full h-full object-cover" />
+                      {i === 0 && (
+                        <span className="absolute bottom-1 right-1 p-0.5 rounded-full bg-amber-500 text-slate-950 shadow-xs" title="Foto principal">
+                          <Star className="w-2.5 h-2.5 fill-slate-950" />
+                        </span>
+                      )}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleMovePhoto(safePhotoIdx, 'next')}
-                      disabled={safePhotoIdx === pieceImages.length - 1}
-                      className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1 cursor-pointer transition-colors"
-                      title="Moure cap a la dreta"
-                    >
-                      <span>Següent</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                  ))}
+
+                  {/* Casella directa d'afegir foto a la tira de miniatures */}
+                  <label
+                    className="w-16 h-16 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-amber-500 dark:hover:border-amber-500 bg-slate-50 hover:bg-amber-50/40 dark:bg-slate-800/50 dark:hover:bg-amber-950/20 text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 flex flex-col items-center justify-center gap-1 shrink-0 cursor-pointer transition-all shadow-2xs group"
+                    title="Pujar noves fotografies del moble"
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      disabled={isUploadingPiecePhotos}
+                      onChange={(e) => {
+                        handleAddNewPiecePhotos(e.target.files);
+                        e.target.value = '';
+                      }}
+                    />
+                    <Plus className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                    <span className="text-[9px] font-bold">+ Foto</span>
+                  </label>
+                </div>
+
+                {/* Photo order, main photo and deletion bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {safePhotoIdx === 0 ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold border border-amber-500/20">
+                        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                        <span>Fotografia principal (portada del dossier)</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleSetMainPhoto(safePhotoIdx)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/40 text-amber-900 dark:text-amber-200 font-bold border border-amber-200 dark:border-amber-800 cursor-pointer transition-colors shadow-2xs"
+                        title="Definir aquesta imatge com a foto principal de portada"
+                      >
+                        <Star className="w-3.5 h-3.5 text-amber-500" />
+                        <span>Definir com a foto principal</span>
+                      </button>
+                    )}
+
+                    {/* Botó eliminar foto activa */}
+                    {pieceImages.length > 1 && (
+                      photoToDeleteIdx === safePhotoIdx ? (
+                        <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-[11px] text-rose-800 dark:text-rose-300">
+                          <span>Confirmar eliminació?</span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePiecePhoto(safePhotoIdx)}
+                            className="px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer"
+                          >
+                            Sí, esborrar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPhotoToDeleteIdx(null)}
+                            className="px-1.5 py-0.5 text-slate-500 hover:text-slate-700 cursor-pointer"
+                          >
+                            No
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setPhotoToDeleteIdx(safePhotoIdx)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer text-xs font-medium"
+                          title="Eliminar aquesta foto"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Eliminar foto</span>
+                        </button>
+                      )
+                    )}
                   </div>
-                )}
+
+                  {pieceImages.length > 1 && (
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-slate-400 mr-1">Reordenar:</span>
+                      <button
+                        type="button"
+                        onClick={() => handleMovePhoto(safePhotoIdx, 'prev')}
+                        disabled={safePhotoIdx === 0}
+                        className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                        title="Moure cap a l'esquerra"
+                      >
+                        <ArrowLeft className="w-3.5 h-3.5" />
+                        <span>Anterior</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleMovePhoto(safePhotoIdx, 'next')}
+                        disabled={safePhotoIdx === pieceImages.length - 1}
+                        className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-slate-700 dark:text-slate-300 font-medium flex items-center gap-1 cursor-pointer transition-colors"
+                        title="Moure cap a la dreta"
+                      >
+                        <span>Següent</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              /* Estat buit: Cap foto */
+              <div className="p-8 rounded-2xl bg-[#F9FAFC] dark:bg-slate-950/40 border-2 border-dashed border-slate-200 dark:border-slate-800 text-center space-y-3">
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-500 flex items-center justify-center">
+                  <Camera className="w-6 h-6" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Encara no hi ha fotografies d'aquest moble
+                  </h4>
+                  <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+                    Introdueix fotografies des del teu dispositiu o enganxa un enllaç per documentar la peça i generar el catàleg.
+                  </p>
+                </div>
+                <div className="pt-2">
+                  <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-white dark:bg-white dark:text-slate-900 text-xs font-bold cursor-pointer transition-all shadow-xs">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      disabled={isUploadingPiecePhotos}
+                      onChange={(e) => {
+                        handleAddNewPiecePhotos(e.target.files);
+                        e.target.value = '';
+                      }}
+                    />
+                    <Plus className="w-4 h-4" />
+                    <span>+ Pujar fotografies</span>
+                  </label>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
 
           {/* Style and Movement Identification */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">

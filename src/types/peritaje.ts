@@ -177,6 +177,9 @@ export interface AppraisalDossier {
   shippingCalculation?: ShippingCalculation;
   // After photos of the intervention (Abans / Després)
   restorationAfterPhotos?: Array<{ id: string; url: string; label?: string; date?: string }>;
+  // Gallery and preview images
+  images?: string[];
+  previewImage?: string;
   // Work session logs (base de coneixement de taller i hores reals)
   workLogs?: WorkSessionLog[];
   actualHoursWorked?: number;
