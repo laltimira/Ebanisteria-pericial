@@ -68,6 +68,7 @@ export const INITIAL_DEMO_DATA = {
     {
       id: 'inv-001',
       code: 'INV-2026-001',
+      dossierId: 'bargueno-toledano-xvii',
       name: 'Bargueño toledà sobre taquilló amb fiadors de forja',
       category: 'Bargueños i Escriptoris',
       style: 'Barroc Espanyol',
@@ -118,6 +119,7 @@ export const INITIAL_DEMO_DATA = {
     {
       id: 'inv-003',
       code: 'INV-2026-003',
+      dossierId: 'comoda-bombee-luis-xv',
       name: 'Còmoda bombée Lluís XV amb marbre Rouge Griotte',
       category: 'Còmodes',
       style: 'Rococó Francès',

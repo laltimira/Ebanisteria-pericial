@@ -33,3 +33,11 @@
 - [x] Afegida la possibilitat d'eliminar fotografies individuals amb confirmació de seguretat, definir qualsevol foto com a portada principal i reordenar-les (`Anterior`/`Següent`).
 - [x] Estat buit amigable quan l'expedient no disposa encara de fotografies, amb dropzone i botons d'acció immediata.
 - [x] Persistència automàtica de les noves fotografies a l'expedient (`mediaList`, `images` i `previewImage`).
+
+### 6. Cascading dinàmic d'estat de peces i Lògica del preu de venda suggerit
+- [x] Selecció dinàmica d'estat a `PartEditModal.tsx` que ajusta automàticament hores, costos, patologies i intervencions segons l'estat seleccionat (impecable -> 0.25h, 5€, sense patologies; desgast -> 1.0h, 18€; danys -> 3.0h, 40€; crític -> 5.5h, 75€).
+- [x] Adaptació dinàmica de `generateComprehensiveGuidelines` i `generateCoherentPlannedExpenses` quan les peces estan en estat impecable o sense corc/sense danys estructurals.
+- [x] Exportació de `deriveDiagnosisFromParts` per sincronitzar integritat estructural, risc biològic, estat de superfícies i viabilitat en funció de les peces reals.
+- [x] Vinculació integral en temps real a `updatePartsAndSave` (`AppraisalView.tsx`) per recalcular i persistir automàticament diagnòstic, pautes, despeses previstes i kit publicitari en afegir, editar o eliminar qualsevol peça.
+- [x] Canvi de títol a "Lògica del preu de venda suggerit" a la Pestanya 4 (Viabilitat econòmica) amb etiqueta/badge, subtítol i 4 targetes de desglossament totalment dinàmiques segons l'estat i peces del moble analitzat.
+- [x] Verificació de build (`compile_applet`) i linter (`lint_applet`) superades amb èxit (HTTP 200).

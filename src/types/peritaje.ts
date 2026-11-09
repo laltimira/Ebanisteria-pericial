@@ -214,6 +214,17 @@ export interface PlannedExpense {
   notes?: string;
 }
 
+export interface WorkshopCustomMaterial {
+  id: string;
+  concept: string;
+  category: PlannedExpense['category'];
+  amount: number;
+  supplier?: string;
+  unit?: string;
+  notes?: string;
+  lastUsed?: string;
+}
+
 export interface RealExpense {
   id: string;
   date: string;

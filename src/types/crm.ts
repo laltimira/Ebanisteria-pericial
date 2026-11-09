@@ -414,6 +414,7 @@ export interface StyleVisualRecord {
 
 // ----------------- INVENTORY -----------------
 export type InventoryStatus =
+  | 'en_valoracio'
   | 'pendent'
   | 'comprat'
   | 'en_restauracio'

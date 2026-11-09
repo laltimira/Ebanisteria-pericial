@@ -909,9 +909,15 @@ export default function App() {
         isOpen={isSampleModalOpen}
         onClose={() => setIsSampleModalOpen(false)}
         onSelectCase={(sample) => {
+          const isBargueno = sample.id === 'bargueno-toledano-xvii';
+          const isComoda = sample.id === 'comoda-luis-xv-rococo';
+          const defaultPurchasePrice = isBargueno ? 1200 : isComoda ? 3200 : 150;
+          const defaultSellingPrice = isBargueno ? 4900 : isComoda ? 7900 : (sample.precomputedAnalysis.valoracionEconomica?.valorEstimadoAnticuario || 500);
+          const defaultRestCost = isBargueno ? 140 : isComoda ? 470 : 60;
+
           const sampleDossier: AppraisalDossier = {
-            id: `sample-${sample.id}`,
-            expedienteNumero: `EXP-DEMO-${sample.id.toUpperCase()}`,
+            id: sample.id,
+            expedienteNumero: isBargueno ? 'INV-2026-001' : isComoda ? 'INV-2026-003' : `EXP-DEMO-${sample.id.toUpperCase()}`,
             fechaCreacion: new Date().toLocaleDateString(language === 'ca' ? 'ca-ES' : language === 'es' ? 'es-ES' : 'en-US', {
               day: '2-digit',
               month: 'long',
@@ -920,8 +926,15 @@ export default function App() {
             evaluationStatus: 'Interessant',
             opportunityScore: 92,
             ...sample.precomputedAnalysis,
+            analisisInversion: {
+              ...(sample.precomputedAnalysis.analisisInversion || {}),
+              precioCompraIngresado: defaultPurchasePrice,
+              precioVentaRealista: defaultSellingPrice,
+              precioVentaSugerido: defaultSellingPrice,
+              costesRestauracionEstimados: defaultRestCost
+            },
             clientMetadata: {
-              purchasePrice: sample.precomputedAnalysis.analisisInversion?.costesRestauracionEstimados || 150,
+              purchasePrice: defaultPurchasePrice,
               perceivedCondition: 'Exemplar històric de referència',
               foundLocation: sample.knownOrigin,
               notes: sample.notes,

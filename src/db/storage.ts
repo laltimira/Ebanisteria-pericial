@@ -17,7 +17,7 @@ import {
   RobustMarketRangeSummary,
   ExternalConnector
 } from '../types/crm.ts';
-import { AppraisalDossier } from '../types/peritaje.ts';
+import { AppraisalDossier, WorkshopCustomMaterial } from '../types/peritaje.ts';
 import { INITIAL_DEMO_DATA } from './demoData.ts';
 import { INITIAL_SOURCES_REPOSITORY, VISUAL_STYLES_LIBRARY } from '../server/knowledgeBase.ts';
 
@@ -31,6 +31,7 @@ const STORAGE_KEYS = {
   SAVED_SEARCHES: 'ebanista_saved_searches_v4',
   RESTORATION_PLANS: 'ebanista_restoration_v4',
   MATERIALS: 'ebanista_materials_v4',
+  WORKSHOP_CUSTOM_MATERIALS: 'reviu_workshop_custom_materials_v1',
   CRM_CONTACTS: 'ebanista_crm_v4',
   CRM_ACTIVITIES: 'ebanista_activities_v4',
   LISTINGS: 'ebanista_listings_v4',
@@ -285,19 +286,92 @@ export function updateEvaluationStatus(id: string, status: AppraisalDossier['eva
 }
 
 // ----------------- INVENTORY -----------------
+export function getFurnitureDeduplicationKey(item: {
+  id?: string;
+  dossierId?: string;
+  watchlistId?: string;
+  code?: string;
+  name?: string;
+}): string {
+  if (item.dossierId) {
+    const dId = item.dossierId.toLowerCase().trim();
+    if (dId === 'bargueno-toledano-xvii' || dId === 'inv-001') return 'demo:bargueno';
+    if (dId === 'comoda-luis-xv-rococo' || dId === 'comoda-bombee-luis-xv' || dId === 'inv-003') return 'demo:comoda_bombee';
+    return `dossier:${dId}`;
+  }
+  if (item.watchlistId) {
+    return `watchlist:${item.watchlistId.toLowerCase().trim()}`;
+  }
+
+  // Exact demo ID checks
+  const itemId = (item.id || '').toLowerCase().trim();
+  if (itemId === 'inv-001' || itemId === 'bargueno-toledano-xvii') return 'demo:bargueno';
+  if (itemId === 'inv-003' || itemId === 'comoda-luis-xv-rococo' || itemId === 'comoda-bombee-luis-xv') return 'demo:comoda_bombee';
+  if (itemId === 'inv-002') return 'demo:paraiguer';
+  if (itemId === 'inv-004') return 'demo:taula_reina_anna';
+  if (itemId === 'watch-001' || itemId === 'inv-watch-001') return 'watchlist:watch-001';
+  if (itemId === 'watch-002' || itemId === 'inv-watch-002') return 'watchlist:watch-002';
+
+  const cleanCode = (item.code || '').toLowerCase().trim();
+  if (cleanCode === 'inv-2026-001' || cleanCode === 'exp-2026-001') return 'demo:bargueno';
+  if (cleanCode === 'inv-2026-003' || cleanCode === 'exp-2026-003') return 'demo:comoda_bombee';
+  if (cleanCode === 'inv-2026-002') return 'demo:paraiguer';
+  if (cleanCode === 'inv-2026-004') return 'demo:taula_reina_anna';
+
+  if (item.id) return `id:${item.id}`;
+  return `temp:${Math.random()}`;
+}
+
+export function deduplicateInventory(items: InventoryItem[]): InventoryItem[] {
+  const seenKeys = new Set<string>();
+  const seenIds = new Set<string>();
+  const result: InventoryItem[] = [];
+
+  for (const item of items) {
+    if (!item || !item.id) continue;
+    if (seenIds.has(item.id)) continue;
+
+    const key = getFurnitureDeduplicationKey(item);
+    if (seenKeys.has(key)) {
+      continue;
+    }
+
+    seenIds.add(item.id);
+    seenKeys.add(key);
+    result.push(item);
+  }
+
+  return result;
+}
+
 export function getInventory(): InventoryItem[] {
-  return loadFromStorage(STORAGE_KEYS.INVENTORY, INITIAL_DEMO_DATA.inventory);
+  const raw = loadFromStorage(STORAGE_KEYS.INVENTORY, INITIAL_DEMO_DATA.inventory);
+  return deduplicateInventory(raw);
 }
 
 export function saveInventoryItem(item: InventoryItem): void {
   const current = getInventory();
-  const index = current.findIndex(i => i.id === item.id);
+  const targetKey = getFurnitureDeduplicationKey(item);
+
+  const index = current.findIndex(
+    i => i.id === item.id || getFurnitureDeduplicationKey(i) === targetKey
+  );
+
   if (index >= 0) {
-    current[index] = item;
+    // Preserve prices and critical fields unless explicitly provided
+    current[index] = {
+      ...current[index],
+      ...item,
+      id: current[index].id,
+      acquisitionCost: item.acquisitionCost ?? current[index].acquisitionCost,
+      targetSellingPrice: item.targetSellingPrice ?? current[index].targetSellingPrice,
+      totalCost: item.totalCost ?? current[index].totalCost
+    };
   } else {
     current.unshift(item);
   }
-  saveToStorage(STORAGE_KEYS.INVENTORY, current);
+  const clean = deduplicateInventory(current);
+  saveToStorage(STORAGE_KEYS.INVENTORY, clean);
 }
 
 export function deleteInventoryItem(id: string): void {
@@ -458,6 +532,141 @@ export function toggleRestorationStep(planId: string, stepNumber: number): void 
 // ----------------- MATERIALS -----------------
 export function getMaterials(): MaterialRecord[] {
   return loadFromStorage(STORAGE_KEYS.MATERIALS, INITIAL_DEMO_DATA.materials);
+}
+
+// ----------------- WORKSHOP CUSTOM MATERIALS CATALOG -----------------
+export const DEFAULT_WORKSHOP_CUSTOM_MATERIALS: WorkshopCustomMaterial[] = [
+  {
+    id: 'mat-chalk-paint',
+    concept: 'Pintura a la guix / Chalk Paint (color a escollir)',
+    category: 'acabats',
+    amount: 18.5,
+    supplier: 'Bricolatge & Belles Arts',
+    unit: 'pot 750ml',
+    notes: 'Rendiment aprox. 6-8 m². Acabat ultramat porós idoni per decapat o cera.',
+    lastUsed: new Date().toISOString()
+  },
+  {
+    id: 'mat-cera-natural',
+    concept: "Cera d'abella verge natural amb essència de trementina",
+    category: 'quimics_ceres',
+    amount: 14.0,
+    supplier: 'Drogueria Tècnica Especialitzada',
+    unit: 'pot 500ml',
+    notes: 'Protecció tradicional noble per a fustes massisses i acabats de guix.',
+    lastUsed: new Date().toISOString()
+  },
+  {
+    id: 'mat-vernis-aigua',
+    concept: "Vernís acrílic a l'aigua acabat ultramat d'alta resistència",
+    category: 'acabats',
+    amount: 16.5,
+    supplier: 'Pintures i Vernissos Industrials',
+    unit: 'pot 750ml',
+    notes: 'Segellat transparent que no grogueja, apte per a sobres de taula i ús diari.',
+    lastUsed: new Date().toISOString()
+  },
+  {
+    id: 'mat-imprimacio',
+    concept: 'Imprimació universal fons multisuport tot terreny',
+    category: 'materials',
+    amount: 12.0,
+    supplier: 'Pintures i Vernissos Industrials',
+    unit: 'pot 500ml',
+    notes: 'Bloquejador de tanins i base d adherència en fustes resinoses o xapades.',
+    lastUsed: new Date().toISOString()
+  },
+  {
+    id: 'mat-cola-fuster',
+    concept: "Cola blanca de fuster D3 / fusta d'alta adherència",
+    category: 'fusta',
+    amount: 8.5,
+    supplier: 'Ferreteria Central',
+    unit: 'ampolla 500g',
+    notes: 'Fixació estructural de caixes, traus i fissures amb resistència a humitat.',
+    lastUsed: new Date().toISOString()
+  },
+  {
+    id: 'mat-biocida-carcoma',
+    concept: 'Tractament biocida antixilòfags / carcoma amb cànula',
+    category: 'quimics_ceres',
+    amount: 11.5,
+    supplier: 'Drogueria Tècnica Especialitzada',
+    unit: 'esprai 400ml + cànula',
+    notes: 'Imprescindible per sanejar galeries actives i prevenir rebrots.',
+    lastUsed: new Date().toISOString()
+  },
+  {
+    id: 'mat-decapant-gel',
+    concept: 'Decapant ecològic en gel lliure de clorur de metilè',
+    category: 'quimics_ceres',
+    amount: 15.0,
+    supplier: 'Drogueria Tècnica Especialitzada',
+    unit: 'ampolla 1L',
+    notes: 'Eliminació suau de vernissos antics sense danyar la fibra vegetal.',
+    lastUsed: new Date().toISOString()
+  },
+  {
+    id: 'mat-paper-vidre',
+    concept: "Paper de vidre d'òxid d'alumini (pack grans 80, 120, 180, 240)",
+    category: 'materials',
+    amount: 6.0,
+    supplier: 'Ferreteria Central',
+    unit: 'paquet 10 fulls',
+    notes: 'Gra escalonat per a desbast inicial i poliment fi previ a l acabat.',
+    lastUsed: new Date().toISOString()
+  },
+  {
+    id: 'mat-llana-acer',
+    concept: "Llana d'acer extrafina grau 0000",
+    category: 'materials',
+    amount: 4.5,
+    supplier: 'Drogueria Tècnica Especialitzada',
+    unit: 'paquet 150g',
+    notes: 'Poliment setinat entre capes de vernís i aplicació homogènia de cera.',
+    lastUsed: new Date().toISOString()
+  },
+  {
+    id: 'mat-tiradors-vintage',
+    concept: 'Tiradors / poms clàssics de llautó envellit (joc 4 unitats)',
+    category: 'ferratges',
+    amount: 16.0,
+    supplier: 'Ferreteria Especialitzada',
+    unit: 'kit 4 unitats',
+    notes: 'Restitució o modernització estil mid-century / vintage.',
+    lastUsed: new Date().toISOString()
+  }
+];
+
+export function getWorkshopCustomMaterials(): WorkshopCustomMaterial[] {
+  return loadFromStorage(STORAGE_KEYS.WORKSHOP_CUSTOM_MATERIALS, DEFAULT_WORKSHOP_CUSTOM_MATERIALS);
+}
+
+export function saveWorkshopCustomMaterials(materials: WorkshopCustomMaterial[]): void {
+  saveToStorage(STORAGE_KEYS.WORKSHOP_CUSTOM_MATERIALS, materials);
+}
+
+export function saveWorkshopCustomMaterial(material: WorkshopCustomMaterial): void {
+  const current = getWorkshopCustomMaterials();
+  const index = current.findIndex(m => m.id === material.id || m.concept.toLowerCase().trim() === material.concept.toLowerCase().trim());
+  if (index >= 0) {
+    current[index] = {
+      ...current[index],
+      ...material,
+      lastUsed: new Date().toISOString()
+    };
+  } else {
+    current.unshift({
+      ...material,
+      lastUsed: new Date().toISOString()
+    });
+  }
+  saveWorkshopCustomMaterials(current);
+}
+
+export function deleteWorkshopCustomMaterial(materialId: string): void {
+  const current = getWorkshopCustomMaterials().filter(m => m.id !== materialId);
+  saveWorkshopCustomMaterials(current);
 }
 
 // ----------------- CRM CONTACTS -----------------

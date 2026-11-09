@@ -54,7 +54,8 @@ import {
   RealExpense,
   ShippingCalculation,
   WorkSessionLog,
-  MediaFile
+  MediaFile,
+  WorkshopCustomMaterial
 } from '../types/peritaje.ts';
 import {
   ClaimTraceability,
@@ -70,12 +71,14 @@ import {
   generateAdvertisingKit,
   generateUpcyclingTrendOptions,
   generateCoherentPlannedExpenses,
+  generateComprehensiveGuidelines,
+  deriveDiagnosisFromParts,
   sanitizeFurnitureTitle
 } from '../utils/technicalAssessmentGenerator.ts';
 import { optimizeImageForAnalysis } from '../utils/imageOptimizer.ts';
 import { VISUAL_STYLES_LIBRARY, HISTORICAL_STYLES } from '../server/knowledgeBase.ts';
 import { Language, TRANSLATIONS } from '../i18n/translations.ts';
-import { getSettings } from '../db/storage.ts';
+import { getSettings, getWorkshopCustomMaterials, saveWorkshopCustomMaterial } from '../db/storage.ts';
 
 export type AppraisalTab =
   | 'identificacio_estils'
@@ -338,35 +341,60 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
 
   // Update parts and persist
   const updatePartsAndSave = (newParts: FurniturePartAssessment[]) => {
-    const totalHours = Math.round(newParts.reduce((acc, p) => acc + (Number(p.estimatedHours) || 0), 0) * 10) / 10;
-    const totalCost = Math.round(newParts.reduce((acc, p) => acc + (Number(p.estimatedCost) || 0), 0));
+    const furnitureName = dossier.identificacion?.nombre || 'Moble';
+    const furnitureType = dossier.identificacion?.tipologia || 'Moble';
+    const woodType = dossier.materialesYTecnicas?.maderaPrincipal || 'Fusta massissa';
+
+    const newGuidelines = generateComprehensiveGuidelines(
+      furnitureName,
+      furnitureType,
+      newParts,
+      woodType
+    );
+
+    const newDiagnosis = deriveDiagnosisFromParts(
+      furnitureType,
+      newParts,
+      newGuidelines,
+      technicalAssessment.approach
+    );
 
     const updatedAssessment: TechnicalInterventionAssessment = {
       ...technicalAssessment,
       parts: newParts,
-      diagnosis: {
-        ...(technicalAssessment.diagnosis || {
-          furnitureType: identificacion?.tipologia || 'Moble',
-          structuralIntegrity: 'bona' as const,
-          biologicalRisk: 'cap' as const,
-          surfaceCondition: 'original_bona' as const,
-          patrimonialValueRisk: 'Preservació de la pàtina original',
-          interventionFeasibility: 'alta' as const,
-          totalEstimatedHours: totalHours,
-          totalEstimatedCost: totalCost,
-          requiredSkillLevel: 'avancat' as const
-        }),
-        totalEstimatedHours: totalHours,
-        totalEstimatedCost: totalCost
-      }
+      diagnosis: newDiagnosis,
+      guidelines: newGuidelines,
     };
 
     setTechnicalAssessment(updatedAssessment);
 
+    // Recalculate planned expenses based on the new parts condition and defects
+    const newPlannedExpenses = generateCoherentPlannedExpenses(
+      technicalAssessment.approach || 'conservation',
+      technicalAssessment.selectedUpcyclingTrendId,
+      furnitureType,
+      newParts
+    );
+    setPlannedExpenses(newPlannedExpenses);
+
+    // Recalculate advertising kit with updated parts & pricing
+    const dummyDossier: AppraisalDossier = {
+      ...dossier,
+      technicalIntervention: updatedAssessment,
+      plannedExpenses: newPlannedExpenses,
+    };
+    const updatedKit = generateAdvertisingKit(
+      dummyDossier,
+      technicalAssessment.approach || 'conservation'
+    );
+    setAdvertisingKit(updatedKit);
+
     if (onSaveDossier) {
       const updatedDossier: AppraisalDossier = {
         ...dossier,
-        technicalIntervention: updatedAssessment
+        technicalIntervention: updatedAssessment,
+        plannedExpenses: newPlannedExpenses,
+        advertisingKit: updatedKit,
       };
       onSaveDossier(updatedDossier);
     }
@@ -702,22 +730,13 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
     const updatedKit = generateAdvertisingKit(dossier, approach);
     setAdvertisingKit(updatedKit);
 
-    // Sync planned expenses with the recalculated materials cost if default items exist
-    const updatedPlanned = plannedExpenses.map((p) => {
-      if (p.id === 'plan-1') {
-        return {
-          ...p,
-          amount: Math.max(10, Math.round(recalculatedMaterialsCost * 0.55))
-        };
-      }
-      if (p.id === 'plan-2') {
-        return {
-          ...p,
-          amount: Math.max(10, Math.round(recalculatedMaterialsCost * 0.45))
-        };
-      }
-      return p;
-    });
+    // Generate coherent planned expenses for the new approach reflecting actual parts
+    const updatedPlanned = generateCoherentPlannedExpenses(
+      approach,
+      updated.selectedUpcyclingTrendId,
+      updated.furnitureType,
+      updated.parts
+    );
     setPlannedExpenses(updatedPlanned);
 
     if (onSaveDossier) {
@@ -826,6 +845,15 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
       amount: Number(newPlannedAmount)
     };
 
+    // Guardar o actualitzar a la biblioteca de materials habituals de taller
+    saveWorkshopCustomMaterial({
+      id: `custom-mat-${Date.now()}`,
+      concept: newItem.concept,
+      category: newItem.category,
+      amount: newItem.amount,
+      notes: 'Guardat des de despeses de taller habituals'
+    });
+
     const updated = [...plannedExpenses, newItem];
     setPlannedExpenses(updated);
     setNewPlannedConcept('');
@@ -863,6 +891,15 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
       setEditingPlannedId(null);
       return;
     }
+
+    // Actualitzar a la biblioteca de materials habituals de taller
+    saveWorkshopCustomMaterial({
+      id: `custom-mat-${id}`,
+      concept: editingPlannedConcept.trim(),
+      category: editingPlannedCategory,
+      amount: Number(editingPlannedAmount),
+      notes: 'Preu habitual de taller actualitzat'
+    });
 
     const updated = plannedExpenses.map((item) =>
       item.id === id
@@ -1049,8 +1086,14 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
 
   // Financial calculations for Tab 4 & Tab 5 (linked data)
   const purchaseCost = purchasePriceState;
-  const estimatedHours = technicalAssessment.diagnosis?.totalEstimatedHours || 8.5;
-  const hoursDedicated = typeof actualHoursWorked === 'number' && actualHoursWorked > 0 ? actualHoursWorked : estimatedHours;
+  const estimatedHours =
+    typeof technicalAssessment.diagnosis?.totalEstimatedHours === 'number'
+      ? technicalAssessment.diagnosis.totalEstimatedHours
+      : 8.5;
+  const hoursDedicated =
+    typeof actualHoursWorked === 'number' && actualHoursWorked > 0
+      ? actualHoursWorked
+      : estimatedHours;
   const laborCost = Math.round(hoursDedicated * hourlyRate);
   const plannedMaterialsCost = plannedExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
   const realExpensesTotal = realExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
@@ -2619,112 +2662,204 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
           </div>
 
           {/* 1B. LÒGICA MATEMÀTICA I ARGUMENTS DEL PREU SUGGERIT: DINÀMICA PER A LA PEÇA AVALUADA */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-sm">
-                  📜
+          {(() => {
+            const partsList = technicalAssessment?.parts || [];
+            const isAllImpeccable =
+              partsList.length > 0 && partsList.every((p) => p.condition === 'impeccable');
+            const damagedOrCriticalParts = partsList.filter(
+              (p) => p.condition === 'damaged' || p.condition === 'critical'
+            );
+            const damagedCount = damagedOrCriticalParts.length;
+            const wearCount = partsList.filter((p) => p.condition === 'wear').length;
+            const totalDefectsCount = partsList.reduce(
+              (acc, p) => acc + (p.defects?.length || 0),
+              0
+            );
+            const hasCorcInParts = partsList.some((p) =>
+              p.defects?.some(
+                (d) =>
+                  d.title.toLowerCase().includes('corc') ||
+                  d.title.toLowerCase().includes('xilòfag')
+              )
+            );
+
+            let dynamicConditionBadge = '';
+            let dynamicConditionClass = '';
+            let dynamicSubtitle = '';
+
+            if (isAllImpeccable) {
+              dynamicConditionBadge = 'Estat impecable · Conservació preventiva (0 patologies)';
+              dynamicConditionClass =
+                'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800';
+              dynamicSubtitle =
+                'Peça íntegra sense danys estructurals: hores i despeses adaptades a neteja tècnica i protecció noble.';
+            } else if (damagedCount > 0) {
+              dynamicConditionBadge = `${damagedCount} ${damagedCount === 1 ? 'peça requerint' : 'peces requerint'} intervenció estructural (${totalDefectsCount} defectes)`;
+              dynamicConditionClass =
+                'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border-rose-300 dark:border-rose-800';
+              dynamicSubtitle = `Intervenció correctiva focalitzada en: ${damagedOrCriticalParts.map((p) => p.name).slice(0, 2).join(', ')}${damagedCount > 2 ? ' i altres' : ''}.`;
+            } else if (wearCount > 0) {
+              dynamicConditionBadge = `Desgast d'ús moderat (${wearCount} peces amb pàtina històrica)`;
+              dynamicConditionClass =
+                'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-300 dark:border-amber-800';
+              dynamicSubtitle =
+                'Estructura ferma amb pàtina secular: manteniment, rehidratació i protecció d\'acabats.';
+            } else {
+              dynamicConditionBadge = `${dossier.identificacion?.tipologia || 'Moble'} · ${dossier.identificacion?.estilo || 'Artesanal'}`;
+              dynamicConditionClass =
+                'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-300 dark:border-amber-800';
+              dynamicSubtitle =
+                'Arguments matemàtics, tècnics i de mercat adaptats específicament a aquest expedient';
+            }
+
+            return (
+              <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-sm">
+                      📜
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                          Lògica del preu de venda suggerit: {sanitizeFurnitureTitle(dossier.identificacion?.tipologia || 'Moble', dossier.identificacion?.nombre || 'Moble vintage')}
+                        </h3>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${dynamicConditionClass}`}>
+                          {dynamicConditionBadge}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        {dynamicSubtitle}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <div className="text-right px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-semibold">🌿 Conservació</span>
+                      <span className="text-sm sm:text-base font-bold font-mono text-emerald-600 dark:text-emerald-400">
+                        {suggestedPriceConservation} €
+                      </span>
+                    </div>
+                    <div className="text-right px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-semibold">✨ Upcycling (+20%)</span>
+                      <span className="text-sm sm:text-base font-bold font-mono text-indigo-600 dark:text-indigo-400">
+                        {suggestedPriceUpcycling} €
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                      Lògica transparent del preu de venda suggerit: {sanitizeFurnitureTitle(dossier.identificacion?.tipologia || 'Moble', dossier.identificacion?.nombre || 'Moble vintage')}
-                    </h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
-                      {dossier.identificacion?.tipologia || 'Moble'} · {dossier.identificacion?.estilo || 'Artesanal'}
+
+                {/* Avís explícit de reparació estructural coherent amb l'estat */}
+                {isAllImpeccable ? (
+                  <div className="p-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 flex items-start sm:items-center gap-3 text-xs text-emerald-900 dark:text-emerald-200">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
+                    <span>
+                      <strong>Estat de conservació òptim:</strong> Totes les peces del moble estan en estat impecable. El càlcul de viabilitat no carrega feines estructurals fictícies ni productes desinsectants innecessaris, centrant la valorització en l'autenticitat i la conservació preventiva.
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Arguments matemàtics, tècnics i de mercat adaptats específicament a aquest expedient
-                  </p>
+                ) : (
+                  <div className="p-3.5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 flex items-start sm:items-center gap-3 text-xs text-indigo-900 dark:text-indigo-200">
+                    <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5 sm:mt-0" />
+                    <span>
+                      <strong>Coherència de taller garantida:</strong> Tant la conservació com l'upcycling inclouen la consolidació estructural de les {damagedCount > 0 ? `${damagedCount} peces danyades` : 'peces amb folgança o desgast'} ({damagedOrCriticalParts.map((p) => p.name).slice(0, 2).join(', ') || 'bastidor'}) abans de qualsevol procediment estètic.
+                    </span>
+                  </div>
+                )}
+
+                {/* Desglossament matemàtic pas a pas per a aquest moble */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
+                    <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
+                      <span>1. Preu d'adquisició</span>
+                      <span className="font-mono text-amber-600 dark:text-amber-400">{purchaseCost} €</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      {isAllImpeccable
+                        ? `Adquisició d'ocasió en estat impecable (${dossier.materialesYTecnicas?.maderaPrincipal || 'fusta noble'}). El preu d'entrada de ${purchaseCost} € sense necessitat de desmuntatge ni reintegracions mecàniques garanteix el màxim rendiment líquid del taller.`
+                        : damagedCount > 0
+                        ? `Adquisició com a projecte de taller (${purchaseCost} €). El preu assumit compensa les hores necessàries per reencolar i reparar les ${damagedCount} peces compromeses (${damagedOrCriticalParts.map((p) => p.name).slice(0, 2).join(', ')}).`
+                        : `Adquisició d'ocasió a particular o mercat vintage (${purchaseCost} €). Peça amb fusta de ${dossier.materialesYTecnicas?.maderaPrincipal || 'fusta noble'} amb ampli marge per a la revalorització comercial.`}
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
+                    <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
+                      <span>2. Mà d'obra de taller</span>
+                      <span className="font-mono text-indigo-600 dark:text-indigo-400">{laborCost} €</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      {isAllImpeccable ? (
+                        <>
+                          Sense reparacions estructurals pesades:{' '}
+                          <strong className="text-slate-700 dark:text-slate-200">
+                            {hoursDedicated}h a {hourlyRate} €/h
+                          </strong>{' '}
+                          dedicades exclusivament a despolsat tècnic, comprovació de solidesa i{' '}
+                          {technicalAssessment.approach === 'upcycling'
+                            ? 'acabat contemporani directe mineral mat'
+                            : "reanimació no invasiva de pàtina i encerat noble Renaissance Wax"}
+                          .
+                        </>
+                      ) : (
+                        <>
+                          <strong className="text-slate-700 dark:text-slate-200">
+                            {hoursDedicated}h a {hourlyRate} €/h
+                          </strong>
+                          : Sanejament i consolidació estructural del bastidor i peces afectades (
+                          {Math.round(hoursDedicated * 0.45 * 10) / 10}h) + procediment de taller (
+                          {technicalAssessment.approach === 'upcycling'
+                            ? 'decapat selectiu, imprimació i esmaltat mineral contemporani'
+                            : 'desgreixat neutre, reanimació de pàtina original i encerat noble'}
+                          ) ({Math.round(hoursDedicated * 0.55 * 10) / 10}h).
+                        </>
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
+                    <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
+                      <span>3. Despeses i materials</span>
+                      <span className="font-mono text-emerald-600 dark:text-emerald-400">{activeMaterialsAndExpensesCost} €</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                      {isAllImpeccable
+                        ? `Materials mínims de manteniment (${activeMaterialsAndExpensesCost} €): ${technicalAssessment.approach === 'upcycling' ? 'esmalt mineral a la tisa, fons segellador i oli-cera Osmo mat' : 'cera microcristal·lina Renaissance Wax, draps de microfibra electroestàtics i sabó neutre no iònic (sense consum de coles estructurals ni biocides)'}.`
+                        : `Materials de taller calculats segons patologies (${activeMaterialsAndExpensesCost} €): ${hasCorcInParts ? 'biocida Corpol antixilòfags, ' : ''}${damagedCount > 0 ? 'cola estructural de fuster d\'alta tracció, ' : ''}${technicalAssessment.approach === 'upcycling' ? 'esmalt mineral a la tisa, imprimació bloquejadora i oli-cera Osmo mat' : 'goma laca Lemon descerada, cera d\'abelles verge tradicional i solvents neutres'}.`}
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 space-y-1.5 shadow-xs">
+                    <div className="flex items-center justify-between font-bold">
+                      <span>4. Marge net ({roiPercent}%)</span>
+                      <span className="font-mono text-emerald-400 dark:text-emerald-700">+{netMarginEur} €</span>
+                    </div>
+                    <p className="text-[11px] text-slate-300 dark:text-slate-600 leading-relaxed">
+                      Remunera el risc comercial i amortització del banc de treball, generant un benefici net líquid de <strong>+{netMarginEur} €</strong> sobre un cost total de <strong>{totalCostOfProject} €</strong>.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Arguments clau de mercat específics */}
+                <div className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/40 space-y-2 text-xs">
+                  <h4 className="font-bold text-amber-900 dark:text-amber-300 flex items-center gap-2">
+                    <span>🎯 Justificació comercial per a {sanitizeFurnitureTitle(dossier.identificacion?.tipologia || 'Moble', dossier.identificacion?.nombre || 'Moble vintage')}:</span>
+                  </h4>
+                  <ul className="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc list-inside text-[11px] leading-relaxed">
+                    <li>
+                      <strong>Comparativa amb botigues d'antiquaris i decoració:</strong> Un moble de la tipologia {dossier.identificacion?.tipologia?.toLowerCase() || 'similar'} ({dossier.identificacion?.estilo || 'artesanal d\'època'}, fusta de {dossier.materialesYTecnicas?.maderaPrincipal?.toLowerCase() || 'fusta massissa'}) restaurat en botiga física a Barcelona o Girona es cotitza entre <strong>{Math.round(suggestedSalePrice * 1.5)} € i {Math.round(suggestedSalePrice * 2.1)} €</strong>.
+                    </li>
+                    <li>
+                      <strong>Comparativa amb mobles industrials moderns:</strong> Un moble d'obra nova d'aglomerat sintètic de dimensions semblants té un PVP de <strong>{Math.round(suggestedSalePrice * 0.85)} € a {Math.round(suggestedSalePrice * 1.25)} €</strong> i es devalua ràpidament.
+                    </li>
+                    <li>
+                      <strong>Percepció de valor a {suggestedSalePrice} €:</strong> El client particular obté una peça única de fusta massissa autèntica, consolidada estructuralment al taller i llesta per gaudir a casa, amb un preu altament competitiu que afavoreix una rotació ràpida a Wallapop o Instagram.
+                    </li>
+                  </ul>
                 </div>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-                <div className="text-right px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-semibold">🌿 Conservació</span>
-                  <span className="text-sm sm:text-base font-bold font-mono text-emerald-600 dark:text-emerald-400">
-                    {suggestedPriceConservation} €
-                  </span>
-                </div>
-                <div className="text-right px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 block font-semibold">✨ Upcycling (+20%)</span>
-                  <span className="text-sm sm:text-base font-bold font-mono text-indigo-600 dark:text-indigo-400">
-                    {suggestedPriceUpcycling} €
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Avís explícit de reparació estructural integrada en upcycling i conservació */}
-            <div className="p-3.5 rounded-2xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-200/70 dark:border-indigo-800/50 flex items-start sm:items-center gap-3 text-xs text-indigo-900 dark:text-indigo-200">
-              <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5 sm:mt-0" />
-              <span>
-                <strong>Coherència de taller garantida:</strong> Tant la conservació com l'upcycling inclouen obligatòriament la consolidació estructural prèvia (reencolat d'unions de metxa, fermesa de bastidor i tractament antixilòfags) abans de qualsevol acabat cosmètic o de tendència.
-              </span>
-            </div>
-
-            {/* Desglossament matemàtic pas a pas per a aquest moble */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
-                <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
-                  <span>1. Preu d'adquisició</span>
-                  <span className="font-mono text-amber-600 dark:text-amber-400">{purchaseCost} €</span>
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Adquisició d'ocasió a particular o mercat vintage. Peça amb desgast d'ús ({dossier.materialesYTecnicas?.maderaPrincipal || 'fusta noble'}) adquirida per sota del valor mig de mercat ({purchaseCost} €), oferint un ampli marge de revalorització artesanal.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
-                <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
-                  <span>2. Mà d'obra de taller</span>
-                  <span className="font-mono text-indigo-600 dark:text-indigo-400">{laborCost} €</span>
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  <strong>{hoursDedicated}h a {hourlyRate} €/h</strong>: Consolidació i sanejament mecànic estructural del bastidor ({Math.round(hoursDedicated * 0.45 * 10) / 10}h) + procediment de taller ({technicalAssessment.approach === 'upcycling' ? 'decapat ecològic, imprimació bloquejadora i esmaltat mineral contemporani' : 'reanimació de pàtina original i encerat noble d\'alta conservació'}) ({Math.round(hoursDedicated * 0.55 * 10) / 10}h).
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
-                <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white">
-                  <span>3. Despeses i materials</span>
-                  <span className="font-mono text-emerald-600 dark:text-emerald-400">{activeMaterialsAndExpensesCost} €</span>
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                  Materials de taller inclosos: cola estructural de fuster, tractament antixilòfags Corpol, abrasius fins de calibrat i {technicalAssessment.approach === 'upcycling' ? 'pintura mineral a la tisa, imprimació i oli-cera Osmo mat' : 'goma laca Lemon, cera Renaissance i oli mineral de protecció'}.
-                </p>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 space-y-1.5 shadow-xs">
-                <div className="flex items-center justify-between font-bold">
-                  <span>4. Marge net ({roiPercent}%)</span>
-                  <span className="font-mono text-emerald-400 dark:text-emerald-700">+{netMarginEur} €</span>
-                </div>
-                <p className="text-[11px] text-slate-300 dark:text-slate-600 leading-relaxed">
-                  Remunera el risc comercial del taller, l'amortització del banc d'eines i genera benefici net líquid real sobre un cost total acumulat de <strong>{totalCostOfProject} €</strong>.
-                </p>
-              </div>
-            </div>
-
-            {/* Arguments clau de mercat específics */}
-            <div className="p-4 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-900/40 space-y-2 text-xs">
-              <h4 className="font-bold text-amber-900 dark:text-amber-300 flex items-center gap-2">
-                <span>🎯 Justificació comercial per a {sanitizeFurnitureTitle(dossier.identificacion?.tipologia || 'Moble', dossier.identificacion?.nombre || 'Moble vintage')}:</span>
-              </h4>
-              <ul className="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc list-inside text-[11px] leading-relaxed">
-                <li>
-                  <strong>Comparativa amb botigues d'antiquaris i decoració:</strong> Un moble de la tipologia {dossier.identificacion?.tipologia?.toLowerCase() || 'similar'} ({dossier.identificacion?.estilo || 'artesanal d\'època'}, fusta de {dossier.materialesYTecnicas?.maderaPrincipal?.toLowerCase() || 'fusta massissa'}) restaurat en botiga física a Barcelona o Girona es cotitza entre <strong>{Math.round(suggestedSalePrice * 1.5)} € i {Math.round(suggestedSalePrice * 2.1)} €</strong>.
-                </li>
-                <li>
-                  <strong>Comparativa amb mobles industrials moderns:</strong> Un moble d'obra nova d'aglomerat sintètic de dimensions semblants té un PVP de <strong>{Math.round(suggestedSalePrice * 0.85)} € a {Math.round(suggestedSalePrice * 1.25)} €</strong> i es devalua ràpidament.
-                </li>
-                <li>
-                  <strong>Percepció de valor a {suggestedSalePrice} €:</strong> El client particular obté una peça única de fusta massissa autèntica, consolidada estructuralment al taller i llesta per gaudir a casa, amb un preu altament competitiu que afavoreix una rotació ràpida a Wallapop o Instagram.
-                </li>
-              </ul>
-            </div>
-          </div>
+            );
+          })()}
 
           {/* 1C. COMPARATIVA DE VIABILITAT: CONSERVACIÓ PATRIMONIAL VS UPCYCLING CONTEMPORANI */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
@@ -3261,6 +3396,34 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                         placeholder="0.00"
                         className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold font-mono"
                       />
+                    </div>
+                  </div>
+
+                  {/* Materials habituals de taller */}
+                  <div className="pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                        📦 Materials de compra habitual (clic per omplir ràpid):
+                      </span>
+                      <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">
+                        Preus habituals desats
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+                      {getWorkshopCustomMaterials().slice(0, 8).map((mat) => (
+                        <button
+                          key={mat.id}
+                          type="button"
+                          onClick={() => {
+                            setNewPlannedConcept(mat.concept);
+                            setNewPlannedAmount(mat.amount);
+                            setNewPlannedCategory(mat.category);
+                          }}
+                          className="px-2 py-0.5 rounded-lg text-[10px] font-medium bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:border-slate-400 dark:hover:border-slate-400 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors shadow-2xs"
+                        >
+                          {mat.concept.split('(')[0].trim().slice(0, 28)} ({mat.amount.toFixed(2)} €)
+                        </button>
+                      ))}
                     </div>
                   </div>
 

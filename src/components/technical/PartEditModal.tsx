@@ -179,12 +179,81 @@ export const PartEditModal: React.FC<PartEditModalProps> = ({
     setPhotos((prev) => prev.filter((_, idx) => idx !== index));
   };
 
+  const handleSelectCondition = (newCond: FurniturePartAssessment['condition']) => {
+    setCondition(newCond);
+    if (newCond === 'impeccable') {
+      setEstimatedHours(0.25);
+      setEstimatedCost(5);
+      setDefects([]);
+      setInterventionNeeded('Conservació preventiva: Neteja suau i protecció superficial amb cera noble.');
+    } else if (newCond === 'wear') {
+      setEstimatedHours(1.0);
+      setEstimatedCost(18);
+      setDefects((prev) => {
+        const filtered = prev.filter(
+          (d) =>
+            !d.title.toLowerCase().includes('actiu') &&
+            !d.title.toLowerCase().includes('crític') &&
+            !d.title.toLowerCase().includes('fissura greu')
+        );
+        return filtered.length > 0
+          ? filtered
+          : [{ id: `def-${Date.now()}`, title: "Desgast d'ús superficial", severity: 'lleu' }];
+      });
+      setInterventionNeeded('Manteniment i nutrició: Neteja tècnica superficial i aplicació de cera o oli.');
+    } else if (newCond === 'damaged') {
+      setEstimatedHours(3.0);
+      setEstimatedCost(40);
+      setDefects((prev) => {
+        if (prev.length === 0) {
+          return [{ id: `def-${Date.now()}`, title: 'Desencolatge o mobilitat', severity: 'mitjana' }];
+        }
+        return prev;
+      });
+      setInterventionNeeded('Restauració correctiva: Desmuntatge selectiu, reencolat de metxes i correcció de vernís.');
+    } else if (newCond === 'critical') {
+      setEstimatedHours(5.5);
+      setEstimatedCost(75);
+      setDefects((prev) => {
+        if (prev.length === 0) {
+          return [{ id: `def-${Date.now()}`, title: 'Fissura o esquerda de fusta', severity: 'greu' }];
+        }
+        return prev;
+      });
+      setInterventionNeeded('Restauració urgent: Consolidació profunda, empelts de fusta massissa i sanejament integral.');
+    } else if (newCond === 'missing') {
+      setEstimatedHours(4.0);
+      setEstimatedCost(60);
+      setDefects([{ id: `def-${Date.now()}`, title: 'Pèrdua de material / estellat', severity: 'greu' }]);
+      setInterventionNeeded('Reintegració artesanal: Reproducció de la peça segons model original d\'època.');
+    }
+  };
+
   const handleToggleCommonDefect = (defectTitle: string) => {
     setDefects((prev) => {
       const exists = prev.some((d) => d.title.toLowerCase() === defectTitle.toLowerCase());
       if (exists) {
-        return prev.filter((d) => d.title.toLowerCase() !== defectTitle.toLowerCase());
+        const remaining = prev.filter((d) => d.title.toLowerCase() !== defectTitle.toLowerCase());
+        if (remaining.length === 0 && condition !== 'impeccable') {
+          // If no defects left, can be impeccable or light wear
+        }
+        return remaining;
       } else {
+        // If adding a defect while in impeccable condition, escalate to wear or damaged
+        if (condition === 'impeccable') {
+          const isSevere =
+            defectTitle.toLowerCase().includes('xilòfag') ||
+            defectTitle.toLowerCase().includes('corc') ||
+            defectTitle.toLowerCase().includes('desencolatge') ||
+            defectTitle.toLowerCase().includes('fissura');
+          setCondition(isSevere ? 'damaged' : 'wear');
+          if (estimatedHours === '' || Number(estimatedHours) <= 0.5) {
+            setEstimatedHours(isSevere ? 3.0 : 1.0);
+          }
+          if (estimatedCost === '' || Number(estimatedCost) <= 10) {
+            setEstimatedCost(isSevere ? 40 : 18);
+          }
+        }
         return [
           ...prev,
           {
@@ -321,7 +390,7 @@ export const PartEditModal: React.FC<PartEditModalProps> = ({
                   <button
                     key={cond.value}
                     type="button"
-                    onClick={() => setCondition(cond.value as any)}
+                    onClick={() => handleSelectCondition(cond.value as any)}
                     className={`p-3.5 rounded-2xl text-left border transition-all cursor-pointer ${
                       isSelected
                         ? 'border-slate-900 dark:border-white bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'

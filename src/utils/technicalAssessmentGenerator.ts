@@ -8,6 +8,7 @@ import {
   UpcyclingTrendOption,
   PlannedExpense
 } from '../types/peritaje.ts';
+import { getWorkshopCustomMaterials } from '../db/storage.ts';
 
 export interface FurnitureTypeDefinition {
   id: string;
@@ -585,6 +586,145 @@ export function generateUpcyclingTrendOptions(
   ];
 }
 
+export function deriveDiagnosisFromParts(
+  furnitureType: string,
+  parts: FurniturePartAssessment[],
+  guidelines?: any,
+  approach?: string
+): TechnicalInterventionDiagnosis {
+  const isAllImpeccable = parts.length > 0 && parts.every((p) => p.condition === 'impeccable');
+
+  const hasCritical = parts.some(
+    (p) =>
+      p.condition === 'critical' ||
+      p.defects.some(
+        (d) =>
+          d.severity === 'greu' ||
+          d.title.toLowerCase().includes('fissura') ||
+          d.title.toLowerCase().includes('trencat')
+      )
+  );
+  const hasDamaged = parts.some(
+    (p) =>
+      p.condition === 'damaged' ||
+      p.condition === 'missing' ||
+      p.defects.some(
+        (d) =>
+          d.title.toLowerCase().includes('desencolatge') ||
+          d.title.toLowerCase().includes('mobilitat')
+      )
+  );
+
+  let structuralIntegrity: 'bona' | 'compromesa_lleu' | 'compromesa_greu' = 'bona';
+  if (hasCritical) {
+    structuralIntegrity = 'compromesa_greu';
+  } else if (hasDamaged) {
+    structuralIntegrity = 'compromesa_lleu';
+  }
+
+  const hasActiveBorer = parts.some((p) =>
+    p.defects.some((d) => d.title.toLowerCase().includes('actiu'))
+  );
+  const hasOldBorer = parts.some((p) =>
+    p.defects.some(
+      (d) => d.title.toLowerCase().includes('corc') || d.title.toLowerCase().includes('xilòfag')
+    )
+  );
+  const hasHumidity = parts.some((p) =>
+    p.defects.some(
+      (d) =>
+        d.title.toLowerCase().includes('humitat') ||
+        d.title.toLowerCase().includes('fong') ||
+        d.title.toLowerCase().includes('taques')
+    )
+  );
+
+  let biologicalRisk: 'cap' | 'corc_passat' | 'corc_actiu' | 'fongs_humitat' = 'cap';
+  if (hasActiveBorer) {
+    biologicalRisk = 'corc_actiu';
+  } else if (hasOldBorer) {
+    biologicalRisk = 'corc_passat';
+  } else if (hasHumidity) {
+    biologicalRisk = 'fongs_humitat';
+  }
+
+  const hasOxidizedFinish = parts.some((p) =>
+    p.defects.some(
+      (d) =>
+        d.title.toLowerCase().includes('vernís oxidat') ||
+        d.title.toLowerCase().includes('goma laca') ||
+        d.title.toLowerCase().includes('blanquejada')
+    )
+  );
+  const hasRepaint = parts.some((p) =>
+    p.defects.some(
+      (d) => d.title.toLowerCase().includes('repintat') || d.title.toLowerCase().includes('sintètic')
+    )
+  );
+  const hasRawWood = parts.some((p) =>
+    p.defects.some(
+      (d) => d.title.toLowerCase().includes('fusta nua') || d.title.toLowerCase().includes('decapat')
+    )
+  );
+
+  let surfaceCondition: 'original_bona' | 'vernis_oxidat' | 'repintat_no_original' | 'fusta_nua' =
+    'original_bona';
+  if (hasRepaint) {
+    surfaceCondition = 'repintat_no_original';
+  } else if (hasOxidizedFinish) {
+    surfaceCondition = 'vernis_oxidat';
+  } else if (hasRawWood) {
+    surfaceCondition = 'fusta_nua';
+  }
+
+  const totalEstimatedHours =
+    Math.round(parts.reduce((acc, p) => acc + (Number(p.estimatedHours) || 0), 0) * 10) / 10;
+  const totalEstimatedCost = Math.round(
+    parts.reduce((acc, p) => acc + (Number(p.estimatedCost) || 0), 0)
+  );
+
+  let requiredSkillLevel: 'principiant' | 'avancat' | 'mestre_artesa' = 'principiant';
+  if (
+    structuralIntegrity === 'compromesa_greu' ||
+    parts.some((p) => p.defects.some((d) => d.title.toLowerCase().includes('xapa')))
+  ) {
+    requiredSkillLevel = 'mestre_artesa';
+  } else if (structuralIntegrity === 'compromesa_lleu' || biologicalRisk === 'corc_actiu') {
+    requiredSkillLevel = 'avancat';
+  }
+
+  let interventionFeasibility: 'molt_alta' | 'alta' | 'moderada' | 'desaconsellada' = 'alta';
+  if (isAllImpeccable) {
+    interventionFeasibility = 'molt_alta';
+  } else if (structuralIntegrity === 'compromesa_greu' && totalEstimatedHours > 18) {
+    interventionFeasibility = 'moderada';
+  }
+
+  let patrimonialValueRisk = 'Preservació de la pàtina històrica i acabat original';
+  if (isAllImpeccable) {
+    patrimonialValueRisk =
+      'Peça en estat impecable: risc patrimonial nul, es recomana conservació preventiva no invasiva.';
+  } else if (biologicalRisk === 'corc_actiu') {
+    patrimonialValueRisk =
+      "Risc per activitat de xilòfags: cal tractament d'immediat per aturar la degradació interna.";
+  } else if (structuralIntegrity === 'compromesa_greu') {
+    patrimonialValueRisk =
+      "Risc d'inestabilitat estructural greu: prioritat a les unions abans de qualsevol acabat estètic.";
+  }
+
+  return {
+    furnitureType: furnitureType || 'Moble',
+    structuralIntegrity,
+    biologicalRisk,
+    surfaceCondition,
+    patrimonialValueRisk,
+    interventionFeasibility,
+    totalEstimatedHours,
+    totalEstimatedCost,
+    requiredSkillLevel,
+  };
+}
+
 export function generateComprehensiveGuidelines(
   furnitureName: string,
   furnitureType: string,
@@ -598,8 +738,17 @@ export function generateComprehensiveGuidelines(
   recommendedProducts: string[];
 } {
   const fTypeLower = (furnitureType || '').toLowerCase();
-  const isLarge = fTypeLower.includes('aparador') || fTypeLower.includes('bufet') || fTypeLower.includes('armari') || fTypeLower.includes('vitrina');
-  const isMedium = fTypeLower.includes('comoda') || (fTypeLower.includes('taula') && !fTypeLower.includes('auxiliar') && !fTypeLower.includes('centre')) || fTypeLower.includes('escriptori');
+  const isLarge =
+    fTypeLower.includes('aparador') ||
+    fTypeLower.includes('bufet') ||
+    fTypeLower.includes('armari') ||
+    fTypeLower.includes('vitrina');
+  const isMedium =
+    fTypeLower.includes('comoda') ||
+    (fTypeLower.includes('taula') &&
+      !fTypeLower.includes('auxiliar') &&
+      !fTypeLower.includes('centre')) ||
+    fTypeLower.includes('escriptori');
   const isSmallPiece =
     fTypeLower.includes('auxiliar') ||
     fTypeLower.includes('centre') ||
@@ -612,7 +761,10 @@ export function generateComprehensiveGuidelines(
     fTypeLower.includes('tamboret') ||
     fTypeLower.includes('pedestal');
 
-  const hasCorc = parts.some((p) => p.defects.some((d) => d.title.toLowerCase().includes('corc') || d.title.toLowerCase().includes('xilòfag')));
+  const isAllImpeccable = parts.length > 0 && parts.every((p) => p.condition === 'impeccable');
+  const hasCorc = parts.some((p) =>
+    p.defects.some((d) => d.title.toLowerCase().includes('corc') || d.title.toLowerCase().includes('xilòfag'))
+  );
   const hasStructuralIssues = parts.some((p) => p.condition === 'damaged' || p.condition === 'critical');
   const hasVeneerIssues = parts.some((p) => p.defects.some((d) => d.title.toLowerCase().includes('xapa')));
   const hasHardware = parts.some(
@@ -623,7 +775,8 @@ export function generateComprehensiveGuidelines(
       p.name.toLowerCase().includes('frontissa') ||
       p.name.toLowerCase().includes('mecanisme')
   );
-  const hasHardwareIssues = hasHardware && parts.some((p) => p.category === 'ferratges' && p.condition !== 'impeccable');
+  const hasHardwareIssues =
+    hasHardware && parts.some((p) => p.category === 'ferratges' && p.condition !== 'impeccable');
   const hasLocks = parts.some(
     (p) =>
       p.name.toLowerCase().includes('pany') ||
@@ -631,151 +784,241 @@ export function generateComprehensiveGuidelines(
       p.defects.some((d) => d.title.toLowerCase().includes('pany'))
   );
 
-  const cleaningHours = hasCorc
+  const cleaningHours = isAllImpeccable
+    ? 0.5
+    : hasCorc
     ? (isLarge ? 3.5 : isMedium ? 2.5 : isSmallPiece ? 1.0 : 1.5)
     : (isLarge ? 2.0 : isMedium ? 1.5 : isSmallPiece ? 0.75 : 1.0);
-  const structuralHours = hasStructuralIssues
+  const structuralHours = isAllImpeccable
+    ? 0.25
+    : hasStructuralIssues
     ? (isLarge ? 4.5 : isMedium ? 3.5 : isSmallPiece ? 1.5 : 2.0)
-    : (hasVeneerIssues ? (isLarge ? 3.0 : isSmallPiece ? 1.0 : 2.0) : (isLarge ? 2.0 : isSmallPiece ? 0.75 : 1.0));
-  const surfaceFinishHours = isLarge ? 4.5 : isMedium ? 3.0 : isSmallPiece ? 1.5 : 2.0;
-  const hardwareHours = hasHardware ? (hasHardwareIssues ? (isLarge ? 2.0 : 1.5) : 1.0) : 0;
+    : (hasVeneerIssues ? (isLarge ? 3.0 : isSmallPiece ? 1.0 : 2.0) : (isLarge ? 1.5 : isSmallPiece ? 0.5 : 0.75));
+  const surfaceFinishHours = isAllImpeccable
+    ? 0.5
+    : (isLarge ? 4.5 : isMedium ? 3.0 : isSmallPiece ? 1.5 : 2.0);
+  const hardwareHours = isAllImpeccable
+    ? 0.25
+    : (hasHardware ? (hasHardwareIssues ? (isLarge ? 2.0 : 1.5) : 1.0) : 0);
 
   // Protocol Conservació Patrimonial (Carta de Venècia & ICOM-CC)
-  const conservationPhases: InterventionPhase[] = [
-    {
-      phaseNumber: 1,
-      phaseName: 'Neteja química controlada i desinsectació curativa/preventiva',
-      estimatedHours: cleaningHours,
-      estimatedCost: hasCorc ? 28 : 16,
-      steps: [
+  const conservationPhases: InterventionPhase[] = isAllImpeccable
+    ? [
         {
-          id: 'c-step-1',
-          title: 'Despolsat mecànic en sec i aspiració de buits',
-          detailedProcedure:
-            'Aspiració amb broquet de truja suau a baixa potència de totes les ranures, buits de calaix i motllures. Raspallat suau amb pinzell de pèl de marta per eliminar acumulacions de pols secular sense ratllar el suport.',
-          tools: 'Aspirador regulable, pinzell de pèl de marta núm. 12, draps de microfibra electroestàtics',
-          productsRecommended: ['Aire comprimit suau', 'Drap de cotó 100%'],
-          estimatedMinutes: 30,
-          reversibilityNote: 'Procés físic no invasiu.'
+          phaseNumber: 1,
+          phaseName: 'Neteja superficial i conservació preventiva',
+          estimatedHours: cleaningHours,
+          estimatedCost: 8,
+          steps: [
+            {
+              id: 'c-step-1',
+              title: 'Despolsat mecànic en sec i neteja superficial',
+              detailedProcedure:
+                'Aspiració amb broquet de truja suau a baixa potència de motllures i ranures. Neteja superficial amb drap de microfibra electroestàtic. La peça es manté en estat impecable sense acumulació de greixos ni brutícia secular profunda.',
+              tools: 'Aspirador regulable a baixa potència, drap de microfibra',
+              productsRecommended: ['Aire comprimit suau', 'Drap de cotó 100%'],
+              estimatedMinutes: 20,
+              reversibilityNote: 'Procés físic no invasiu.',
+            },
+          ],
         },
         {
-          id: 'c-step-2',
-          title: 'Neteja de greixos i brutícia superficial amb sabó neutre',
-          detailedProcedure:
-            'Neteja puntual amb emulsió aquosa-solvent de sabó neutre no iònic Vulpex (al 2% en White Spirit o aigua desionitzada tèbia). Fregat molt controlat amb cotó en cercles suaus sense saturar la fusta per no estovar la cua animal subjacent. Assecat immediat amb drap eixut.',
-          tools: 'Cotó hidròfil pur, hisops de fusta, pinzell rodó pla',
-          productsRecommended: ['Sabó líquid no iònic Vulpex', 'White Spirit desodoritzat / Aigua desmineralitzada'],
-          estimatedMinutes: 45,
-          safetyWarnings: 'Treballar en espai ventilat si s\'utilitza solvent orgànic.'
+          phaseNumber: 2,
+          phaseName: "Inspecció de seguretat estructural i estabilitat d'unions",
+          estimatedHours: structuralHours,
+          estimatedCost: 6,
+          steps: [
+            {
+              id: 'c-step-4',
+              title: "Verificació d'estabilitat i caixes/metxes",
+              detailedProcedure:
+                "Inspecció tècnica de totes les caixes, metxes i elements d'unió. Comprovat que tots els elements estan ferms, sòlids i lliures d'oscil·lacions, sense requerir desmuntatge ni reencolat estructural.",
+              tools: "Regle d'ebenista, galga de tolerància",
+              productsRecommended: ['Feltres protectors per a les potes'],
+              estimatedMinutes: 15,
+              reversibilityNote: 'Conservació preventiva sense intervenció física.',
+            },
+          ],
         },
-        ...(hasCorc
+        {
+          phaseNumber: 3,
+          phaseName: "Nutrició protectora i encerat noble d'alta conservació",
+          estimatedHours: surfaceFinishHours,
+          estimatedCost: 12,
+          steps: [
+            {
+              id: 'c-step-8',
+              title: 'Encerat final protector amb cera microcristal·lina Renaissance',
+              detailedProcedure:
+                'Aplicació a mà d\'una fina pel·lícula homogènia de cera microcristal·lina pura Renaissance Wax per nodrir la fusta i protegir el vernís original intacte contra la humitat i empremtes.',
+              tools: 'Raspall de crin de cavall natural, drap de franela de cotó',
+              productsRecommended: ['Cera microcristal·lina Renaissance Wax'],
+              estimatedMinutes: 30,
+            },
+          ],
+        },
+        ...(hasHardware
           ? [
               {
-                id: 'c-step-3',
-                title: 'Tractament antitèmits i xilòfags per infiltració puntual i embolcallat hermètic',
-                detailedProcedure:
-                  'Infiltració d\'insecticida biocida a base de permetrina pura al 0.2% mitjançant xeringa mèdica amb agulla fina a cadascun dels forats de sortida actius. Posterior embolcallat complet de la peça amb film estirable de polietilè durant un mínim de 72 hores per garantir penetració per gasificació interna.',
-                tools: 'Xeringues de 10 ml amb agulla intramuscular 0.8 mm, film extensible hermètic, cinta de precinte',
-                productsRecommended: ['Biocida xilòfag Corpol / Xylamon Matacarcomas base solvent', 'Permetrina tècnica'],
-                estimatedMinutes: 60,
-                safetyWarnings: 'Ús obligatori de guants de nitril i màscara amb filtre per a vapors orgànics (A2P3).'
-              }
+                phaseNumber: 4,
+                phaseName: 'Manteniment preventiu de ferratges',
+                estimatedHours: hardwareHours,
+                estimatedCost: 6,
+                steps: [
+                  {
+                    id: 'c-step-9',
+                    title: 'Lubricació seca i neteja superficial de metalls',
+                    detailedProcedure:
+                      'Neteja superficial no abrasiva de metalls amb drap sec i microaplicació de grafit sec o vaselina neutra als mecanismes.',
+                    tools: 'Drap de microfibra, hisop de cotó',
+                    productsRecommended: ['Oli de vaselina farmacèutic'],
+                    estimatedMinutes: 15,
+                  },
+                ],
+              },
             ]
-          : [])
+          : []),
       ]
-    },
-    {
-      phaseNumber: 2,
-      phaseName: 'Consolidació estructural, unions de fusteria i reintegració volumètrica',
-      estimatedHours: structuralHours,
-      estimatedCost: hasStructuralIssues ? 35 : 20,
-      steps: [
+    : [
         {
-          id: 'c-step-4',
-          title: 'Desmuntatge selectiu i neteja de cues velles degradades',
-          detailedProcedure:
-            'Desmuntar únicament les peces o unions que presentin mobilitat perillosa. Retirar la cua d\'origen animal o sintètica vella cristal·litzada amb vapor controlat o espàtula calenta sense erosionar les caixes ni les metxes.',
-          tools: 'Espàtula tèrmica de restauració, enformador petit de 4 mm molt esmolat, serjants de fleix',
-          productsRecommended: ['Alcohol etílic 96º per estovar cues velles'],
-          estimatedMinutes: 45,
-          reversibilityNote: 'Preservació íntegra dels talls d\'eina originals.'
+          phaseNumber: 1,
+          phaseName: 'Neteja química controlada i desinsectació curativa/preventiva',
+          estimatedHours: cleaningHours,
+          estimatedCost: hasCorc ? 28 : 16,
+          steps: [
+            {
+              id: 'c-step-1',
+              title: 'Despolsat mecànic en sec i aspiració de buits',
+              detailedProcedure:
+                'Aspiració amb broquet de truja suau a baixa potència de totes les ranures, buits de calaix i motllures. Raspallat suau amb pinzell de pèl de marta per eliminar acumulacions de pols secular sense ratllar el suport.',
+              tools: 'Aspirador regulable, pinzell de pèl de marta núm. 12, draps de microfibra electroestàtics',
+              productsRecommended: ['Aire comprimit suau', 'Drap de cotó 100%'],
+              estimatedMinutes: 30,
+              reversibilityNote: 'Procés físic no invasiu.',
+            },
+            {
+              id: 'c-step-2',
+              title: 'Neteja de greixos i brutícia superficial amb sabó neutre',
+              detailedProcedure:
+                'Neteja puntual amb emulsió aquosa-solvent de sabó neutre no iònic Vulpex (al 2% en White Spirit o aigua desionitzada tèbia). Fregat molt controlat amb cotó en cercles suaus sense saturar la fusta per no estovar la cua animal subjacent. Assecat immediat amb drap eixut.',
+              tools: 'Cotó hidròfil pur, hisops de fusta, pinzell rodó pla',
+              productsRecommended: ['Sabó líquid no iònic Vulpex', 'White Spirit desodoritzat / Aigua desmineralitzada'],
+              estimatedMinutes: 45,
+              safetyWarnings: 'Treballar en espai ventilat si s\'utilitza solvent orgànic.',
+            },
+            ...(hasCorc
+              ? [
+                  {
+                    id: 'c-step-3',
+                    title: 'Tractament antitèmits i xilòfags per infiltració puntual i embolcallat hermètic',
+                    detailedProcedure:
+                      'Infiltració d\'insecticida biocida a base de permetrina pura al 0.2% mitjançant xeringa mèdica amb agulla fina a cadascun dels forats de sortida actius. Posterior embolcallat complet de la peça amb film estirable de polietilè durant un mínim de 72 hores per garantir penetració per gasificació interna.',
+                    tools: 'Xeringues de 10 ml amb agulla intramuscular 0.8 mm, film extensible hermètic, cinta de precinte',
+                    productsRecommended: ['Biocida xilòfag Corpol / Xylamon Matacarcomas base solvent', 'Permetrina tècnica'],
+                    estimatedMinutes: 60,
+                    safetyWarnings: 'Ús obligatori de guants de nitril i màscara amb filtre per a vapors orgànics (A2P3).',
+                  },
+                ]
+              : []),
+          ],
         },
         {
-          id: 'c-step-5',
-          title: 'Encolat tradicional reversible amb cua d\'origen animal en calent',
-          detailedProcedure:
-            'Preparació de cua de conill o peix al bany maria a 60ºC. Aplicació ràpida a les metxes i assemblatges. Premsat mitjançant serjants amb taquetes de fusta de sacrifici folrades de suro per evitar marques de pressió a les motllures. Temps de premsat: 12 hores.',
-          tools: 'Pote elèctric de cola amb termòstat, serjants paral·lels Bessey, falques de fusta tova',
-          productsRecommended: ['Cola d\'ossos / cua de conill en grànuls', 'Cola reversible de peix líquida Milligan & Higgins'],
-          estimatedMinutes: 60,
-          reversibilityNote: 'Totalment reversible amb aigua tèbia segons la Carta de Venècia.'
+          phaseNumber: 2,
+          phaseName: 'Consolidació estructural, unions de fusteria i reintegració volumètrica',
+          estimatedHours: structuralHours,
+          estimatedCost: hasStructuralIssues ? 35 : 20,
+          steps: [
+            {
+              id: 'c-step-4',
+              title: 'Desmuntatge selectiu i neteja de cues velles degradades',
+              detailedProcedure:
+                'Desmuntar únicament les peces o unions que presentin mobilitat perillosa. Retirar la cua d\'origen animal o sintètica vella cristal·litzada amb vapor controlat o espàtula calenta sense erosionar les caixes ni les metxes.',
+              tools: 'Espàtula tèrmica de restauració, enformador petit de 4 mm molt esmolat, serjants de fleix',
+              productsRecommended: ['Alcohol etílic 96º per estovar cues velles'],
+              estimatedMinutes: 45,
+              reversibilityNote: 'Preservació íntegra dels talls d\'eina originals.',
+            },
+            {
+              id: 'c-step-5',
+              title: 'Encolat tradicional reversible amb cua d\'origen animal en calent',
+              detailedProcedure:
+                'Preparació de cua de conill o peix al bany maria a 60ºC. Aplicació ràpida a les metxes i assemblatges. Premsat mitjançant serjants amb taquetes de fusta de sacrifici folrades de suro per evitar marques de pressió a les motllures. Temps de premsat: 12 hores.',
+              tools: 'Pote elèctric de cola amb termòstat, serjants paral·lels Bessey, falques de fusta tova',
+              productsRecommended: ['Cola d\'ossos / cua de conill en grànuls', 'Cola reversible de peix líquida Milligan & Higgins'],
+              estimatedMinutes: 60,
+              reversibilityNote: 'Totalment reversible amb aigua tèbia segons la Carta de Venècia.',
+            },
+            ...(hasVeneerIssues
+              ? [
+                  {
+                    id: 'c-step-6',
+                    title: 'Rehidratació i assentament de xapes bufades',
+                    detailedProcedure:
+                      'Infiltració de cua d\'esturió o conill tèbia dessota la bossa d\'aire mitjançant microcànula. Aplicació de calor controlada amb ferro de restauració a 55ºC intercalant paper teflonat i premsat ferm fins a refredar.',
+                    tools: 'Microcànules, espàtula escalfadora amb control digital, blocs de plom o serjants C',
+                    productsRecommended: ['Cua d\'esturió / gelatina tècnica fotogràfica', 'Paper de silicona teflonat'],
+                    estimatedMinutes: 50,
+                  },
+                ]
+              : []),
+          ],
         },
-        ...(hasVeneerIssues
+        {
+          phaseNumber: 3,
+          phaseName: 'Regeneració de pàtina, acabat històric i protecció final',
+          estimatedHours: surfaceFinishHours,
+          estimatedCost: isLarge ? 34 : 22,
+          steps: [
+            {
+              id: 'c-step-7',
+              title: 'Reanimació no abrasiva del vernís d\'època (Reviving de pàtina)',
+              detailedProcedure:
+                'Passada circular molt suau amb "tampon" de cotó amarat amb barreja equilibrada d\'oli de lli refinat, alcohol de 99º i essència pura de trementina (fórmula clàssica 1:1:1). Retira l\'oxidació sense eliminar les capes de goma laca originals de la peça.',
+              tools: 'Monyeca de cotó en teixit de fil fi, llana d\'acer extrafina 0000 sense oli',
+              productsRecommended: ['Oli de lli pur desacidificat', 'Alcohol etílic absolut 99.9º', 'Trementina vegetal de pi'],
+              estimatedMinutes: 50,
+              reversibilityNote: 'Preserva la pàtina centenària, que representa el 65% de la cotització de la peça.',
+            },
+            {
+              id: 'c-step-8',
+              title: 'Encerat final d\'alta conservació amb cera microcristal·lina',
+              detailedProcedure:
+                'Aplicació a mà d\'una capa microscòpica i homogènia de cera microcristal·lina pura. Deixar eixugar 25 minuts i polir manualment amb raspall de crin de cavall natural i drap de franela fins a obtenir una brillantor sedosa i hidròfoba.',
+              tools: 'Raspall de crin de cavall, drap de franela de cotó',
+              productsRecommended: ['Cera microcristal·lina Renaissance Wax (utilitzada pel British Museum)', 'Cera d\'abella natural verge'],
+              estimatedMinutes: 40,
+            },
+          ],
+        },
+        ...(hasHardware
           ? [
               {
-                id: 'c-step-6',
-                title: 'Rehidratació i assentament de xapes bufades',
-                detailedProcedure:
-                  'Infiltració de cua d\'esturió o conill tèbia dessota la bossa d\'aire mitjançant microcànula. Aplicació de calor controlada amb ferro de restauració a 55ºC intercalant paper teflonat i premsat ferm fins a refredar.',
-                tools: 'Microcànules, espàtula escalfadora amb control digital, blocs de plom o serjants C',
-                productsRecommended: ['Cua d\'esturió / gelatina tècnica fotogràfica', 'Paper de silicona teflonat'],
-                estimatedMinutes: 50
-              }
+                phaseNumber: 4,
+                phaseName: hasLocks
+                  ? 'Conservació conservadora de ferratges i panyeria'
+                  : 'Conservació conservadora de ferratges i ferramentes',
+                estimatedHours: hardwareHours,
+                estimatedCost: 14,
+                steps: [
+                  {
+                    id: 'c-step-9',
+                    title: 'Neteja superficial no agressiva de llautons o forja',
+                    detailedProcedure: hasLocks
+                      ? 'Neteja de brutícia superficial amb oli mineral de vaselina i llana d\'acer 0000. Mai polir a màquina ni utilitzar banys d\'àcid que retirin el relleu fosc dels buits. Lubricació interna dels mecanismes de pany amb grafit en pols sec.'
+                      : 'Neteja de brutícia superficial amb oli mineral de vaselina i llana d\'acer 0000 sense alterar la pàtina original dels metalls.',
+                    tools: 'Llana d\'acer 0000, hisops, raspall de llautó fi',
+                    productsRecommended: hasLocks
+                      ? ['Grafit micronitzat sec per a panys', 'Oli de vaselina farmacèutic']
+                      : ['Oli de vaselina farmacèutic'],
+                    estimatedMinutes: 40,
+                    safetyWarnings:
+                      'No usar productes àcids com vinagre o abrillantadors químics que cremin el bronze.',
+                  },
+                ],
+              },
             ]
-          : [])
-      ]
-    },
-    {
-      phaseNumber: 3,
-      phaseName: 'Regeneració de pàtina, acabat històric i protecció final',
-      estimatedHours: surfaceFinishHours,
-      estimatedCost: isLarge ? 34 : 22,
-      steps: [
-        {
-          id: 'c-step-7',
-          title: 'Reanimació no abrasiva del vernís d\'època (Reviving de pàtina)',
-          detailedProcedure:
-            'Passada circular molt suau amb "tampon" de cotó amarat amb barreja equilibrada d\'oli de lli refinat, alcohol de 99º i essència pura de trementina (fórmula clàssica 1:1:1). Retira l\'oxidació sense eliminar les capes de goma laca originals de la peça.',
-          tools: 'Monyeca de cotó en teixit de fil fi, llana d\'acer extrafina 0000 sense oli',
-          productsRecommended: ['Oli de lli pur desacidificat', 'Alcohol etílic absolut 99.9º', 'Trementina vegetal de pi'],
-          estimatedMinutes: 50,
-          reversibilityNote: 'Preserva la pàtina centenària, que representa el 65% de la cotització de la peça.'
-        },
-        {
-          id: 'c-step-8',
-          title: 'Encerat final d\'alta conservació amb cera microcristal·lina',
-          detailedProcedure:
-            'Aplicació a mà d\'una capa microscòpica i homogènia de cera microcristal·lina pura. Deixar eixugar 25 minuts i polir manualment amb raspall de crin de cavall natural i drap de franela fins a obtenir una brillantor sedosa i hidròfoba.',
-          tools: 'Raspall de crin de cavall, drap de franela de cotó',
-          productsRecommended: ['Cera microcristal·lina Renaissance Wax (utilitzada pel British Museum)', 'Cera d\'abella natural verge'],
-          estimatedMinutes: 40
-        }
-      ]
-    },
-    ...(hasHardware
-      ? [
-          {
-            phaseNumber: 4,
-            phaseName: hasLocks ? 'Conservació conservadora de ferratges i panyeria' : 'Conservació conservadora de ferratges i ferramentes',
-            estimatedHours: hardwareHours,
-            estimatedCost: 14,
-            steps: [
-              {
-                id: 'c-step-9',
-                title: 'Neteja superficial no agressiva de llautons o forja',
-                detailedProcedure: hasLocks
-                  ? 'Neteja de brutícia superficial amb oli mineral de vaselina i llana d\'acer 0000. Mai polir a màquina ni utilitzar banys d\'àcid que retirin el relleu fosc dels buits. Lubricació interna dels mecanismes de pany amb grafit en pols sec.'
-                  : 'Neteja de brutícia superficial amb oli mineral de vaselina i llana d\'acer 0000 sense alterar la pàtina original dels metalls.',
-                tools: 'Llana d\'acer 0000, hisops, raspall de llautó fi',
-                productsRecommended: hasLocks ? ['Grafit micronitzat sec per a panys', 'Oli de vaselina farmacèutic'] : ['Oli de vaselina farmacèutic'],
-                estimatedMinutes: 40,
-                safetyWarnings: 'No usar productes àcids com vinagre o abrillantadors químics que cremin el bronze.'
-              }
-            ]
-          }
-        ]
-      : [])
-  ];
+          : []),
+      ];
 
   // Identification of piece archetype for specialized guidelines
   const isDesk =
@@ -1343,12 +1586,66 @@ export function generateComprehensiveGuidelines(
     'Oli-cera de protecció Osmo Polyx-Oil 3062 mat'
   ];
 
-  const upcyclingTrendOptions = generateUpcyclingTrendOptions(furnitureType, furnitureName, materialsSummary);
+  let finalUpcyclingPhases = upcyclingPhases;
+  let finalUpcyclingTrendOptions = generateUpcyclingTrendOptions(furnitureType, furnitureName, materialsSummary);
+
+  if (isAllImpeccable) {
+    finalUpcyclingPhases = upcyclingPhases.map((phase) => {
+      if (phase.phaseNumber === 1) {
+        return {
+          ...phase,
+          phaseName: "Neteja tècnica, desgreixat suau i comprovació d'estabilitat",
+          estimatedHours: 0.5,
+          estimatedCost: 8,
+          steps: [
+            {
+              id: `${phase.steps[0]?.id || 'u-step'}-impeccable`,
+              title: "Verificació preventiva d'estabilitat i desgreixat suau",
+              detailedProcedure:
+                "Comprovació d'estabilitat del bastidor i unions. La peça es troba en estat impecable: no requereix desmuntatge ni reencolat estructural. Es procedeix directament a la neteja tècnica i desgreixat suau previ a l'acabat contemporani.",
+              tools: "Drap de cotó 100%, broquet suau d'aspiració",
+              productsRecommended: ['Sabó neutre Vulpex', 'Drap de microfibra'],
+              estimatedMinutes: 30,
+            },
+          ],
+        };
+      }
+      return phase;
+    });
+
+    finalUpcyclingTrendOptions = finalUpcyclingTrendOptions.map((opt) => ({
+      ...opt,
+      estimatedHours: Math.max(3.5, Math.round(opt.estimatedHours * 0.65 * 10) / 10),
+      estimatedCost: Math.max(28, Math.round(opt.estimatedCost * 0.7)),
+      phases: opt.phases.map((p) => {
+        if (p.phaseNumber === 1) {
+          return {
+            ...p,
+            phaseName: "Neteja tècnica, desgreixat suau i comprovació d'estabilitat",
+            estimatedHours: 0.5,
+            estimatedCost: 8,
+            steps: [
+              {
+                id: `${p.steps[0]?.id || 'u-opt'}-impeccable`,
+                title: "Verificació preventiva d'estabilitat i desgreixat",
+                detailedProcedure:
+                  "Peça en estat impecable: no cal reencolat estructural. Només revisió ràpida de solidesa i desgreixat suau previ a la intervenció estètica.",
+                tools: 'Drap de cotó 100%, raspall suau',
+                productsRecommended: ['Sabó neutre', 'Alcohol desgreixant suau'],
+                estimatedMinutes: 30,
+              },
+            ],
+          };
+        }
+        return p;
+      }),
+    }));
+  }
 
   return {
     conservationPhases,
-    upcyclingPhases,
-    upcyclingTrendOptions,
+    upcyclingPhases: finalUpcyclingPhases,
+    upcyclingTrendOptions: finalUpcyclingTrendOptions,
     criticalWarnings,
     recommendedProducts
   };
@@ -1781,27 +2078,143 @@ export function buildDefaultTechnicalIntervention(
   };
 }
 
-export function generateCoherentPlannedExpenses(
+export function calibrateExpenseWithWorkshopMaterials(expenses: PlannedExpense[]): PlannedExpense[] {
+  try {
+    const customMaterials = getWorkshopCustomMaterials();
+    if (!customMaterials || customMaterials.length === 0) return expenses;
+
+    return expenses.map((exp) => {
+      const expConceptLower = exp.concept.toLowerCase();
+      const matched = customMaterials.find((m) => {
+        const mConceptLower = m.concept.toLowerCase();
+        if (expConceptLower.includes(mConceptLower) || mConceptLower.includes(expConceptLower)) return true;
+        if ((expConceptLower.includes('pintura') || expConceptLower.includes('chalk')) && (mConceptLower.includes('pintura') || mConceptLower.includes('chalk'))) return true;
+        if (expConceptLower.includes('cera') && mConceptLower.includes('cera')) return true;
+        if ((expConceptLower.includes('vernís') || expConceptLower.includes('vernis')) && (mConceptLower.includes('vernís') || mConceptLower.includes('vernis'))) return true;
+        if (expConceptLower.includes('imprimaci') && mConceptLower.includes('imprimaci')) return true;
+        if (expConceptLower.includes('cola') && mConceptLower.includes('cola')) return true;
+        if ((expConceptLower.includes('biocida') || expConceptLower.includes('carcoma') || expConceptLower.includes('xilòfag')) && (mConceptLower.includes('biocida') || mConceptLower.includes('carcoma'))) return true;
+        if (expConceptLower.includes('decapant') && mConceptLower.includes('decapant')) return true;
+        if ((expConceptLower.includes('paper de vidre') || expConceptLower.includes('abrasíus') || expConceptLower.includes('abrasives') || expConceptLower.includes('llana')) && (mConceptLower.includes('paper de vidre') || mConceptLower.includes('llana'))) return true;
+        if ((expConceptLower.includes('tirador') || expConceptLower.includes('ferratge')) && (mConceptLower.includes('tirador') || mConceptLower.includes('ferratge'))) return true;
+        return false;
+      });
+
+      if (matched) {
+        return {
+          ...exp,
+          amount: matched.amount,
+          notes: matched.supplier ? `Preu del proveïdor habitual (${matched.supplier})` : exp.notes
+        };
+      }
+      return exp;
+    });
+  } catch {
+    return expenses;
+  }
+}
+
+function generateRawPlannedExpenses(
   approach: 'conservation' | 'upcycling' | 'hybrid',
   upcyclingTrendId?: string,
-  furnitureType?: string
+  furnitureType?: string,
+  parts?: FurniturePartAssessment[]
 ): PlannedExpense[] {
-  if (approach === 'upcycling' || approach === 'hybrid') {
-    // Totes les opcions d'upcycling inclouen primer els materials de sanejament i reparació estructural de taller
-    const structuralBaseExpenses: PlannedExpense[] = [
+  const isAllImpeccable =
+    parts && parts.length > 0 && parts.every((p) => p.condition === 'impeccable');
+  const hasCorc = parts
+    ? parts.some((p) =>
+        p.defects.some(
+          (d) =>
+            d.title.toLowerCase().includes('corc') || d.title.toLowerCase().includes('xilòfag')
+        )
+      )
+    : true;
+  const hasStructuralIssues = parts
+    ? parts.some(
+        (p) =>
+          p.condition === 'damaged' || p.condition === 'critical' || p.condition === 'missing'
+      )
+    : true;
+  const hasVeneerIssues = parts
+    ? parts.some((p) => p.defects.some((d) => d.title.toLowerCase().includes('xapa')))
+    : false;
+
+  if (isAllImpeccable) {
+    if (approach === 'upcycling' || approach === 'hybrid') {
+      const paintConcept =
+        upcyclingTrendId === 'trend-dark-chic'
+          ? 'Esmalt mineral mat profund to Negre Grafit / Carbó fumat (resistent a frecs)'
+          : upcyclingTrendId === 'trend-botanical'
+          ? 'Pintura a la tisa ecològica to Verd Sàlvia / Eucaliptus empolsat (Chalk Paint)'
+          : 'Pintura mineral a la tisa to Blanc Lli / Ivori i fons segellador';
+
+      const oilWaxConcept =
+        upcyclingTrendId === 'trend-dark-chic'
+          ? 'Oli de tung i cera fosca antiquària per contrast de fusta nua'
+          : upcyclingTrendId === 'trend-botanical'
+          ? 'Cera protectora incolora verge d\'abelles i carnauba per a un tacte sedós'
+          : 'Oli-cera mat hidròfug Osmo Polyx-Oil efecte natural per a sobre de fusta nua';
+
+      return [
+        {
+          id: 'exp-paint-impeccable',
+          concept: paintConcept,
+          category: 'acabats',
+          amount: 24,
+        },
+        {
+          id: 'exp-oilwax-impeccable',
+          concept: oilWaxConcept,
+          category: 'acabats',
+          amount: 18,
+        },
+        {
+          id: 'exp-abrasives-impeccable',
+          concept: 'Llana d\'acer 0000 per a suavitza entre capes i cinta de precisió Washi',
+          category: 'materials',
+          amount: 10,
+        },
+      ];
+    }
+
+    // Conservation impeccable: minimal maintenance materials
+    return [
       {
-        id: 'exp-struct-glue',
-        concept: 'Cola de fuster estructural d\'alta resistència, massilla noble i falques d\'anivellament',
-        category: 'materials',
-        amount: 14
+        id: 'exp-wax-c',
+        concept: 'Cera microcristal·lina pura Renaissance Wax d\'alta conservació',
+        category: 'acabats',
+        amount: 14,
       },
       {
+        id: 'exp-cleaning-c',
+        concept: 'Productes de neteja neutra: drap de microfibra electroestàtic i sabó Vulpex suau',
+        category: 'materials',
+        amount: 8,
+      },
+    ];
+  }
+
+  if (approach === 'upcycling' || approach === 'hybrid') {
+    // Totes les opcions d'upcycling inclouen primer els materials de sanejament i reparació estructural de taller
+    const structuralBaseExpenses: PlannedExpense[] = [];
+    if (hasStructuralIssues || hasVeneerIssues) {
+      structuralBaseExpenses.push({
+        id: 'exp-struct-glue',
+        concept:
+          'Cola de fuster estructural d\'alta resistència, massilla noble i falques d\'anivellament',
+        category: 'materials',
+        amount: 14,
+      });
+    }
+    if (hasCorc) {
+      structuralBaseExpenses.push({
         id: 'exp-struct-biocide',
         concept: 'Tractament biocida preventiu antixilòfags Corpol i neteja d\'interiors',
         category: 'materials',
-        amount: 12
-      }
-    ];
+        amount: 12,
+      });
+    }
 
     if (upcyclingTrendId === 'trend-dark-chic') {
       return [
@@ -1810,38 +2223,38 @@ export function generateCoherentPlannedExpenses(
           id: 'exp-paint-1',
           concept: 'Esmalt mineral mat profund to Negre Grafit / Carbó fumat (resistent a frecs)',
           category: 'acabats',
-          amount: 26
+          amount: 26,
         },
         {
           id: 'exp-primer-1',
           concept: 'Imprimació bloquejadora de tanins i fons segellador adherència fosca',
           category: 'materials',
-          amount: 18
+          amount: 18,
         },
         {
           id: 'exp-oil-1',
           concept: 'Oli de tung i cera fosca antiquària per contrast de vetes nobles en fusta nua',
           category: 'acabats',
-          amount: 18
+          amount: 18,
         },
         {
           id: 'exp-hardware-1',
           concept: 'Tiradors de llautó massís raspallat contemporanis o restauració dels originals',
           category: 'ferratges',
-          amount: 20
+          amount: 20,
         },
         {
           id: 'exp-abrasives-1',
           concept: 'Paper de vidre fi (gra 120-320), paletines sintètiques i cinta de carrosser Washi',
           category: 'materials',
-          amount: 14
+          amount: 14,
         },
         {
           id: 'exp-interior-1',
           concept: 'Folrat interior de calaixos amb feltre o vellut gris antracita',
           category: 'materials',
-          amount: 12
-        }
+          amount: 12,
+        },
       ];
     }
 
@@ -1852,38 +2265,39 @@ export function generateCoherentPlannedExpenses(
           id: 'exp-paint-2',
           concept: 'Pintura a la tisa ecològica to Verd Sàlvia / Eucaliptus empolsat (Chalk Paint)',
           category: 'acabats',
-          amount: 24
+          amount: 24,
         },
         {
           id: 'exp-primer-2',
           concept: 'Imprimació segelladora ecològica a l\'aigua bloquejadora de taques',
           category: 'materials',
-          amount: 16
+          amount: 16,
         },
         {
           id: 'exp-wax-2',
           concept: 'Cera protectora incolora verge d\'abelles i carnauba per a un tacte sedós',
           category: 'acabats',
-          amount: 16
+          amount: 16,
         },
         {
           id: 'exp-hardware-2',
-          concept: 'Embellidors i tiradors botànics o neteja de ferratges originals amb Autosol daurat',
+          concept:
+            'Embellidors i tiradors botànics o neteja de ferratges originals amb Autosol daurat',
           category: 'ferratges',
-          amount: 16
+          amount: 16,
         },
         {
           id: 'exp-abrasives-2',
           concept: 'Esponges de polir, paletina rodona per a guix i draps de cotó sense borrissol',
           category: 'materials',
-          amount: 12
+          amount: 12,
         },
         {
           id: 'exp-paper-2',
           concept: 'Paper decoratiu d\'empaperar motius botànics o lli per al fons dels calaixos',
           category: 'materials',
-          amount: 14
-        }
+          amount: 14,
+        },
       ];
     }
 
@@ -1892,74 +2306,93 @@ export function generateCoherentPlannedExpenses(
       ...structuralBaseExpenses,
       {
         id: 'exp-paint-0',
-        concept: 'Pintura mineral a la tisa (Chalk Paint) to Blanc Lli / Ivori i imprimació bloquejadora',
+        concept:
+          'Pintura mineral a la tisa (Chalk Paint) to Blanc Lli / Ivori i imprimació bloquejadora',
         category: 'acabats',
-        amount: 24
+        amount: 24,
       },
       {
         id: 'exp-oil-0',
         concept: 'Oli-cera mat hidròfug Osmo Polyx-Oil efecte natural per a tapa de fusta nua',
         category: 'acabats',
-        amount: 22
+        amount: 22,
       },
       {
         id: 'exp-abrasives-0',
         concept: 'Abrasíus fins (gra 120, 180, 240), llana d\'acer 0000 i cinta de precisió Washi',
         category: 'materials',
-        amount: 12
+        amount: 12,
       },
       {
         id: 'exp-hardware-0',
         concept: 'Tractament de ferratges: desoxidant i crema daurat raspallat Autosol mat',
         category: 'ferratges',
-        amount: 14
+        amount: 14,
       },
       {
         id: 'exp-textile-0',
         concept: 'Folrat interior de calaixos amb tela de lli rentat natural o feltre cru',
         category: 'materials',
-        amount: 12
-      }
+        amount: 12,
+      },
     ];
   }
 
   // Conservation
-  return [
-    {
+  const conservationExpenses: PlannedExpense[] = [];
+  if (hasStructuralIssues) {
+    conservationExpenses.push({
       id: 'exp-glue-c',
       concept: 'Cola reversible orgànica de conill i d\'ossos en perles (bany maria)',
       category: 'materials',
-      amount: 12
-    },
+      amount: 12,
+    });
+  }
+  conservationExpenses.push(
     {
       id: 'exp-wax-c',
       concept: 'Cera microcristal·lina pura Renaissance Wax i cera d\'abelles verge tradicional',
       category: 'acabats',
-      amount: 18
+      amount: 18,
     },
     {
       id: 'exp-shellac-c',
       concept: 'Vernís de goma laca Lemon descerada en escates i alcohol etílic pur 99.9º',
       category: 'acabats',
-      amount: 18
-    },
-    {
+      amount: 18,
+    }
+  );
+  if (hasCorc) {
+    conservationExpenses.push({
       id: 'exp-biocide-c',
       concept: 'Tractament biocida preventiu antixilòfags Corpol amb permetrina i xeringues',
       category: 'materials',
-      amount: 16
-    },
-    {
-      id: 'exp-cleaning-c',
-      concept: 'Productes de neteja neutra: sabó d\'esmaltat Vulpex i essència de trementina pura',
-      category: 'materials',
-      amount: 14
-    },
-    {
+      amount: 16,
+    });
+  }
+  conservationExpenses.push({
+    id: 'exp-cleaning-c',
+    concept: 'Productes de neteja neutra: sabó d\'esmaltat Vulpex i essència de trementina pura',
+    category: 'materials',
+    amount: 14,
+  });
+  if (hasStructuralIssues || hasVeneerIssues) {
+    conservationExpenses.push({
       id: 'exp-wood-c',
       concept: 'Fustes nobles d\'època recuperades per a empelts, falques i reposició estructural',
       category: 'fusta',
-      amount: 18
-    }
-  ];
+      amount: 18,
+    });
+  }
+  return conservationExpenses;
+}
+
+export function generateCoherentPlannedExpenses(
+  approach: 'conservation' | 'upcycling' | 'hybrid',
+  upcyclingTrendId?: string,
+  furnitureType?: string,
+  parts?: FurniturePartAssessment[]
+): PlannedExpense[] {
+  const rawExpenses = generateRawPlannedExpenses(approach, upcyclingTrendId, furnitureType, parts);
+  return calibrateExpenseWithWorkshopMaterials(rawExpenses);
 }
