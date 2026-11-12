@@ -79,6 +79,17 @@ import { optimizeImageForAnalysis } from '../utils/imageOptimizer.ts';
 import { VISUAL_STYLES_LIBRARY, HISTORICAL_STYLES } from '../server/knowledgeBase.ts';
 import { Language, TRANSLATIONS } from '../i18n/translations.ts';
 import { getSettings, getWorkshopCustomMaterials, saveWorkshopCustomMaterial } from '../db/storage.ts';
+import {
+  getWorkshopTables,
+  calculateWorkshopInterventionHours,
+  calculateResaleViabilityMetrics,
+  calculateUnifiedPricing,
+  calculateWorkshopMaterialsCost,
+  generateUnifiedWorkshopPhases,
+  mapTypologyToPieceId,
+  mapMaterialToMaterialId,
+  mapConditionToDamageId
+} from '../utils/workshopCalculationEngine.ts';
 
 export type AppraisalTab =
   | 'identificacio_estils'
@@ -237,6 +248,59 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
       });
     }
   };
+
+  // Criteris de càlcul integrats (taules de taller i multiplicadors d'«El precio justo»)
+  const workshopTables = useMemo(() => getWorkshopTables(), []);
+
+  const defaultPieceId = mapTypologyToPieceId(dossier.identificacion?.tipologia, dossier.identificacion?.nombre);
+  const defaultMaterialId = mapMaterialToMaterialId(dossier.materialesYTecnicas?.maderaPrincipal, dossier.materialesYTecnicas?.tipoDeAcabado);
+  const defaultDamageId = mapConditionToDamageId(technicalAssessment?.diagnosis?.structuralIntegrity || (dossier.estadoYRestauracion?.diagnosticoPatologias || []).join(' '));
+
+  const savedParams = technicalAssessment?.workshopParams;
+
+  const [pieceMultiplierId, setPieceMultiplierId] = useState<string>(savedParams?.pieceMultiplierId || defaultPieceId);
+  const [materialMultiplierId, setMaterialMultiplierId] = useState<string>(savedParams?.materialMultiplierId || defaultMaterialId);
+  const [damageMultiplierId, setDamageMultiplierId] = useState<string>(savedParams?.damageMultiplierId || defaultDamageId);
+
+  const [selectedWorkshopInterventions, setSelectedWorkshopInterventions] = useState<string[]>(() => {
+    if (savedParams?.selectedInterventionIds && savedParams.selectedInterventionIds.length > 0) {
+      return savedParams.selectedInterventionIds;
+    }
+    const list = ['pulizia', 'carteggiatura', 'stuccatura', 'incastri'];
+    const pat = (dossier.estadoYRestauracion?.diagnosticoPatologias || []).join(' ').toLowerCase();
+    if (pat.includes('corc') || technicalAssessment?.diagnosis?.biologicalRisk?.includes('corc')) {
+      list.push('tarlo');
+    }
+    const tipo = (dossier.identificacion?.tipologia || '').toLowerCase();
+    if (tipo.includes('comoda') || tipo.includes('calaix')) {
+      list.push('cassetti');
+    }
+    if (defaultMaterialId === 'impiall') {
+      list.push('impiallaccio');
+    }
+    list.push('ceraolio');
+    return list;
+  });
+
+  const [appliedFeedback, setAppliedFeedback] = useState<{
+    isApplied: boolean;
+    hours: number;
+    stepsCount: number;
+    laborCost: number;
+  } | null>(null);
+
+  const [resaleChannel, setResaleChannel] = useState<'directe' | 'wallapop_envio' | 'vinted' | 'etsy'>('directe');
+  const channelCommissionPercent = resaleChannel === 'directe' ? 0 : resaleChannel === 'wallapop_envio' ? 5 : resaleChannel === 'vinted' ? 5 : 10;
+
+  const workshopInterventionsCalc = useMemo(() => {
+    return calculateWorkshopInterventionHours(
+      selectedWorkshopInterventions,
+      pieceMultiplierId,
+      materialMultiplierId,
+      damageMultiplierId,
+      workshopTables
+    );
+  }, [selectedWorkshopInterventions, pieceMultiplierId, materialMultiplierId, damageMultiplierId, workshopTables]);
 
   const handleUploadPhotoForPart = async (partIdx: number, files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -749,6 +813,95 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
     }
   };
 
+  const handleApplyWorkshopHoursToDossier = () => {
+    const hours = workshopInterventionsCalc.totalRoundedHours;
+    const materialsCost = calculateWorkshopMaterialsCost(selectedWorkshopInterventions);
+    const laborCost = Math.round(hours * hourlyRate);
+
+    // Genera les fases i passos estructurats directament a partir de les tasques de taller seleccionades
+    const unifiedPhases = generateUnifiedWorkshopPhases(
+      selectedWorkshopInterventions,
+      workshopTables,
+      workshopInterventionsCalc.combinedMultiplier
+    );
+
+    const totalSteps = unifiedPhases.reduce((acc, p) => acc + p.steps.length, 0);
+
+    const feasibility: 'molt_alta' | 'alta' | 'moderada' | 'desaconsellada' =
+      hours <= 12 ? 'molt_alta' : hours <= 25 ? 'alta' : hours <= 45 ? 'moderada' : 'desaconsellada';
+
+    const updatedAssessment: TechnicalInterventionAssessment = {
+      ...technicalAssessment,
+      diagnosis: {
+        ...technicalAssessment.diagnosis,
+        totalEstimatedHours: hours,
+        totalEstimatedCost: materialsCost,
+        interventionFeasibility: feasibility
+      },
+      guidelines: {
+        ...technicalAssessment.guidelines,
+        phases: unifiedPhases,
+        conservationPhases: unifiedPhases,
+        upcyclingPhases: unifiedPhases
+      },
+      workshopParams: {
+        selectedInterventionIds: selectedWorkshopInterventions,
+        pieceMultiplierId,
+        materialMultiplierId,
+        damageMultiplierId,
+        totalHours: hours,
+        appliedAt: new Date().toISOString()
+      }
+    };
+    setTechnicalAssessment(updatedAssessment);
+
+    // Sincronitza coherentment les despeses previstes de materials al dossier
+    let updatedPlanned = plannedExpenses.map((exp) => {
+      const concept = (exp.concept || '').toLowerCase();
+      if (concept.includes('material') || concept.includes('químic') || concept.includes('consumible')) {
+        return {
+          ...exp,
+          amount: materialsCost,
+          concept: `Materials d'intervenció i consumibles de taller`
+        };
+      }
+      return exp;
+    });
+
+    const hasMaterials = updatedPlanned.some((e) => (e.concept || '').toLowerCase().includes('material'));
+    if (!hasMaterials) {
+      updatedPlanned.push({
+        id: `exp-mat-${Date.now()}`,
+        category: 'materials',
+        concept: `Materials d'intervenció i consumibles de taller`,
+        amount: materialsCost,
+        notes: `Calculat per a ${selectedWorkshopInterventions.length} operacions de taller`
+      });
+    }
+
+    setPlannedExpenses(updatedPlanned);
+
+    if (onSaveDossier) {
+      onSaveDossier({
+        ...dossier,
+        technicalIntervention: updatedAssessment,
+        plannedExpenses: updatedPlanned
+      });
+    }
+
+    // Feedback visual confirmat
+    setAppliedFeedback({
+      isApplied: true,
+      hours,
+      stepsCount: totalSteps,
+      laborCost
+    });
+
+    setTimeout(() => {
+      setAppliedFeedback(null);
+    }, 4500);
+  };
+
   const handleUploadAfterPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -1071,10 +1224,24 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
     }
   ];
 
-  const activePhases =
-    technicalAssessment.approach === 'upcycling'
-      ? technicalAssessment.guidelines.upcyclingPhases
-      : technicalAssessment.guidelines.conservationPhases;
+  const activePhases = useMemo(() => {
+    if (technicalAssessment.guidelines?.phases && technicalAssessment.guidelines.phases.length > 0) {
+      return technicalAssessment.guidelines.phases;
+    }
+    if (selectedWorkshopInterventions && selectedWorkshopInterventions.length > 0) {
+      return generateUnifiedWorkshopPhases(
+        selectedWorkshopInterventions,
+        workshopTables,
+        workshopInterventionsCalc.combinedMultiplier
+      );
+    }
+    return technicalAssessment.guidelines.conservationPhases || [];
+  }, [
+    technicalAssessment.guidelines,
+    selectedWorkshopInterventions,
+    workshopTables,
+    workshopInterventionsCalc.combinedMultiplier
+  ]);
 
   const totalStepsCount = activePhases.reduce((s, p) => s + p.steps.length, 0);
   const completedStepsCount = activePhases.reduce(
@@ -1084,16 +1251,18 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
 
   const totalDefectsCount = technicalAssessment.parts.reduce((s, p) => s + p.defects.length, 0);
 
-  // Financial calculations for Tab 4 & Tab 5 (linked data)
+  // Financial calculations for Tab 4 & Tab 5 (linked data amb multiplicadors de taller)
   const purchaseCost = purchasePriceState;
-  const estimatedHours =
-    typeof technicalAssessment.diagnosis?.totalEstimatedHours === 'number'
+  const calculatedWorkshopHours =
+    workshopInterventionsCalc.totalRoundedHours > 0
+      ? workshopInterventionsCalc.totalRoundedHours
+      : typeof technicalAssessment.diagnosis?.totalEstimatedHours === 'number'
       ? technicalAssessment.diagnosis.totalEstimatedHours
       : 8.5;
   const hoursDedicated =
     typeof actualHoursWorked === 'number' && actualHoursWorked > 0
       ? actualHoursWorked
-      : estimatedHours;
+      : calculatedWorkshopHours;
   const laborCost = Math.round(hoursDedicated * hourlyRate);
   const plannedMaterialsCost = plannedExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
   const realExpensesTotal = realExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
@@ -1149,15 +1318,44 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
     }
   };
 
-  // CÀLCUL DELS 2 PREUS SUGGERITS: CONSERVACIÓ HISTÒRICA I UPCYCLING CONTEMPORANI
+  // FONT UNIFICADA DE CÀLCUL PER A PREUS DE VENDA I MARGES (CONSERVACIÓ I UPCYCLING)
   const baseValuation = valoracionEconomica?.valorEstimadoAnticuario || analisisInversion?.precioVentaRealista || 450;
-  const suggestedPriceConservation = advertisingKit.suggestedPriceConservation || baseValuation;
-  const suggestedPriceUpcycling = advertisingKit.suggestedPriceUpcycling || Math.round(suggestedPriceConservation * 1.20);
 
-  const isUpcycling = technicalAssessment.approach === 'upcycling';
-  const suggestedSalePrice = isUpcycling ? suggestedPriceUpcycling : suggestedPriceConservation;
-  const netMarginEur = suggestedSalePrice - totalCostOfProject;
-  const roiPercent = totalCostOfProject > 0 ? Math.round((netMarginEur / totalCostOfProject) * 100) : 0;
+  const unifiedPricing = useMemo(() => {
+    return calculateUnifiedPricing({
+      purchaseCost,
+      hoursDedicated,
+      hourlyRate,
+      materialsCost: activeMaterialsAndExpensesCost,
+      shippingExpense,
+      baseValuation,
+      savedSuggestedPriceConservation: advertisingKit.suggestedPriceConservation,
+      savedSuggestedPriceUpcycling: advertisingKit.suggestedPriceUpcycling,
+      approach: technicalAssessment.approach,
+      channelCommissionPercent
+    });
+  }, [
+    purchaseCost,
+    hoursDedicated,
+    hourlyRate,
+    activeMaterialsAndExpensesCost,
+    shippingExpense,
+    baseValuation,
+    advertisingKit.suggestedPriceConservation,
+    advertisingKit.suggestedPriceUpcycling,
+    technicalAssessment.approach,
+    channelCommissionPercent
+  ]);
+
+  const {
+    suggestedPriceConservation,
+    suggestedPriceUpcycling,
+    suggestedSalePrice,
+    netMarginEur,
+    roiPercent,
+    resaleViabilityMetrics,
+    isUpcycling
+  } = unifiedPricing;
 
   const handleOpenStyleModal = (styleId?: string) => {
     const found = VISUAL_STYLES_LIBRARY.find((s) => s.id === styleId) || VISUAL_STYLES_LIBRARY[0];
@@ -2091,220 +2289,232 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
       {/* ========================================================================= */}
       {activeTab === 'diagnostics_restauracio' && (
         <div className="space-y-6">
-          {/* MÈTRIQUES D'INTERVENCIÓ I TALLER: Realment relacionades amb el moble */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-                  Mètriques d'intervenció i hores de taller
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Càlcul proporcional a l'escala del moble ({technicalAssessment.furnitureType || 'Moble'}) i severitat dels desperfectes
-                </p>
+          {/* CRITERIS D'HORES D'INTERVENCIÓ: SISTEMA ÚNIC DE CÀLCUL, REPRESENTACIÓ I PAUTES */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white flex items-center justify-center font-bold">
+                  <Wrench className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Criteris d'hores d'intervenció
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Sistema unificat de diagnòstic, hores de taller i pautes d'execució adaptades a la peça
+                  </p>
+                </div>
               </div>
 
-              {/* Approach selector */}
-              <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-full text-xs font-medium self-start sm:self-auto">
-                <button
-                  type="button"
-                  onClick={() => handleSwitchApproach('conservation')}
-                  className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
-                    technicalAssessment.approach === 'conservation'
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  🌿 Conservació històrica
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchApproach('upcycling')}
-                  className={`px-3.5 py-1.5 rounded-full transition-all cursor-pointer ${
-                    technicalAssessment.approach === 'upcycling'
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
-                      : 'text-slate-500 hover:text-slate-900'
-                  }`}
-                >
-                  ✨ Upcycling contemporani
-                </button>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-mono font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700">
+                  {selectedWorkshopInterventions.length} operacions seleccionades
+                </span>
               </div>
             </div>
 
-            {/* 4 Cards Grid with coherent hours */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
-              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
+            {/* MÈTRIQUES UNIFICADES D'INTERVENCIÓ I TALLER */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="p-4.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 flex flex-col justify-between min-h-[105px]">
                 <div className="flex items-start justify-between">
-                  <span className="text-3xl sm:text-4xl font-light text-slate-900 dark:text-white tracking-tight">
-                    {technicalAssessment.diagnosis.totalEstimatedHours}h
+                  <span className="text-3xl font-light text-slate-900 dark:text-white tracking-tight">
+                    {workshopInterventionsCalc.totalRoundedHours} h
                   </span>
-                  <Clock className="w-4 h-4 text-amber-500" />
+                  <Clock className="w-4 h-4 text-slate-500" />
                 </div>
-                <div className="text-xs text-slate-400 font-medium mt-2">
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                   Hores de taller totals
                 </div>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
+              <div className="p-4.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 flex flex-col justify-between min-h-[105px]">
                 <div className="flex items-start justify-between">
-                  <span className="text-3xl sm:text-4xl font-light text-slate-900 dark:text-white tracking-tight">
-                    {technicalAssessment.diagnosis.totalEstimatedCost}€
+                  <span className="text-3xl font-light text-slate-900 dark:text-white tracking-tight">
+                    {Math.round(workshopInterventionsCalc.totalRoundedHours * hourlyRate)} €
                   </span>
-                  <DollarSign className="w-4 h-4 text-slate-400" />
+                  <DollarSign className="w-4 h-4 text-slate-500" />
                 </div>
-                <div className="text-xs text-slate-400 font-medium mt-2">
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  Mà d'obra (@{hourlyRate} €/h)
+                </div>
+              </div>
+
+              <div className="p-4.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 flex flex-col justify-between min-h-[105px]">
+                <div className="flex items-start justify-between">
+                  <span className="text-3xl font-light text-slate-900 dark:text-white tracking-tight">
+                    {technicalAssessment.diagnosis.totalEstimatedCost || 45} €
+                  </span>
+                  <Wrench className="w-4 h-4 text-slate-500" />
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                   Cost de materials previst
                 </div>
               </div>
 
-              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
+              <div className="p-4.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 flex flex-col justify-between min-h-[105px]">
                 <div className="flex items-start justify-between">
-                  <span className="text-3xl sm:text-4xl font-light text-slate-900 dark:text-white tracking-tight">
-                    {completedStepsCount}/{totalStepsCount}
-                  </span>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                </div>
-                <div className="text-xs text-slate-400 font-medium mt-2">
-                  Passos completats
-                </div>
-              </div>
-
-              <div className="p-5 rounded-2xl bg-[#F4F6F9] dark:bg-slate-800/40 border-0 flex flex-col justify-between min-h-[110px]">
-                <div className="flex items-start justify-between">
-                  <span className="text-xl sm:text-2xl font-bold capitalize text-slate-900 dark:text-white tracking-tight">
+                  <span className="text-xl font-bold capitalize text-slate-900 dark:text-white tracking-tight">
                     {technicalAssessment.diagnosis.interventionFeasibility.replace('_', ' ')}
                   </span>
-                  <ShieldCheck className="w-4 h-4 text-indigo-500" />
+                  <CheckCircle2 className="w-4 h-4 text-slate-500" />
                 </div>
-                <div className="text-xs text-slate-400 font-medium mt-2">
-                  Viabilitat d'intervenció
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                  {completedStepsCount}/{totalStepsCount} passos completats
                 </div>
               </div>
             </div>
 
-            {/* Explicació transparent de la lògica de càlcul d'hores i cost */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2 text-xs">
-              <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-                <Info className="w-4 h-4 text-amber-500 shrink-0" />
-                <span>Com es calculen les hores i el cost de cada intervenció?</span>
+            {/* Selectors de la peça: llenguatge natural d'artesà sense nomenclatura tècnica "kx" */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs pt-1">
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  1. Tipologia de moble
+                </label>
+                <select
+                  value={pieceMultiplierId}
+                  onChange={(e) => setPieceMultiplierId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium cursor-pointer focus:outline-none focus:ring-1 focus:ring-slate-900 dark:focus:ring-white"
+                >
+                  {workshopTables.pezzi.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nome}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-                Les hores estimades ({technicalAssessment.diagnosis.totalEstimatedHours}h) es calculen sumant de forma dinàmica cadascuna de les fases del protocol actiu:{' '}
-                <strong className="text-slate-900 dark:text-white">
-                  {technicalAssessment.approach === 'upcycling' ? 'Upcycling contemporani' : 'Conservació històrica'}
-                </strong>.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
-                <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1">
-                  <div className="font-sans font-bold text-slate-800 dark:text-slate-200">🌿 Fases de Conservació:</div>
-                  <div className="text-slate-600 dark:text-slate-400">
-                    {technicalAssessment.guidelines.conservationPhases.map((p) => `• F${p.phaseNumber}: ${p.estimatedHours}h (${p.phaseName.split(',')[0]})`).join('\n')}
-                  </div>
-                  <div className="text-amber-600 dark:text-amber-400 font-bold pt-0.5">
-                    Total: {Math.round(technicalAssessment.guidelines.conservationPhases.reduce((s, p) => s + p.estimatedHours, 0) * 10) / 10}h
-                  </div>
-                </div>
 
-                <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1">
-                  <div className="font-sans font-bold text-slate-800 dark:text-slate-200">✨ Fases d'Upcycling:</div>
-                  <div className="text-slate-600 dark:text-slate-400">
-                    {technicalAssessment.guidelines.upcyclingPhases.map((p) => `• F${p.phaseNumber}: ${p.estimatedHours}h (${p.phaseName.split(',')[0]})`).join('\n')}
-                  </div>
-                  <div className="text-indigo-600 dark:text-indigo-400 font-bold pt-0.5">
-                    Total: {Math.round(technicalAssessment.guidelines.upcyclingPhases.reduce((s, p) => s + p.estimatedHours, 0) * 10) / 10}h
-                  </div>
-                </div>
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  2. Material o fusta
+                </label>
+                <select
+                  value={materialMultiplierId}
+                  onChange={(e) => setMaterialMultiplierId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium cursor-pointer focus:outline-none focus:ring-1 focus:ring-slate-900 dark:focus:ring-white"
+                >
+                  {workshopTables.materiali.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nome}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
-                En canviar l'enfocament a la part superior, el sistema actualitza automàticament les hores totals, el cost previst de materials ({technicalAssessment.diagnosis.totalEstimatedCost}€) i la mà d'obra de taller ({Math.round((technicalAssessment.diagnosis.totalEstimatedHours || 0) * hourlyRate)}€ a {hourlyRate}€/h).
-              </p>
+
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  3. Estat de conservació
+                </label>
+                <select
+                  value={damageMultiplierId}
+                  onChange={(e) => setDamageMultiplierId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-medium cursor-pointer focus:outline-none focus:ring-1 focus:ring-slate-900 dark:focus:ring-white"
+                >
+                  {workshopTables.danni.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </div>
 
-          {/* Opcions diverses d'Upcycling si l'enfocament és Upcycling */}
-          {technicalAssessment.approach === 'upcycling' && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                    <Sparkles className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                      Opcions de tendència Upcycling ({upcyclingTrendOptions.length} propostes de disseny)
-                    </h3>
-                    <p className="text-[11px] text-slate-400">
-                      Avalua tendències contemporànies per tipus de moble i selecciona el concepte que millor s'adapti
-                    </p>
-                  </div>
-                </div>
-                <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-1 rounded-xl self-start sm:self-auto border border-indigo-200 dark:border-indigo-800">
-                  Conceptes de mercat 2025/2026
+            {/* Checklist d'operacions i tasques de taller */}
+            <div className="space-y-2.5 pt-1">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <span>Operacions i tasques necessàries en aquest moble:</span>
+                <span className="text-[11px] text-slate-400 font-mono">
+                  {selectedWorkshopInterventions.length} de {workshopTables.interventi.length} seleccionades
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                {upcyclingTrendOptions.map((trend) => {
-                  const isSelected = activeUpcyclingTrendId === trend.id;
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {workshopTables.interventi.map((op) => {
+                  const isChecked = selectedWorkshopInterventions.includes(op.id);
+                  const effectiveHours = Math.round(op.ore * workshopInterventionsCalc.combinedMultiplier * 10) / 10;
                   return (
-                    <div
-                      key={trend.id}
-                      onClick={() => handleSelectUpcyclingTrend(trend.id)}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-3 ${
-                        isSelected
-                          ? 'bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
-                          : 'bg-[#F9FAFC] dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-700/70 hover:border-slate-300'
+                    <label
+                      key={op.id}
+                      className={`p-3 rounded-2xl border text-xs cursor-pointer transition-all flex items-start gap-2.5 select-none ${
+                        isChecked
+                          ? 'border-slate-900 dark:border-white bg-slate-100/90 dark:bg-slate-800/90 ring-1 ring-slate-900/10 dark:ring-white/10'
+                          : 'border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 hover:border-slate-300'
                       }`}
                     >
-                      <div className="space-y-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="font-bold text-xs text-slate-900 dark:text-white leading-tight">
-                            {trend.title}
-                          </span>
-                          {isSelected && (
-                            <span className="text-[10px] bg-indigo-600 text-white font-bold px-2 py-0.5 rounded-full shrink-0">
-                              Seleccionat
-                            </span>
-                          )}
-                        </div>
-
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                          {trend.subtitle}
-                        </p>
-
-                        <div className="flex items-center gap-1.5 pt-1">
-                          {trend.paletteColors.map((color, cIdx) => (
-                            <span
-                              key={cIdx}
-                              className="w-4 h-4 rounded-full border border-black/10 dark:border-white/10 shadow-2xs"
-                              style={{ backgroundColor: color }}
-                              title={color}
-                            />
-                          ))}
-                          <span className="text-[10px] text-slate-400 font-medium ml-1">
-                            {trend.paletteName}
-                          </span>
-                        </div>
-
-                        <div className="pt-1 space-y-1 text-[11px]">
-                          <div className="text-slate-600 dark:text-slate-300">
-                            <strong className="text-slate-700 dark:text-slate-200">Acabat:</strong> {trend.finishStyle}
-                          </div>
-                          <div className="text-indigo-600 dark:text-indigo-400 font-semibold">
-                            {trend.trendPopularity}
-                          </div>
-                        </div>
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => {
+                          setSelectedWorkshopInterventions((prev) =>
+                            isChecked ? prev.filter((id) => id !== op.id) : [...prev, op.id]
+                          );
+                        }}
+                        className="mt-0.5 rounded text-slate-900 focus:ring-slate-900"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <strong className="block text-slate-900 dark:text-white font-semibold leading-tight truncate" title={op.nome}>
+                          {op.nome}
+                        </strong>
+                        <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono font-medium">
+                          {effectiveHours} h de taller
+                        </span>
                       </div>
-
-                      <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-[11px] font-mono text-slate-400">
-                        <span>~{trend.estimatedHours}h taller</span>
-                        <span>~{trend.estimatedCost}€ materials</span>
-                      </div>
-                    </div>
+                    </label>
                   );
                 })}
               </div>
             </div>
-          )}
+
+            {/* Barra inferior amb hores totals i sincronització */}
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="flex flex-wrap items-center gap-4">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Hores brutes</span>
+                  <span className="font-mono font-bold text-slate-700 dark:text-slate-300 text-sm">
+                    {workshopInterventionsCalc.totalRawHours.toFixed(1)} h
+                  </span>
+                </div>
+                <div className="h-7 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block" />
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Hores de taller (arrodonit a 0,5 h)</span>
+                  <strong className="font-mono font-bold text-slate-900 dark:text-white text-base">
+                    {workshopInterventionsCalc.totalRoundedHours} h
+                  </strong>
+                </div>
+                <div className="h-7 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block" />
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Mà d'obra (@{hourlyRate} €/h)</span>
+                  <strong className="font-mono font-bold text-slate-900 dark:text-white text-base">
+                    {Math.round(workshopInterventionsCalc.totalRoundedHours * hourlyRate)} €
+                  </strong>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleApplyWorkshopHoursToDossier}
+                  className={`px-4.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs shrink-0 ${
+                    appliedFeedback?.isApplied
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white ring-2 ring-emerald-500/30'
+                      : 'bg-slate-900 hover:bg-black dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900'
+                  }`}
+                >
+                  <Check className={`w-3.5 h-3.5 ${appliedFeedback?.isApplied ? 'text-white' : 'text-emerald-400 dark:text-emerald-600'}`} />
+                  <span>{appliedFeedback?.isApplied ? 'Aplicat al diagnòstic i pautes!' : 'Aplicar al diagnòstic i pautes'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Confirmació d'actualització de pautes i diagnòstic */}
+            {appliedFeedback?.isApplied && (
+              <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-900 dark:text-emerald-200 flex items-center gap-2.5 animate-fadeIn">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>
+                  S'han sincronitzat <strong>{appliedFeedback.hours} h de taller</strong> ({appliedFeedback.laborCost} € mà d'obra) i <strong>{appliedFeedback.stepsCount} passos d'intervenció</strong> amb el diagnòstic, el dossier i la viabilitat econòmica.
+                </span>
+              </div>
+            )}
+          </div>
 
           {/* PAUTES DE RESTAURACIÓ PAS A PAS */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
@@ -2317,13 +2527,6 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                   Marca els passos a mesura que avancis al banc de treball
                 </p>
               </div>
-
-              {technicalAssessment.approach === 'upcycling' && (
-                <div className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center gap-2 text-[11px] text-indigo-900 dark:text-indigo-200">
-                  <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                  <span>Fase 1: Reparació estructural prèvia garantida</span>
-                </div>
-              )}
             </div>
 
             <div className="space-y-6">
@@ -2447,61 +2650,18 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                {/* Preu Conservació */}
-                <button
-                  type="button"
-                  onClick={() => handleSwitchApproach('conservation')}
-                  className={`p-2.5 sm:px-3.5 sm:py-2 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                    technicalAssessment.approach === 'conservation'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 ring-2 ring-emerald-500/20 shadow-xs'
-                      : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300'
-                  }`}
-                  title="Activar preu per a Conservació Històrica"
-                >
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="px-4 py-3 rounded-2xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 flex items-center gap-3">
+                  <div className="w-2.5 h-2.5 rounded-full bg-slate-900 dark:bg-white shrink-0" />
                   <div>
                     <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400">
-                      🌿 Conservació
+                      Preu recomanat de venda
                     </div>
-                    <div className="text-base sm:text-lg font-bold font-mono text-slate-900 dark:text-white leading-tight">
-                      {suggestedPriceConservation} €
-                    </div>
-                  </div>
-                  {technicalAssessment.approach === 'conservation' && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white ml-1">
-                      Actiu
-                    </span>
-                  )}
-                </button>
-
-                {/* Preu Upcycling */}
-                <button
-                  type="button"
-                  onClick={() => handleSwitchApproach('upcycling')}
-                  className={`p-2.5 sm:px-3.5 sm:py-2 rounded-2xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                    technicalAssessment.approach === 'upcycling'
-                      ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500 ring-2 ring-indigo-500/20 shadow-xs'
-                      : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300'
-                  }`}
-                  title="Activar preu per a Upcycling Contemporani (+20% demanda a Wallapop/Instagram)"
-                >
-                  <div className="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0" />
-                  <div>
-                    <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                      <span>✨ Upcycling</span>
-                      <span className="text-[9px] text-indigo-600 dark:text-indigo-400 font-bold">(+20%)</span>
-                    </div>
-                    <div className="text-base sm:text-lg font-bold font-mono text-slate-900 dark:text-white leading-tight">
-                      {suggestedPriceUpcycling} €
+                    <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white leading-tight">
+                      {suggestedSalePrice} €
                     </div>
                   </div>
-                  {technicalAssessment.approach === 'upcycling' && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white ml-1">
-                      Actiu
-                    </span>
-                  )}
-                </button>
+                </div>
               </div>
             </div>
 
@@ -2658,6 +2818,139 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                   );
                 })}
               </div>
+            </div>
+          </div>
+
+          {/* SIMULACIÓ DE CANAL I RENDIBILITAT DE REVENDA (COMPRA I REVENDA / UPCYCLING) */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                  <DollarSign className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Simulació de canal i rendibilitat de revenda (Compra i revenda)
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Càlcul de rendibilitat líquida descomptant comissions de plataforma i cobriment d'hores de taller
+                  </p>
+                </div>
+              </div>
+
+              {/* Selector de canal */}
+              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold overflow-x-auto">
+                <button
+                  type="button"
+                  onClick={() => setResaleChannel('directe')}
+                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                    resaleChannel === 'directe'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
+                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  Directe / Taller (0%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResaleChannel('wallapop_envio')}
+                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                    resaleChannel === 'wallapop_envio'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
+                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  Wallapop Enviaments (5%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResaleChannel('vinted')}
+                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                    resaleChannel === 'vinted'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
+                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  Vinted (5%)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResaleChannel('etsy')}
+                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                    resaleChannel === 'etsy'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
+                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  Etsy / Galeries (10%)
+                </button>
+              </div>
+            </div>
+
+            {/* Mètriques clau de revenda */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Despeses directes</span>
+                <strong className="text-base font-mono text-slate-900 dark:text-white">
+                  {resaleViabilityMetrics.totalDirectExpenses} €
+                </strong>
+                <p className="text-[10px] text-slate-500">Compra ({purchaseCost}€) + Materials ({activeMaterialsAndExpensesCost}€)</p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Comissió de canal</span>
+                <strong className="text-base font-mono text-amber-600 dark:text-amber-400">
+                  {resaleViabilityMetrics.commissionEur} €
+                </strong>
+                <p className="text-[10px] text-slate-500">{channelCommissionPercent}% del PVP de venda</p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Benefici net líquid</span>
+                <strong className={`text-base font-mono ${resaleViabilityMetrics.netProfit >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}`}>
+                  {resaleViabilityMetrics.netProfit > 0 ? `+${resaleViabilityMetrics.netProfit}` : resaleViabilityMetrics.netProfit} €
+                </strong>
+                <p className="text-[10px] text-slate-500">Després de cobrar mà d'obra</p>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Rendiment real hora</span>
+                <strong className={`text-base font-mono ${resaleViabilityMetrics.effectiveHourlyReturn >= hourlyRate ? 'text-emerald-600' : resaleViabilityMetrics.effectiveHourlyReturn > 0 ? 'text-amber-600' : 'text-rose-600'}`}>
+                  {resaleViabilityMetrics.effectiveHourlyReturn} €/h
+                </strong>
+                <p className="text-[10px] text-slate-500">Tarifa objectiu: {hourlyRate} €/h</p>
+              </div>
+            </div>
+
+            {/* Llindars i semàfor de viabilitat */}
+            <div className={`p-4 rounded-2xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              resaleViabilityMetrics.isViable
+                ? 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                : suggestedSalePrice >= resaleViabilityMetrics.minPriceToCoverExpenses
+                ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
+                : 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200'
+            }`}>
+              <div className="flex items-center gap-2.5">
+                <span className="text-base">
+                  {resaleViabilityMetrics.isViable ? '✅' : suggestedSalePrice >= resaleViabilityMetrics.minPriceToCoverExpenses ? '⚠️' : '❌'}
+                </span>
+                <div>
+                  <strong className="block font-bold">
+                    {resaleViabilityMetrics.isViable
+                      ? 'Operació de compra i revenda altament viable'
+                      : suggestedSalePrice >= resaleViabilityMetrics.minPriceToCoverExpenses
+                      ? 'Marge ajustat sobre la retribució horària de taller'
+                      : 'Risc de pèrdua directa en la revenda'}
+                  </strong>
+                  <span className="text-[11px] opacity-90">
+                    Preu mínim per cobrir despeses: <strong>{resaleViabilityMetrics.minPriceToCoverExpenses} €</strong> • Preu per cobrir hores de taller: <strong>{resaleViabilityMetrics.minPriceToBreakEven} €</strong>
+                  </span>
+                </div>
+              </div>
+
+              <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900/80 shrink-0">
+                PVP suggerit: {suggestedSalePrice} €
+              </span>
             </div>
           </div>
 
@@ -2861,7 +3154,7 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
             );
           })()}
 
-          {/* 1C. COMPARATIVA DE VIABILITAT: CONSERVACIÓ PATRIMONIAL VS UPCYCLING CONTEMPORANI */}
+          {/* 1C. RESUM DE VIABILITAT I ESTRATÈGIA GLOBAL DE TALLER */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xs space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
@@ -2870,121 +3163,65 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                    Impacte econòmic: Conservació històrica vs Upcycling de disseny
+                    Estratègia de taller i viabilitat global del projecte
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Com varia la viabilitat, el preu de venda i la demanda segons el tipus d'intervenció
+                    Balanç econòmic unificat basat en les hores dedicades, despeses directes i marge esperat
                   </p>
                 </div>
               </div>
 
-              {/* Approach switcher directament a viabilitat */}
-              <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => handleSwitchApproach('conservation')}
-                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                    technicalAssessment.approach === 'conservation'
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <span>🌿 Conservació</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSwitchApproach('upcycling')}
-                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                    technicalAssessment.approach === 'upcycling'
-                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <span>✨ Upcycling</span>
-                </button>
+              <span className="text-xs font-mono font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                {selectedWorkshopInterventions.length} operacions assignades
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Mà d'obra de taller</span>
+                <strong className="text-lg font-bold font-mono text-slate-900 dark:text-white block">
+                  {Math.round(workshopInterventionsCalc.totalRoundedHours * hourlyRate)} €
+                </strong>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {workshopInterventionsCalc.totalRoundedHours} h @ {hourlyRate} €/h
+                </span>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Materials i consumibles</span>
+                <strong className="text-lg font-bold font-mono text-slate-900 dark:text-white block">
+                  {calculateWorkshopMaterialsCost(selectedWorkshopInterventions)} €
+                </strong>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Productes i abrasius
+                </span>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Cost total acumulat</span>
+                <strong className="text-lg font-bold font-mono text-slate-900 dark:text-white block">
+                  {purchaseCost + calculateWorkshopMaterialsCost(selectedWorkshopInterventions) + shippingExpense + Math.round(workshopInterventionsCalc.totalRoundedHours * hourlyRate)} €
+                </strong>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Compra + taller + despeses
+                </span>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">Marge net previst</span>
+                <strong className="text-lg font-bold font-mono text-slate-900 dark:text-white block">
+                  +{netMarginEur} €
+                </strong>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {roiPercent}% ROI sobre el cost
+                </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              {/* Targeta Conservació */}
-              <div className={`p-4 rounded-2xl border transition-all ${
-                technicalAssessment.approach === 'conservation'
-                  ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800 shadow-2xs'
-                  : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800'
-              }`}>
-                <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white pb-2 border-b border-slate-200/60 dark:border-slate-700">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span>Conservació històrica patrimonial</span>
-                  </span>
-                  {technicalAssessment.approach === 'conservation' && (
-                    <span className="text-[10px] bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 rounded-full">
-                      Actiu
-                    </span>
-                  )}
-                </div>
-                <div className="pt-2.5 space-y-2 text-slate-600 dark:text-slate-300">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span>Hores estimades de taller:</span>
-                    <strong className="text-slate-900 dark:text-white font-mono">
-                      {Math.round(technicalAssessment.guidelines.conservationPhases.reduce((s, p) => s + p.estimatedHours, 0) * 10) / 10}h
-                    </strong>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span>Cost de materials previstos:</span>
-                    <strong className="text-slate-900 dark:text-white font-mono">
-                      {Math.round(technicalAssessment.guidelines.conservationPhases.reduce((s, p) => s + p.estimatedCost, 0))} €
-                    </strong>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span>Públic objectiu:</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">Col·leccionistes i amants d'antiguitats</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 leading-relaxed">
-                    Prioritza la pàtina centenària, la fusta noble a la cera i els mètodes reversibles. Valor de preservació històrica màxim.
-                  </p>
-                </div>
-              </div>
-
-              {/* Targeta Upcycling */}
-              <div className={`p-4 rounded-2xl border transition-all ${
-                technicalAssessment.approach === 'upcycling'
-                  ? 'bg-indigo-50/40 dark:bg-indigo-950/20 border-indigo-300 dark:border-indigo-800 shadow-2xs'
-                  : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800'
-              }`}>
-                <div className="flex items-center justify-between font-bold text-slate-900 dark:text-white pb-2 border-b border-slate-200/60 dark:border-slate-700">
-                  <span className="flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-indigo-500"></span>
-                    <span>Upcycling contemporani de disseny</span>
-                  </span>
-                  {technicalAssessment.approach === 'upcycling' && (
-                    <span className="text-[10px] bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-300 px-2 py-0.5 rounded-full">
-                      Actiu (+20% demanda)
-                    </span>
-                  )}
-                </div>
-                <div className="pt-2.5 space-y-2 text-slate-600 dark:text-slate-300">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span>Hores estimades de taller:</span>
-                    <strong className="text-slate-900 dark:text-white font-mono">
-                      {Math.round(technicalAssessment.guidelines.upcyclingPhases.reduce((s, p) => s + p.estimatedHours, 0) * 10) / 10}h
-                    </strong>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span>Cost de materials previstos:</span>
-                    <strong className="text-slate-900 dark:text-white font-mono">
-                      {Math.round(technicalAssessment.guidelines.upcyclingPhases.reduce((s, p) => s + p.estimatedCost, 0))} €
-                    </strong>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span>Públic objectiu:</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">Particulars a Wallapop i Instagram</span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 leading-relaxed">
-                    Combina fusta massissa nua ("raw wood") amb tons minerals de tendència. Genera un <strong>+20% de rotació ràpida</strong> i major capacitat de marge comercial amb compradors joves.
-                  </p>
-                </div>
-              </div>
+            <div className="p-4 rounded-2xl bg-[#F9FAFC] dark:bg-slate-800/30 border border-slate-200/60 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1.5 leading-relaxed">
+              <p>
+                <strong>Criteri de taller artesanal:</strong> Les operacions escollides a la taula d'intervenció conformen el pla de treball íntegre per a aquesta peça. Tant si es tracta de treballs de sanejament i estructura com d'acabats fins, els costos i el preu es calculen de manera transparent sobre un únic sistema unificat.
+              </p>
             </div>
           </div>
 
@@ -4051,34 +4288,11 @@ export const AppraisalView: React.FC<AppraisalViewProps> = ({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-semibold text-slate-500 mr-1">Preu suggerit de l'anunci:</span>
-                <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchApproach('conservation')}
-                    className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                      technicalAssessment.approach === 'conservation'
-                        ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
-                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span>Conservació: {suggestedPriceConservation} €</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchApproach('upcycling')}
-                    className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                      technicalAssessment.approach === 'upcycling'
-                        ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs font-bold'
-                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <span className="w-2 h-2 rounded-full bg-indigo-500" />
-                    <span>Upcycling: {suggestedPriceUpcycling} €</span>
-                  </button>
-                </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-slate-500">Preu recomanat de l'anunci:</span>
+                <span className="text-sm font-bold font-mono text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                  {suggestedSalePrice} €
+                </span>
               </div>
             </div>
 

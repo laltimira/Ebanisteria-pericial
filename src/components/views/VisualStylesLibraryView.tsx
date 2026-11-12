@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { StyleVisualRecord, StyleGalleryImage, ImageValidationCriteria } from '../../types/crm.ts';
 import { Language } from '../../i18n/translations.ts';
+import { handleImageFallback } from '../../utils/styleImages.ts';
 
 interface VisualStylesLibraryViewProps {
   styles: StyleVisualRecord[];
@@ -193,7 +194,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
       gallery: [
         {
           id: `img-${Date.now()}`,
-          url: '/src/assets/images/bargueno_toledano_baroque_xvii_1791192452965.jpg',
+          url: 'https://images.unsplash.com/photo-1540518614846-7ede433c4ef4?auto=format&fit=crop&w=1200&q=80',
           title: `Exemplar representatiu d'estil ${newStyle.name}`,
           typology: newStyle.typicalTypologies?.[0] || 'Mobiliari',
           style: newStyle.name,
@@ -446,6 +447,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
                             <img
                               src={img.url}
                               alt={img.title}
+                              onError={(e) => handleImageFallback(e, img.title, img.style || selectedStyle.name)}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             />
 
@@ -689,6 +691,7 @@ export const VisualStylesLibraryView: React.FC<VisualStylesLibraryViewProps> = (
               <img
                 src={activeImageModal.url}
                 alt={activeImageModal.title}
+                onError={(e) => handleImageFallback(e, activeImageModal.title, activeImageModal.style || selectedStyle?.name)}
                 className="w-full h-full object-contain"
               />
             </div>

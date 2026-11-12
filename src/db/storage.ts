@@ -37,7 +37,7 @@ const STORAGE_KEYS = {
   LISTINGS: 'ebanista_listings_v4',
   CALIBRATIONS: 'ebanista_calibrations_v4',
   SOURCES: 'ebanista_sources_v5',
-  VISUAL_STYLES: 'ebanista_styles_v6',
+  VISUAL_STYLES: 'ebanista_styles_v8',
   CONNECTORS: 'ebanista_connectors_v1',
   GOOGLE_DRIVE: 'ebanista_gdrive_v1'
 };
@@ -121,11 +121,35 @@ function loadFromStorage<T>(key: string, defaultValue: T): T {
   }
 }
 
+// Memòria cau en sessió per a arxius documentals pesats (evita errors de QuotaExceeded a localStorage)
+export const FILE_BLOB_CACHE = new Map<string, string>();
+
 function saveToStorage<T>(key: string, data: T): void {
   try {
     localStorage.setItem(key, JSON.stringify(data));
   } catch (e) {
-    console.error(`Error saving ${key} to storage:`, e);
+    console.warn(`Avís: Error desant ${key} a localStorage (possible quota excedida). S'intenta compactar:`, e);
+    if (key === STORAGE_KEYS.SOURCES && Array.isArray(data)) {
+      try {
+        const compacted = (data as any[]).map((item) => {
+          if (item.fileContent && item.fileContent.length > 50000) {
+            // Guardar versió completa a la memòria cau en viu
+            if (item.id) {
+              FILE_BLOB_CACHE.set(item.id, item.fileContent);
+            }
+            return {
+              ...item,
+              fileContent: item.fileContent.slice(0, 1000) + '... [arxiu disponible en memòria]'
+            };
+          }
+          return item;
+        });
+        localStorage.setItem(key, JSON.stringify(compacted));
+        return;
+      } catch (e2) {
+        console.error('Error crític persistint dades compactades:', e2);
+      }
+    }
   }
 }
 
@@ -906,7 +930,31 @@ export function saveGoogleDriveConfig(cfg: GoogleDriveConfig): void {
 
 // ----------------- VISUAL STYLES STORAGE -----------------
 export function getVisualStyles(): StyleVisualRecord[] {
-  return loadFromStorage(STORAGE_KEYS.VISUAL_STYLES, VISUAL_STYLES_LIBRARY);
+  const loaded = loadFromStorage(STORAGE_KEYS.VISUAL_STYLES, VISUAL_STYLES_LIBRARY);
+  // Assegura que cap estil o imatge contingui rutes velles inexistents
+  let hasUpdated = false;
+  const sanitized = loaded.map((st) => {
+    const updatedGallery = st.gallery.map((img) => {
+      if (img.url && img.url.includes('/src/assets/images/')) {
+        hasUpdated = true;
+        const defaultStyle = VISUAL_STYLES_LIBRARY.find((v) => v.id === st.id);
+        const defaultImg = defaultStyle?.gallery.find((g) => g.id === img.id) || defaultStyle?.gallery[0];
+        const newUrl = defaultImg?.url || 'https://images.unsplash.com/photo-1540518614846-7ede433c4ef4?auto=format&fit=crop&w=1200&q=80';
+        return {
+          ...img,
+          url: newUrl,
+          imageUrl: newUrl
+        };
+      }
+      return img;
+    });
+    return { ...st, gallery: updatedGallery };
+  });
+
+  if (hasUpdated) {
+    saveToStorage(STORAGE_KEYS.VISUAL_STYLES, sanitized);
+  }
+  return sanitized;
 }
 
 export function saveVisualStyle(style: StyleVisualRecord): void {

@@ -327,9 +327,18 @@ export interface TechnicalInterventionAssessment {
   parts: FurniturePartAssessment[];
   diagnosis: TechnicalInterventionDiagnosis;
   guidelines: {
+    phases?: InterventionPhase[];
     conservationPhases: InterventionPhase[];
     upcyclingPhases: InterventionPhase[];
     upcyclingTrendOptions?: UpcyclingTrendOption[];
+  };
+  workshopParams?: {
+    selectedInterventionIds: string[];
+    pieceMultiplierId: string;
+    materialMultiplierId: string;
+    damageMultiplierId: string;
+    totalHours?: number;
+    appliedAt?: string;
   };
   criticalWarnings: string[];
   recommendedProducts: string[];

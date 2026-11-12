@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El precio justo · Calculadora de restauración</title>
+<style>
+:root{
+  --noce:#6b4226; --noce-scuro:#3f2615; --noce-chiaro:#efe3d6;
+  --verde:#3f6b4a; --verde-scuro:#2b4d34; --verde-chiaro:#e3efe5;
+  --carta:#faf6f0; --bianco:#ffffff; --testo:#2a1d14; --grigio:#6f6259; --bordo:#dccdbd;
+  --rosso:#a23b2a; --rosso-chiaro:#f7e3df;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--carta);color:var(--testo);
+  font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+header{background:var(--noce-scuro);color:#fff;padding:22px 16px 18px;text-align:center}
+header h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:1.75rem;letter-spacing:.3px}
+header p{margin:6px 0 0;color:#e8d8c6;font-size:.95rem}
+.tabs{display:flex;gap:8px;margin:16px 0 14px}
+.tab{flex:1;border:2px solid var(--noce);background:var(--bianco);color:var(--noce);border-radius:10px;
+  padding:11px 8px;font-size:.98rem;font-weight:700;cursor:pointer;line-height:1.2}
+.tab[aria-selected="true"]{background:var(--noce);color:#fff}
+.card{background:var(--bianco);border:1px solid var(--bordo);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 4px;font-family:Georgia,serif;font-size:1.25rem;color:var(--noce-scuro)}
+.card .intro{margin:0 0 12px;color:var(--grigio);font-size:.93rem}
+label.campo{display:block;margin:12px 0 4px;font-weight:600;font-size:.95rem}
+.aiuto{display:block;font-weight:400;color:var(--grigio);font-size:.84rem}
+select,input[type=text]{width:100%;font-size:1rem;padding:10px 11px;border:1px solid var(--bordo);border-radius:8px;
+  background:#fff;color:var(--testo);font-family:inherit}
+select:focus,input:focus{outline:2px solid var(--verde);outline-offset:1px;border-color:var(--verde)}
+.riga2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.suffisso{position:relative}
+.suffisso input{padding-right:46px}
+.suffisso span{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--grigio);font-size:.92rem;pointer-events:none}
+.interventi{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}
+.interventi label{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--bordo);
+  border-radius:8px;cursor:pointer;font-size:.95rem;background:#fff}
+.interventi label:has(input:checked){background:var(--verde-chiaro);border-color:var(--verde)}
+.interventi input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--verde)}
+.interventi .ore{margin-left:auto;color:var(--grigio);font-size:.84rem;white-space:nowrap}
+.risultato{background:var(--verde-scuro);color:#fff;border-radius:12px;padding:16px;margin-top:16px}
+.risultato .voce{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;
+  border-bottom:1px solid rgba(255,255,255,.18)}
+.risultato .voce:last-of-type{border-bottom:0}
+.risultato .nome{font-size:.95rem;color:#d9e8dc}
+.risultato .val{font-size:1.15rem;font-weight:700;text-align:right}
+.risultato .grande .val{font-size:1.6rem;color:#fff}
+.risultato .neg .val{color:#ffc9bd}
+.spiega{margin:10px 0 0;padding:10px 12px;background:rgba(255,255,255,.1);border-radius:8px;font-size:.88rem;line-height:1.5;color:#eef5ef}
+.avviso{margin-top:10px;padding:10px 12px;border-radius:8px;font-size:.9rem}
+.avviso.ok{background:var(--verde-chiaro);color:var(--verde-scuro)}
+.avviso.ko{background:var(--rosso-chiaro);color:var(--rosso)}
+details{background:var(--bianco);border:1px solid var(--bordo);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+summary{cursor:pointer;font-weight:700;color:var(--noce);font-size:1rem}
+details h3{font-size:1rem;margin:16px 0 6px;color:var(--noce-scuro)}
+table.edit{width:100%;border-collapse:collapse;font-size:.9rem}
+table.edit td{padding:4px 0;border-bottom:1px solid #eee5da;vertical-align:middle}
+table.edit td:last-child{width:88px;text-align:right}
+table.edit input{width:80px;padding:7px 8px;text-align:right;font-size:.95rem}
+.btn{display:inline-block;margin-top:14px;border:0;border-radius:8px;padding:10px 14px;font-size:.95rem;font-weight:700;cursor:pointer}
+.btn.sec{background:var(--noce-chiaro);color:var(--noce-scuro)}
+footer{text-align:center;color:var(--grigio);font-size:.82rem;margin-top:22px;line-height:1.5}
+[hidden]{display:none!important}
+@media (max-width:380px){
+  .wrap{padding:12px 10px 32px}
+  .card{padding:13px}
+  .riga2{grid-template-columns:1fr}
+  header h1{font-size:1.5rem}
+  .risultato .grande .val{font-size:1.4rem}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>El precio justo</h1>
+  <p>Cuánto cobrar por una restauración y cuánto ganas al revender</p>
+</header>
+
+<div class="wrap">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-comm" aria-selected="true" aria-controls="sez-comm">Trabajo por encargo</button>
+    <button class="tab" role="tab" id="tab-riv" aria-selected="false" aria-controls="sez-riv">Compro y revendo</button>
+  </div>
+
+  <section id="sez-comm" role="tabpanel" aria-labelledby="tab-comm">
+    <div class="card">
+      <h2>Trabajo por encargo</h2>
+      <p class="intro">Un cliente te trae una pieza para restaurar. Descríbela aquí abajo: la calculadora estima las horas y te dice cuánto cobrar.</p>
+
+      <label class="campo" for="c-pezzo">¿Qué pieza es?</label>
+      <select id="c-pezzo"></select>
+
+      <label class="campo" for="c-mat">¿De qué material es?</label>
+      <select id="c-mat"></select>
+
+      <label class="campo" for="c-danno">¿Cuánto está estropeada?</label>
+      <select id="c-danno"></select>
+
+      <label class="campo" style="margin-bottom:0">¿Qué tienes que hacer?
+        <span class="aiuto">Marca todas las intervenciones. Las horas de al lado son las de base, pensadas para una mesilla de noche.</span>
+      </label>
+      <div class="interventi" id="c-interventi"></div>
+
+      <div class="riga2">
+        <div>
+          <label class="campo" for="c-tariffa">Tarifa por hora</label>
+          <div class="suffisso"><input type="text" inputmode="decimal" id="c-tariffa" value="20"><span>€/h</span></div>
+        </div>
+        <div>
+          <label class="campo" for="c-materiali">Coste de los materiales</label>
+          <div class="suffisso"><input type="text" inputmode="decimal" id="c-materiali" value="25"><span>€</span></div>
+        </div>
+      </div>
+      <label class="campo" for="c-margine">Margen para gastos e imprevistos
+        <span class="aiuto">Luz, desgaste de las herramientas, lija que se acaba, la pieza que guarda sorpresas.</span>
+      </label>
+      <div class="suffisso"><input type="text" inputmode="decimal" id="c-margine" value="25"><span>%</span></div>
+
+      <div class="risultato" aria-live="polite">
+        <div class="voce"><span class="nome">Horas estimadas</span><span class="val" id="r-ore">–</span></div>
+        <div class="voce"><span class="nome">Precio mínimo</span><span class="val" id="r-min">–</span></div>
+        <div class="voce grande"><span class="nome">Precio recomendado</span><span class="val" id="r-cons">–</span></div>
+        <p class="spiega" id="r-spiega">Elige al menos una intervención.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="sez-riv" role="tabpanel" aria-labelledby="tab-riv" hidden>
+    <div class="card">
+      <h2>Compro y revendo</h2>
+      <p class="intro">Has visto un mueble que recuperar y quieres saber si merece la pena. Mete los números antes de comprarlo.</p>
+
+      <div class="riga2">
+        <div>
+          <label class="campo" for="v-acquisto">Precio de compra</label>
+          <div class="suffisso"><input type="text" inputmode="decimal" id="v-acquisto" value="30"><span>€</span></div>
+        </div>
+        <div>
+          <label class="campo" for="v-materiali">Materiales</label>
+          <div class="suffisso"><input type="text" inputmode="decimal" id="v-materiali" value="20"><span>€</span></div>
+        </div>
+      </div>
+      <label class="campo" for="v-trasporto">Transporte y otros gastos
+        <span class="aiuto">Gasolina, furgoneta de alquiler, envío a tu cargo. Si no hay, deja 0.</span>
+      </label>
+      <div class="suffisso"><input type="text" inputmode="decimal" id="v-trasporto" value="0"><span>€</span></div>
+
+      <div class="riga2">
+        <div>
+          <label class="campo" for="v-ore">Horas de trabajo</label>
+          <div class="suffisso"><input type="text" inputmode="decimal" id="v-ore" value="6"><span>h</span></div>
+        </div>
+        <div>
+          <label class="campo" for="v-valore">Valor de tu hora</label>
+          <div class="suffisso"><input type="text" inputmode="decimal" id="v-valore" value="15"><span>€/h</span></div>
+        </div>
+      </div>
+
+      <label class="campo" for="v-vendita">Precio de venta previsto
+        <span class="aiuto">Mira a cuánto se venden (no solo se anuncian) piezas parecidas en tu zona.</span>
+      </label>
+      <div class="suffisso"><input type="text" inputmode="decimal" id="v-vendita" value="140"><span>€</span></div>
+
+      <label class="campo" for="v-canale">¿Dónde lo vendes?
+        <span class="aiuto">Elige un porcentaje orientativo. Revisa siempre las condiciones actuales de la plataforma.</span>
+      </label>
+      <select id="v-canale">
+        <option value="0">Venta directa o anuncio con entrega en mano (0%)</option>
+        <option value="10">Plataforma online con comisión (en torno al 10%)</option>
+        <option value="40">Tienda de segunda mano en depósito (en torno al 40%)</option>
+        <option value="">Otro: escribo yo el porcentaje</option>
+      </select>
+      <label class="campo" for="v-comm">Comisiones de la plataforma</label>
+      <div class="suffisso"><input type="text" inputmode="decimal" id="v-comm" value="0"><span>%</span></div>
+
+      <div class="risultato" aria-live="polite">
+        <div class="voce"><span class="nome">Gastos directos</span><span class="val" id="s-spese">–</span></div>
+        <div class="voce"><span class="nome">Comisiones</span><span class="val" id="s-comm">–</span></div>
+        <div class="voce grande" id="s-netto-box"><span class="nome">Ganancia neta</span><span class="val" id="s-netto">–</span></div>
+        <div class="voce" id="s-ora-box"><span class="nome">Ganancia por hora</span><span class="val" id="s-ora">–</span></div>
+        <div class="voce"><span class="nome">Precio mínimo para cubrir gastos</span><span class="val" id="s-min-spese">–</span></div>
+        <div class="voce"><span class="nome">Precio mínimo para no perder (tiempo pagado)</span><span class="val" id="s-min">–</span></div>
+        <p class="spiega" id="s-spiega"></p>
+      </div>
+      <div class="avviso" id="s-avviso" hidden></div>
+    </div>
+  </section>
+
+  <details id="personalizza">
+    <summary>Personaliza las tablas de horas</summary>
+    <p class="intro" style="margin-top:10px">Las estimaciones son un punto de partida prudente. Después de unos cuantos trabajos, cronométrate y corrige los números: se quedan guardados solo en este dispositivo.</p>
+    <h3>Horas base por intervención (en una mesilla de noche)</h3>
+    <table class="edit" id="t-interventi"></table>
+    <h3>Pieza: cuánto pesa respecto a una mesilla de noche</h3>
+    <table class="edit" id="t-pezzi"></table>
+    <h3>Material: multiplicador</h3>
+    <table class="edit" id="t-mat"></table>
+    <h3>Daño: multiplicador</h3>
+    <table class="edit" id="t-danni"></table>
+    <button class="btn sec" type="button" id="ripristina">Restablecer los valores iniciales</button>
+  </details>
+
+  <footer>
+    Los cálculos se hacen solo en este dispositivo: no se envía ningún dato a ningún sitio.<br>
+    Las horas son estimaciones orientativas: cada pieza es distinta, mírala bien antes de dar un precio.<br>
+    Restauración Fácil en Casa · Regalo 5
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var BASE = {
+    interventi: [
+      {id:"pulizia",      nome:"Limpieza a fondo",                              ore:1},
+      {id:"sverniciatura",nome:"Decapado",                                 ore:3},
+      {id:"carteggiatura",nome:"Lijado",                                 ore:2},
+      {id:"stuccatura",   nome:"Enmasillado y pequeños retoques",                 ore:1.5},
+      {id:"incastri",     nome:"Volver a encolar ensambles y estructura",               ore:2},
+      {id:"impiallaccio", nome:"Reparar la chapa",                   ore:2.5},
+      {id:"tarlo",        nome:"Tratamiento contra la carcoma",                         ore:0.5},
+      {id:"cassetti",     nome:"Arreglar cajones y guías",                    ore:1.5},
+      {id:"tinta",        nome:"Teñido de la madera",                               ore:1},
+      {id:"ceraolio",     nome:"Acabado a la cera o al aceite",                      ore:1.5},
+      {id:"gommalacca",   nome:"Goma laca a muñequilla",                          ore:4},
+      {id:"vernice",      nome:"Barnizado o lacado",                      ore:3},
+      {id:"decorativo",   nome:"Efecto decorativo (shabby, decapé, craquelado)", ore:2.5},
+      {id:"oro",          nome:"Retoque con pan de oro",                        ore:2},
+      {id:"metalli",      nome:"Limpiar y pulir los herrajes",               ore:1},
+      {id:"ceramica",     nome:"Pegar y enmasillar una cerámica",             ore:1.5},
+      {id:"seduta",       nome:"Rehacer un asiento tapizado",                   ore:2}
+    ],
+    pezzi: [
+      {id:"cornice-p", nome:"Marco o espejo pequeño",       k:0.4},
+      {id:"cornice-g", nome:"Espejo o marco grande",      k:0.8},
+      {id:"sgabello",  nome:"Taburete",                         k:0.5},
+      {id:"sedia",     nome:"Silla",                            k:0.8},
+      {id:"poltrona",  nome:"Butaca de madera",             k:1.1},
+      {id:"comodino",  nome:"Mesilla de noche",                         k:1},
+      {id:"tavolino",  nome:"Mesita",                         k:0.9},
+      {id:"scrivania", nome:"Escritorio",                        k:1.6},
+      {id:"como",      nome:"Cajonera o cómoda",               k:1.8},
+      {id:"tavolo",    nome:"Mesa de comedor",                 k:2},
+      {id:"credenza",  nome:"Aparador o artesa",                 k:2.4},
+      {id:"armadio",   nome:"Armario",                          k:3.2},
+      {id:"baule",     nome:"Baúl",                            k:1.3},
+      {id:"porta",     nome:"Puerta interior (una hoja)",          k:1.6},
+      {id:"persiana",  nome:"Contraventana (una hoja)",               k:1.2},
+      {id:"ottone",    nome:"Objeto de latón o bronce",       k:0.3},
+      {id:"ceram",     nome:"Cerámica o terracota",            k:0.3}
+    ],
+    materiali: [
+      {id:"massello", nome:"Madera maciza",           k:1},
+      {id:"impiall",  nome:"Madera chapada",     k:1.25},
+      {id:"laccato",  nome:"Madera lacada o pintada",  k:1.1},
+      {id:"metallo",  nome:"Latón, bronce o hierro",   k:0.9},
+      {id:"ceramica", nome:"Cerámica o terracota",    k:1}
+    ],
+    danni: [
+      {id:"leggero", nome:"Leve: limpieza y pequeños retoques",         k:0.8},
+      {id:"medio",   nome:"Medio: arañazos, golpes, acabado estropeado",     k:1},
+      {id:"grave",   nome:"Grave: piezas sueltas, faltas, carcoma",      k:1.4},
+      {id:"mgrave",  nome:"Muy grave: hay que reconstruir una parte",        k:1.8}
+    ]
+  };
+  var CHIAVE = "prezzo-giusto-tabelle-v1";
+
+  function copia(o){ return JSON.parse(JSON.stringify(o)); }
+  var T = copia(BASE);
+
+  function carica(){
+    try{
+      var s = window.localStorage.getItem(CHIAVE);
+      if(!s) return;
+      var mod = JSON.parse(s);
+      ["interventi","pezzi","materiali","danni"].forEach(function(g){
+        var campo = g === "interventi" ? "ore" : "k";
+        T[g].forEach(function(r){
+          if(mod[g] && typeof mod[g][r.id] === "number" && isFinite(mod[g][r.id]) && mod[g][r.id] >= 0){
+            r[campo] = mod[g][r.id];
+          }
+        });
+      });
+    }catch(e){}
+  }
+  function salva(){
+    try{
+      var mod = {};
+      ["interventi","pezzi","materiali","danni"].forEach(function(g){
+        var campo = g === "interventi" ? "ore" : "k";
+        mod[g] = {};
+        T[g].forEach(function(r){ mod[g][r.id] = r[campo]; });
+      });
+      window.localStorage.setItem(CHIAVE, JSON.stringify(mod));
+    }catch(e){}
+  }
+
+  function leggi(v){
+    if(v === null || v === undefined) return NaN;
+    var s = String(v).trim().replace(/\s|€|%/g, "");
+    if(s === "") return NaN;
+    if(s.indexOf(",") >= 0){ s = s.replace(/\./g, "").replace(",", "."); }
+    else if(/^\d{1,3}(\.\d{3})+$/.test(s)){ s = s.replace(/\./g, ""); }
+    var n = Number(s);
+    return isFinite(n) ? n : NaN;
+  }
+  function gruppi(intero){
+    return intero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+  function euro(n){
+    if(!isFinite(n)) return "–";
+    var neg = n < 0; n = Math.abs(n);
+    var p = (Math.round(n * 100) / 100).toFixed(2).split(".");
+    return (neg ? "−" : "") + gruppi(p[0]) + "," + p[1] + "\u00a0€";
+  }
+  function num(n, dec){
+    if(!isFinite(n)) return "–";
+    var neg = n < 0; n = Math.abs(n);
+    var f = Math.pow(10, dec);
+    var r = Math.round(n * f) / f;
+    var p = String(r).split(".");
+    return (neg ? "−" : "") + gruppi(p[0]) + (p[1] ? "," + p[1] : "");
+  }
+  function val(id, minimo){
+    var n = leggi(document.getElementById(id).value);
+    if(!isFinite(n) || n < 0) return minimo === undefined ? 0 : minimo;
+    return n;
+  }
+  function trova(lista, id){
+    for(var i = 0; i < lista.length; i++){ if(lista[i].id === id) return lista[i]; }
+    return lista[0];
+  }
+
+  function calcolaCommissione(d){
+    var somma = 0;
+    d.interventi.forEach(function(o){ somma += o; });
+    var grezze = somma * d.kPezzo * d.kMat * d.kDanno;
+    var ore = Math.ceil(grezze * 2 - 1e-9) / 2;
+    var manodopera = ore * d.tariffa;
+    var minimo = manodopera + d.materiali;
+    var conMargine = minimo * (1 + d.margine / 100);
+    var consigliato = Math.ceil(conMargine / 5 - 1e-9) * 5;
+    return {somma:somma, grezze:grezze, ore:ore, manodopera:manodopera, minimo:minimo,
+            conMargine:conMargine, consigliato:consigliato};
+  }
+  function calcolaRivendita(d){
+    var spese = d.acquisto + d.materiali + d.trasporto;
+    var quota = d.comm / 100;
+    var commissioni = d.vendita * quota;
+    var netto = d.vendita - commissioni - spese;
+    var perOra = d.ore > 0 ? netto / d.ore : NaN;
+    var tempo = d.ore * d.valore;
+    var minSpese = quota < 1 ? spese / (1 - quota) : NaN;
+    var minimo = quota < 1 ? (spese + tempo) / (1 - quota) : NaN;
+    return {spese:spese, commissioni:commissioni, netto:netto, perOra:perOra, tempo:tempo,
+            minSpese:minSpese, minimo:minimo};
+  }
+  window.PrezzoGiusto = {calcolaCommissione:calcolaCommissione, calcolaRivendita:calcolaRivendita,
+                         euro:euro, num:num, leggi:leggi, BASE:BASE};
+
+  function riempiSelect(id, lista, scelto){
+    var sel = document.getElementById(id);
+    var prima = sel.value || scelto;
+    sel.innerHTML = "";
+    lista.forEach(function(r){
+      var o = document.createElement("option");
+      o.value = r.id; o.textContent = r.nome;
+      sel.appendChild(o);
+    });
+    sel.value = prima;
+    if(sel.selectedIndex < 0) sel.selectedIndex = 0;
+  }
+  function disegnaInterventi(){
+    var box = document.getElementById("c-interventi");
+    var spuntati = {};
+    Array.prototype.forEach.call(box.querySelectorAll("input"), function(i){ spuntati[i.value] = i.checked; });
+    box.innerHTML = "";
+    T.interventi.forEach(function(r){
+      var l = document.createElement("label");
+      var c = document.createElement("input");
+      c.type = "checkbox"; c.value = r.id; c.checked = !!spuntati[r.id];
+      c.addEventListener("change", aggiornaCommissione);
+      var t = document.createElement("span"); t.textContent = r.nome;
+      var h = document.createElement("span"); h.className = "ore"; h.textContent = "aprox. " + num(r.ore, 2) + " h";
+      l.appendChild(c); l.appendChild(t); l.appendChild(h);
+      box.appendChild(l);
+    });
+  }
+  function aggiornaCommissione(){
+    var pezzo = trova(T.pezzi, document.getElementById("c-pezzo").value);
+    var mat = trova(T.materiali, document.getElementById("c-mat").value);
+    var danno = trova(T.danni, document.getElementById("c-danno").value);
+    var scelti = [];
+    Array.prototype.forEach.call(document.querySelectorAll("#c-interventi input:checked"), function(i){
+      scelti.push(trova(T.interventi, i.value).ore);
+    });
+    var out = function(id, t){ document.getElementById(id).textContent = t; };
+    if(scelti.length === 0){
+      out("r-ore", "–"); out("r-min", "–"); out("r-cons", "–");
+      out("r-spiega", "Marca al menos una intervención para ver el precio.");
+      return;
+    }
+    var d = {interventi:scelti, kPezzo:pezzo.k, kMat:mat.k, kDanno:danno.k,
+             tariffa:val("c-tariffa"), materiali:val("c-materiali"), margine:val("c-margine")};
+    var r = calcolaCommissione(d);
+    out("r-ore", num(r.ore, 1) + " h");
+    out("r-min", euro(r.minimo));
+    out("r-cons", euro(r.consigliato));
+    out("r-spiega",
+      "Intervenciones " + num(r.somma, 2) + " h × " + pezzo.nome.toLowerCase() + " " + num(pezzo.k, 2) +
+      " × " + mat.nome.toLowerCase() + " " + num(mat.k, 2) + " × daño " + num(danno.k, 2) +
+      " = " + num(r.grezze, 2) + " h, redondeadas a " + num(r.ore, 1) + " h. " +
+      num(r.ore, 1) + " h × " + euro(d.tariffa) + " = " + euro(r.manodopera) +
+      ", más " + euro(d.materiali) + " de materiales = " + euro(r.minimo) + " (mínimo). " +
+      "Más el " + num(d.margine, 1) + "% para gastos e imprevistos = " + euro(r.conMargine) +
+      ", redondeado a " + euro(r.consigliato) + ".");
+  }
+
+  function aggiornaRivendita(){
+    var d = {acquisto:val("v-acquisto"), materiali:val("v-materiali"), trasporto:val("v-trasporto"),
+             ore:val("v-ore"), valore:val("v-valore"), vendita:val("v-vendita"), comm:Math.min(val("v-comm"), 99)};
+    var r = calcolaRivendita(d);
+    var out = function(id, t){ document.getElementById(id).textContent = t; };
+    out("s-spese", euro(r.spese));
+    out("s-comm", euro(r.commissioni));
+    out("s-netto", euro(r.netto));
+    out("s-ora", isFinite(r.perOra) ? euro(r.perOra) + "/h" : "–");
+    out("s-min-spese", euro(r.minSpese));
+    out("s-min", euro(r.minimo));
+    document.getElementById("s-netto-box").className = "voce grande" + (r.netto < 0 ? " neg" : "");
+    document.getElementById("s-ora-box").className = "voce" + (r.perOra < d.valore ? " neg" : "");
+    out("s-spiega",
+      "Gastos directos: " + euro(d.acquisto) + " + " + euro(d.materiali) + " + " + euro(d.trasporto) + " = " + euro(r.spese) + ". " +
+      "Neto: " + euro(d.vendita) + " − " + euro(r.commissioni) + " de comisiones − " + euro(r.spese) + " = " + euro(r.netto) +
+      (d.ore > 0 ? ", entre " + num(d.ore, 2) + " h = " + euro(r.perOra) + " por hora. " : ". ") +
+      "Precio mínimo para no perder: (gastos " + euro(r.spese) + " + tiempo " + num(d.ore, 2) + " h × " + euro(d.valore) +
+      ") ÷ (1 − " + num(d.comm, 2) + "%) = " + euro(r.minimo) + ".");
+    var av = document.getElementById("s-avviso");
+    av.hidden = false;
+    if(r.netto < 0){
+      av.className = "avviso ko";
+      av.textContent = "A este precio pierdes dinero. Negocia el precio de compra o deja pasar la pieza.";
+    }else if(d.ore > 0 && r.perOra < d.valore){
+      av.className = "avviso ko";
+      av.textContent = "Cubres los gastos, pero tu hora vale menos de lo que habías decidido. Para pagarla entera tendrías que vender a " + euro(r.minimo) + " como mínimo.";
+    }else{
+      av.className = "avviso ok";
+      av.textContent = "Merece la pena: cubres gastos, comisiones y tu tiempo.";
+    }
+  }
+
+  function disegnaTabella(idTab, gruppo, campo){
+    var tab = document.getElementById(idTab);
+    tab.innerHTML = "";
+    T[gruppo].forEach(function(r){
+      var tr = document.createElement("tr");
+      var a = document.createElement("td"); a.textContent = r.nome;
+      var b = document.createElement("td");
+      var i = document.createElement("input");
+      i.type = "text"; i.inputMode = "decimal"; i.value = num(r[campo], 2);
+      i.setAttribute("aria-label", r.nome);
+      i.addEventListener("change", function(){
+        var n = leggi(i.value);
+        if(isFinite(n) && n >= 0){ r[campo] = n; salva(); }
+        i.value = num(r[campo], 2);
+        aggiornaTutto();
+      });
+      b.appendChild(i); tr.appendChild(a); tr.appendChild(b); tab.appendChild(tr);
+    });
+  }
+  function disegnaTutto(){
+    riempiSelect("c-pezzo", T.pezzi, "comodino");
+    riempiSelect("c-mat", T.materiali, "massello");
+    riempiSelect("c-danno", T.danni, "medio");
+    disegnaInterventi();
+    disegnaTabella("t-interventi", "interventi", "ore");
+    disegnaTabella("t-pezzi", "pezzi", "k");
+    disegnaTabella("t-mat", "materiali", "k");
+    disegnaTabella("t-danni", "danni", "k");
+  }
+  function aggiornaTutto(){
+    disegnaInterventi();
+    aggiornaCommissione();
+    aggiornaRivendita();
+  }
+
+  carica();
+  disegnaTutto();
+
+  ["c-pezzo","c-mat","c-danno","c-tariffa","c-materiali","c-margine"].forEach(function(id){
+    var el = document.getElementById(id);
+    el.addEventListener("input", aggiornaCommissione);
+    el.addEventListener("change", aggiornaCommissione);
+  });
+  ["v-acquisto","v-materiali","v-trasporto","v-ore","v-valore","v-vendita","v-comm"].forEach(function(id){
+    document.getElementById(id).addEventListener("input", aggiornaRivendita);
+  });
+  document.getElementById("v-comm").addEventListener("input", function(){
+    var sel = document.getElementById("v-canale");
+    var n = leggi(this.value), trovato = false;
+    Array.prototype.forEach.call(sel.options, function(o){
+      if(o.value !== "" && Number(o.value) === n){ sel.value = o.value; trovato = true; }
+    });
+    if(!trovato) sel.value = "";
+  });
+  document.getElementById("v-canale").addEventListener("change", function(){
+    if(this.value !== ""){ document.getElementById("v-comm").value = this.value; }
+    else { document.getElementById("v-comm").focus(); }
+    aggiornaRivendita();
+  });
+
+  document.getElementById("ripristina").addEventListener("click", function(){
+    T = copia(BASE);
+    try{ window.localStorage.removeItem(CHIAVE); }catch(e){}
+    disegnaTutto();
+    aggiornaTutto();
+  });
+
+  function mostra(quale){
+    var comm = quale === "comm";
+    document.getElementById("tab-comm").setAttribute("aria-selected", comm ? "true" : "false");
+    document.getElementById("tab-riv").setAttribute("aria-selected", comm ? "false" : "true");
+    document.getElementById("sez-comm").hidden = !comm;
+    document.getElementById("sez-riv").hidden = comm;
+  }
+  document.getElementById("tab-comm").addEventListener("click", function(){ mostra("comm"); });
+  document.getElementById("tab-riv").addEventListener("click", function(){ mostra("riv"); });
+
+  aggiornaCommissione();
+  aggiornaRivendita();
+})();
+</script>
+</body>
+</html>

@@ -18,11 +18,13 @@ import {
   Video,
   FileText,
   ExternalLink,
-  BookOpen
+  BookOpen,
+  Sliders
 } from 'lucide-react';
 import { RestorationPlan, MaterialRecord, RestorationStepItem } from '../../types/crm.ts';
 import { Language } from '../../i18n/translations.ts';
 import { getTutorialsForIndication } from '../../utils/workshopTutorials.ts';
+import { getSettings } from '../../db/storage.ts';
 
 interface RestorationViewProps {
   plans: RestorationPlan[];
@@ -416,32 +418,79 @@ export const RestorationView: React.FC<RestorationViewProps> = ({
 
       {/* SUB TAB 4: ANÀLISI DE COSTOS */}
       {subTab === 'costos' && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6">
-          <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              Balanç econòmic del taller de restauració
-            </h3>
-            <p className="text-xs text-slate-400">
-              Control de desviacions entre hores pressupostades i hores dedicades
-            </p>
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-6">
+            <div className="border-b border-slate-100 dark:border-slate-800 pb-4">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                Balanç econòmic del taller de restauració
+              </h3>
+              <p className="text-xs text-slate-400">
+                Control de desviacions entre hores pressupostades i hores dedicades
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
+                <span className="text-[10px] text-slate-400 block font-bold uppercase">Hores planificades</span>
+                <strong className="text-xl font-mono text-slate-900 dark:text-white">{totalPlannedHours} h</strong>
+              </div>
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
+                <span className="text-[10px] text-slate-400 block font-bold uppercase">Hores reals executades</span>
+                <strong className="text-xl font-mono text-amber-600">{totalActualHours} h</strong>
+              </div>
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
+                <span className="text-[10px] text-slate-400 block font-bold uppercase">Cost de materials estimat</span>
+                <strong className="text-xl font-mono text-slate-900 dark:text-white">{totalEstimatedCost} €</strong>
+              </div>
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
+                <span className="text-[10px] text-slate-400 block font-bold uppercase">Cost de materials real</span>
+                <strong className="text-xl font-mono text-emerald-600">{totalActualCost} €</strong>
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 block font-bold uppercase">Hores planificades</span>
-              <strong className="text-xl font-mono text-slate-900 dark:text-white">{totalPlannedHours} h</strong>
+          {/* Criteris i paràmetres de taller */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <Sliders className="w-4 h-4" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Estàndards de càlcul de temps de taller
+                  </h4>
+                  <p className="text-xs text-slate-400">
+                    Les hores estimades per a cada projecte es calculen segons la tipologia, material i degradació
+                  </p>
+                </div>
+              </div>
             </div>
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 block font-bold uppercase">Hores reals executades</span>
-              <strong className="text-xl font-mono text-amber-600">{totalActualHours} h</strong>
-            </div>
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 block font-bold uppercase">Cost de materials estimat</span>
-              <strong className="text-xl font-mono text-slate-900 dark:text-white">{totalEstimatedCost} €</strong>
-            </div>
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 block font-bold uppercase">Cost de materials real</span>
-              <strong className="text-xl font-mono text-emerald-600">{totalActualCost} €</strong>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Tarifa de mà d'obra</span>
+                <strong className="text-base font-mono text-slate-900 dark:text-white">
+                  {getSettings().profile?.defaultHourlyRateEur || 32} €/h
+                </strong>
+                <p className="text-[11px] text-slate-500">Configurada al perfil del taller</p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Taules de multiplicadors</span>
+                <strong className="text-base font-mono text-slate-900 dark:text-white">
+                  17 operacions actives
+                </strong>
+                <p className="text-[11px] text-slate-500">Ponderació per tipologia, fusta i estat</p>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-700/60 space-y-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 block">Arrodoniment artesanal</span>
+                <strong className="text-base font-mono text-slate-900 dark:text-white">
+                  Mitja hora (0,5 h)
+                </strong>
+                <p className="text-[11px] text-slate-500">Arrodoniment a la fracció superior</p>
+              </div>
             </div>
           </div>
         </div>

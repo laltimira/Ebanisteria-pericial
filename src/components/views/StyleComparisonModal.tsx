@@ -14,6 +14,7 @@ import {
 import { StyleVisualRecord, StyleGalleryImage } from '../../types/crm.ts';
 import { MediaFile, AppraisalDossier } from '../../types/peritaje.ts';
 import { Language } from '../../i18n/translations.ts';
+import { handleImageFallback } from '../../utils/styleImages.ts';
 
 interface StyleComparisonModalProps {
   isOpen: boolean;
@@ -38,7 +39,7 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
   const [selectedReferenceImage, setSelectedReferenceImage] = useState<StyleGalleryImage>(
     styleRecord.gallery[0] || {
       id: 'ref-0',
-      url: '/src/assets/images/bargueno_toledano_baroque_xvii_1791192452965.jpg',
+      url: 'https://images.unsplash.com/photo-1540518614846-7ede433c4ef4?auto=format&fit=crop&w=1200&q=80',
       title: 'Exemplar de Referència de Museu',
       institution: 'Col·lecció de Referència',
       source: 'Arxiu d\'Ebenisteria',
@@ -190,6 +191,7 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
                   <img
                     src={selectedReferenceImage.url}
                     alt={selectedReferenceImage.title}
+                    onError={(e) => handleImageFallback(e, selectedReferenceImage.title, styleRecord.name)}
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -266,7 +268,12 @@ export const StyleComparisonModal: React.FC<StyleComparisonModalProps> = ({
                   }`}
                 >
                   <div className="aspect-video w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
-                    <img src={img.url} alt={img.title} className="w-full h-full object-cover" />
+                    <img
+                      src={img.url}
+                      alt={img.title}
+                      onError={(e) => handleImageFallback(e, img.title, styleRecord.name)}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
                   <div className="text-xs">
                     <h5 className="font-bold text-slate-900 dark:text-white line-clamp-1">{img.title}</h5>

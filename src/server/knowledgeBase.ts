@@ -225,7 +225,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
     gallery: [
       {
         id: 'img-modernisme-homar',
-        url: '/src/assets/images/modernisme_aparador_gaspar_homar_1791192482198.jpg',
+        url: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=80',
         title: 'Aparador modernista amb vitrines i plafó de marqueteria floral (Gaspar Homar)',
         typology: 'Aparador / Bufet',
         style: 'Modernisme Català',
@@ -238,7 +238,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Aparador de menjador burgès de Gaspar Homar amb decoració de marqueteria floral policroma, motllures corbes orgàniques i vitralls emplomats amb vidre catedral.',
         source: 'Col·lecció d\'Arts Decoratives del MNAC - Fons d\'Art Modern, Núm. Reg. 045120-000',
         sourceUrl: 'https://www.museunacional.cat/ca/colleccio-dart-modern',
-        imageUrl: '/src/assets/images/modernisme_aparador_gaspar_homar_1791192482198.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=80',
         license: 'Domini Públic / Catalogació oficial del Patrimoni de Catalunya',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',
@@ -257,7 +257,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
       },
       {
         id: 'img-modernisme-paraiguer',
-        url: '/src/assets/images/umbrella_stand_iron_1791141078490.jpg',
+        url: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1200&q=80',
         title: 'Paraigüer modernista d\'entrada en ferro fos amb motius de nenúfars',
         typology: 'Paraigüer / Rebedor',
         style: 'Modernisme Català',
@@ -269,7 +269,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Paraigüer d\'entrada modernista en ferro fos amb relleu vegetal sinuós asimètric i safata perimetral de zenc original per recollir l\'aigua.',
         source: 'Col·lecció de Moble Històric i Arts de l\'Objecte, Núm. Reg. DHB-0428',
         sourceUrl: 'https://ajuntament.barcelona.cat/museudeldisseny/',
-        imageUrl: '/src/assets/images/umbrella_stand_iron_1791141078490.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1513519245088-0e12902e5a38?auto=format&fit=crop&w=1200&q=80',
         license: 'Domini públic / Ús patrimonial documental',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',
@@ -366,7 +366,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
     gallery: [
       {
         id: 'img-noucentisme-maso',
-        url: '/src/assets/images/noucentisme_moble_biblioteca_1791192496303.jpg',
+        url: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80',
         title: 'Moble d\'arxiu i biblioteca noucentista en noguera massissa',
         typology: 'Moble llibreria / Despatx',
         style: 'Noucentisme Català',
@@ -379,7 +379,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Moble de biblioteca dissenyat per Rafael Masó amb rigor geomètric mediterrani, proporcions àuries, quarterons simètrics de noguera noble a la cera i pany de ferro forjat.',
         source: 'Arxiu Històric de Girona - Fons Masó Valentí, Ref. MAS-1918-B',
         sourceUrl: 'https://rafaelmaso.org',
-        imageUrl: '/src/assets/images/noucentisme_moble_biblioteca_1791192496303.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80',
         license: 'Domini Públic / Catalogació oficial Fundació Masó',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',
@@ -459,7 +459,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
     gallery: [
       {
         id: 'img-artdeco-ruhlmann',
-        url: '/src/assets/images/art_deco_ruhlmann_cabinet_1791192511245.jpg',
+        url: 'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=1200&q=80',
         title: 'Moble aparador Art Déco en banús de Macassar i detalls d\'ivori (Ruhlmann)',
         typology: 'Aparador / Enfilade',
         style: 'Art Déco',
@@ -472,7 +472,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Aparador bufet Art Déco de Ruhlmann amb xapa simètrica a llibre de banús de Macassar, potes estilitzades en fuselatge amb sabots de bronze polit i tirador d\'ivori.',
         source: 'Exposition Internationale des Arts Décoratifs de Paris 1925 - Fons MAD, Núm. Inv. 28940',
         sourceUrl: 'https://madparis.fr',
-        imageUrl: '/src/assets/images/art_deco_ruhlmann_cabinet_1791192511245.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1583847268964-b28dc8f51f92?auto=format&fit=crop&w=1200&q=80',
         license: 'Domini Públic Patrimonial / Arxiu Fotogràfic RMN',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',
@@ -552,7 +552,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
     gallery: [
       {
         id: 'img-neoclassic-carlos-iv',
-        url: '/src/assets/images/neoclassical_carlos_iv_commode_1791192523885.jpg',
+        url: 'https://images.unsplash.com/photo-1538688525198-9b88f6f53126?auto=format&fit=crop&w=1200&q=80',
         title: 'Còmoda neoclàssica Carles IV en caoba amb marbre de Carrara i bronzes de llorer',
         typology: 'Còmoda',
         style: 'Neoclàssic / Carles IV',
@@ -565,7 +565,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Còmoda de tres calaixos en caoba de Cuba amb tapa de marbre blanc de Carrara, aplicacions de bronze ormolú amb motius de corones de llorer i potes còniques acanalades en estípite.',
         source: 'Inventario General de Bienes Muebles de Patrimonio Nacional - Núm. Reg. CE-0418',
         sourceUrl: 'https://www.cultura.gob.es/mnartesdecorativas/',
-        imageUrl: '/src/assets/images/neoclassical_carlos_iv_commode_1791192523885.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1538688525198-9b88f6f53126?auto=format&fit=crop&w=1200&q=80',
         license: 'Domini Públic / Catalogació institucional pública',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',
@@ -641,7 +641,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
     gallery: [
       {
         id: 'img-barroc-bargueno',
-        url: '/src/assets/images/bargueno_toledano_baroque_xvii_1791192452965.jpg',
+        url: 'https://images.unsplash.com/photo-1540518614846-7ede433c4ef4?auto=format&fit=crop&w=1200&q=80',
         title: 'Bargueño toledà sobre taquilló amb fiadors de forja en lira i plaques d\'os gravat',
         typology: 'Bargueño / Escriptori',
         style: 'Barroc Espanyol',
@@ -654,7 +654,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Escriptori bargueño de dos cossos en noguera massissa espanyola, amb gavetes amb columnes tornejades i plaques d\'os de bou gravades al carbó, i taquilló de suport amb fiadors de ferro forjat en forma de lira.',
         source: 'Inventari de Mobiliari Històric dels Àustries, Ref. TO-1650-B',
         sourceUrl: 'https://patrimonionacional.es',
-        imageUrl: '/src/assets/images/bargueno_toledano_baroque_xvii_1791192452965.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1540518614846-7ede433c4ef4?auto=format&fit=crop&w=1200&q=80',
         license: 'Domini Públic / Patrimoni Històric',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',
@@ -729,7 +729,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
     gallery: [
       {
         id: 'img-mcm-vodder',
-        url: '/src/assets/images/danish_mid_century_sideboard_1791192536358.jpg',
+        url: 'https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=1200&q=80',
         title: 'Sideboard / Aparador nòrdic de teca de Birmània amb portes corredisses i potes còniques',
         typology: 'Aparador / Credenza',
         style: 'Mid-Century Modern',
@@ -742,7 +742,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Aparador credenza escandinau d\'Arne Vodder en fusta de teca massissa i xapa de teca de Birmània, amb tiradors buidats a la mateixa fusta, portes corredisses reversibles i potes en angle cònic.',
         source: 'Danish Furniture Index - Catàleg Oficial Sibast Ref. DFM-1958-AV',
         sourceUrl: 'https://designmuseum.dk',
-        imageUrl: '/src/assets/images/danish_mid_century_sideboard_1791192536358.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1595428774223-ef52624120d2?auto=format&fit=crop&w=1200&q=80',
         license: 'Llicència Oberta de Catalogació de Patrimoni Nòrdic',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',
@@ -822,7 +822,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
     gallery: [
       {
         id: 'img-galle-table',
-        url: '/src/assets/images/art_nouveau_galle_tea_table_1791192548337.jpg',
+        url: 'https://images.unsplash.com/photo-1519710164239-da123dc03ef4?auto=format&fit=crop&w=1200&q=80',
         title: 'Taula de te amb marqueteria botànica de libèl·lules i nenúfars (Émile Gallé)',
         typology: 'Taula / Guéridon',
         style: 'Art Nouveau Internacional',
@@ -835,7 +835,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Taula de te de dos nivells dissenyada per Émile Gallé a Nancy, amb marqueteria de libèl·lules sobre estany en fustes fruiteres, signatura pirogravada de Gallé i potes biomòrfiques.',
         source: 'Inventaire Général du Patrimoine Culturel de Lorraine - Cat. Gallé 1900, Ref. EN-1900-T',
         sourceUrl: 'https://mbal.nancy.fr',
-        imageUrl: '/src/assets/images/art_nouveau_galle_tea_table_1791192548337.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1519710164239-da123dc03ef4?auto=format&fit=crop&w=1200&q=80',
         license: 'Domini Públic / Fotografia de Catalogació Patrimonial Oficial',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',
@@ -916,7 +916,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
     gallery: [
       {
         id: 'img-rococo-001',
-        url: '/src/assets/images/french_rococo_commode_louis_xv_1791192468051.jpg',
+        url: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80',
         title: 'Còmode bombée Lluís XV en palisandre amb marbre Rouge Griotte i bronzes ormolú',
         typology: 'Còmode bombée à deux tiroirs',
         style: 'Rococó / Lluís XV',
@@ -929,7 +929,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Exemplar arquetípic del Rococó cortesà parisenc: estructura bombada sense travesser (sans traverse), xapada en palisandre a contraveta amb ormolú asimètric marcat amb la C coronada.',
         source: 'Département des Objets d\'art du Musée du Louvre - Fons Mobilier Royal',
         sourceUrl: 'https://collections.louvre.fr/ark:/53355/cl01010245',
-        imageUrl: '/src/assets/images/french_rococo_commode_louis_xv_1791192468051.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80',
         license: 'Domini Públic / Catalogació Patrimonial RMN-Grand Palais',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',
@@ -1009,7 +1009,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
     gallery: [
       {
         id: 'img-isabelino-001',
-        url: '/src/assets/images/isabelino_romantic_armchair_1791192572033.jpg',
+        url: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1200&q=80',
         title: 'Butaca de saló isabelina en caoba de Cuba amb respatller de globus i capitoné',
         typology: 'Butaca de saló / Seient',
         style: 'Isabelí Espanyol',
@@ -1022,7 +1022,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Butaca romàntica isabelina amb estructura de caoba de Cuba corbada, respatller arrodonit en globus, entapissat capitoné de seda voriada i potes cabriolet baixes amb rodets de llautó originals.',
         source: 'Col·lecció de Béns Culturals del Romanticisme - Núm. Inventari CE0214',
         sourceUrl: 'https://www.cultura.gob.es/mromanticismo/coleccion/mobiliario.html',
-        imageUrl: '/src/assets/images/isabelino_romantic_armchair_1791192572033.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?auto=format&fit=crop&w=1200&q=80',
         license: 'Domini Públic / Catalogació oficial del Ministeri de Cultura',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',
@@ -1102,7 +1102,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
     gallery: [
       {
         id: 'img-industrial-001',
-        url: '/src/assets/images/industrial_workshop_cabinet_1791192585657.jpg',
+        url: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1200&q=80',
         title: 'Moble classificador de taller de 30 calaixos amb tiradors de petxina en ferro fos',
         typology: 'Classificador d\'arxiu / Chibalete',
         style: 'Industrial i taller històric',
@@ -1115,7 +1115,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Moble tècnic d\'arxiu fabril de 30 calaixos en pi melis envellit amb xapa d\'acer laminat i tiradors de petxina de ferro forjat amb finestreta per a retolació de caragoleria.',
         source: 'Arxiu del Patrimoni Industrial Català - Terrassa',
         sourceUrl: 'https://mnactec.cat/ca/colleccions/mobiliari-industrial',
-        imageUrl: '/src/assets/images/industrial_workshop_cabinet_1791192585657.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1200&q=80',
         license: 'Domini Públic Patrimonial Industrial',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',
@@ -1195,7 +1195,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
     gallery: [
       {
         id: 'img-queen-anne-table',
-        url: '/src/assets/images/queen_anne_drop_leaf_table_1791192598787.jpg',
+        url: 'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?auto=format&fit=crop&w=1200&q=80',
         title: 'Taula d\'ales abatibles (Drop-Leaf Table) Reina Anna en caoba de Cuba massissa',
         typology: 'Taula d\'ales / Drop-Leaf Table',
         style: 'Reina Anna i georgià primerenc',
@@ -1208,7 +1208,7 @@ export const VISUAL_STYLES_LIBRARY: StyleVisualRecord[] = [
         artisticDescription: 'Taula de menjador d\'ales abatibles en caoba massissa de Cuba amb potes cabriolet estilitzades rematades en peu de coixinet (pad feet), dues potes mòbils batents per suportar les ales i frontisses de llautó originals.',
         source: 'Victoria and Albert Museum Furniture Collection - Department of Furniture, Textiles and Fashion',
         sourceUrl: 'https://collections.vam.ac.uk/item/O13245/drop-leaf-table/',
-        imageUrl: '/src/assets/images/queen_anne_drop_leaf_table_1791192598787.jpg',
+        imageUrl: 'https://images.unsplash.com/photo-1533090161767-e6ffed986c88?auto=format&fit=crop&w=1200&q=80',
         license: 'Domini Públic / Catalogació Oficial V&A Museum',
         queryDate: '05/10/2026',
         verificationStatus: 'verificat',

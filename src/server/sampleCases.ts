@@ -17,10 +17,10 @@ export const SAMPLE_CASES: SampleCase[] = [
     title: 'Barguenyo castellà sobre taquilló amb fiadors de forja',
     subtitle: 'Toledo / Madrid, c. 1640-1670',
     tag: 'Renaixement Tardà / Barroc Espanyol',
-    previewImage: '/src/assets/images/bargueno_toledano_baroque_xvii_1791192452965.jpg',
+    previewImage: 'https://images.unsplash.com/photo-1540518614846-7ede433c4ef4?auto=format&fit=crop&w=1200&q=80',
     images: [
       {
-        url: '/src/assets/images/bargueno_toledano_baroque_xvii_1791192452965.jpg',
+        url: 'https://images.unsplash.com/photo-1540518614846-7ede433c4ef4?auto=format&fit=crop&w=1200&q=80',
         label: 'Vista frontal general: calaixets amb arqueries i plaques d\'os gravat sobre taquilló',
         mimeType: 'image/jpeg'
       }
@@ -158,10 +158,10 @@ export const SAMPLE_CASES: SampleCase[] = [
     title: 'Còmoda "Bombée" de dos calaixos sense travesser (Sans Traverse)',
     subtitle: 'París, c. 1755-1765 (Època Lluís XV)',
     tag: 'Rococó Francès',
-    previewImage: '/src/assets/images/french_rococo_commode_louis_xv_1791192468051.jpg',
+    previewImage: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80',
     images: [
       {
-        url: '/src/assets/images/french_rococo_commode_louis_xv_1791192468051.jpg',
+        url: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80',
         label: 'Front bombat amb marqueteria de flors, marbre Rouge Griotte i bronzes ormolú',
         mimeType: 'image/jpeg'
       }

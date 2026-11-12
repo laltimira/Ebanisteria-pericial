@@ -268,16 +268,33 @@ export type SourceType =
   | 'Catàleg'
   | 'Vídeo'
   | 'Base de dades'
-  | 'Document acadèmic';
+  | 'Document acadèmic'
+  | 'Document de taller';
 
 export type FieldCertaintyStatus = 'confirmed' | 'inferred' | 'manual' | 'unidentified';
+
+export type KnowledgeCategory =
+  | 'Estil'
+  | 'Tècniques de restauració'
+  | 'Fustes i materials'
+  | 'Criteris de mercat'
+  | 'Arxiu i museu'
+  | 'Ferratges i eines'
+  | 'Ebanistería'
+  | 'Datació'
+  | 'Cotitzacions'
+  | 'Conservació'
+  | 'Legislació/ICOM'
+  | 'Marqueteria'
+  | 'Arxiu'
+  | 'General';
 
 export interface SourceReference {
   id: string;
   name: string;
   author?: string;
   type: SourceType;
-  category: 'Ebanistería' | 'Datació' | 'Cotitzacions' | 'Conservació' | 'Legislació/ICOM' | 'Marqueteria' | 'Arxiu' | 'Estil' | 'General';
+  category: KnowledgeCategory | string;
   level: SourceLevel;
   levelTitle: string; // e.g. "A — Màxima autoritat", "B — Alta", etc.
   url?: string;
@@ -289,6 +306,10 @@ export interface SourceReference {
   institution?: string;
   licenseOrTerms?: string;
   scope: 'intern' | 'web'; // A) Coneixement Intern vs B) Investigació Web
+  fileName?: string;
+  fileSize?: number;
+  fileType?: string;
+  fileContent?: string;
   
   // Camps avançats per a l'Alta Intel·ligent
   publicationDate?: string;

@@ -3,6 +3,7 @@ import { Send, Camera, User, Bot, Sparkles, X, Minus, RotateCcw } from 'lucide-r
 import { ChatMessage, AppraisalDossier, MediaFile } from '../types/peritaje.ts';
 import { Language, TRANSLATIONS } from '../i18n/translations.ts';
 import { optimizeImageForAnalysis } from '../utils/imageOptimizer.ts';
+import { calculateUnifiedPricing } from '../utils/workshopCalculationEngine.ts';
 
 interface ChatPeritoProps {
   language: Language;
@@ -170,35 +171,39 @@ export const ChatPerito: React.FC<ChatPeritoProps> = ({
         ? (currentDossier as any).actualHoursWorked
         : (ti?.diagnosis?.totalEstimatedHours || 8.5);
       const hourlyRate = 32;
-      const laborCost = Math.round(hoursDedicated * hourlyRate);
       const plannedMat = currentDossier.plannedExpenses?.reduce((s: number, e: any) => s + Number(e.amount || 0), 0) || (ti?.diagnosis?.totalEstimatedCost || 45);
       const realMat = currentDossier.realExpenses?.reduce((s: number, e: any) => s + Number(e.amount || 0), 0) || 0;
       const materialsCost = realMat > 0 ? realMat : plannedMat;
       const shippingExpense = currentDossier.shippingCalculation?.selectedOption === 'comarcal' ? 35 : (currentDossier.shippingCalculation?.selectedOption === 'nacional_palet' ? 110 : 0);
       const shippingPaidByBuyer = true;
-      const totalCostOfProject = purchaseCost + laborCost + materialsCost + (shippingPaidByBuyer ? 0 : shippingExpense);
       const rawBase = inv?.precioVentaRealista || currentDossier.valoracionEconomica?.valorEstimadoAnticuario || 450;
-      const suggestedPriceConservation = currentDossier.advertisingKit?.suggestedPriceConservation || rawBase;
-      const suggestedPriceUpcycling = currentDossier.advertisingKit?.suggestedPriceUpcycling || Math.round(rawBase * 1.20);
-      const isUpcycling = ti?.approach === 'upcycling';
-      const suggestedSalePrice = isUpcycling ? suggestedPriceUpcycling : suggestedPriceConservation;
-      const netMarginEur = suggestedSalePrice - totalCostOfProject;
-      const roiPercent = totalCostOfProject > 0 ? Math.round((netMarginEur / totalCostOfProject) * 100) : 0;
+
+      const pricing = calculateUnifiedPricing({
+        purchaseCost,
+        hoursDedicated,
+        hourlyRate,
+        materialsCost,
+        shippingExpense: shippingPaidByBuyer ? 0 : shippingExpense,
+        baseValuation: rawBase,
+        savedSuggestedPriceConservation: currentDossier.advertisingKit?.suggestedPriceConservation,
+        savedSuggestedPriceUpcycling: currentDossier.advertisingKit?.suggestedPriceUpcycling,
+        approach: ti?.approach || 'conservation'
+      });
 
       viabilityContext = {
         purchaseCost,
         hourlyRate,
         hoursDedicated,
-        laborCost,
+        laborCost: pricing.laborCost,
         materialsCost,
         shippingExpense,
         shippingPaidByBuyer,
-        totalCostOfProject,
-        suggestedSalePrice,
-        suggestedPriceConservation,
-        suggestedPriceUpcycling,
-        netMarginEur,
-        roiPercent,
+        totalCostOfProject: pricing.totalCostOfProject,
+        suggestedSalePrice: pricing.suggestedSalePrice,
+        suggestedPriceConservation: pricing.suggestedPriceConservation,
+        suggestedPriceUpcycling: pricing.suggestedPriceUpcycling,
+        netMarginEur: pricing.netMarginEur,
+        roiPercent: pricing.roiPercent,
         approach: ti?.approach || 'conservation'
       };
     }
